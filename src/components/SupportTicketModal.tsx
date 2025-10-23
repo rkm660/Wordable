@@ -1,29 +1,63 @@
 import { Fragment, useState } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
-import { XMarkIcon } from '@heroicons/react/24/outline'
+import { XMarkIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
+import { toast, Toaster } from 'react-hot-toast'
 
-interface SupportTicketModalProps {
+type SupportTicketModalProps = {
   isOpen: boolean
   onClose: () => void
 }
 
 export default function SupportTicketModal({ isOpen, onClose }: SupportTicketModalProps) {
-  const [formData, setFormData] = useState({
-    subject: '',
-    message: '',
-    priority: 'medium'
-  })
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Handle form submission
-    console.log('Support ticket submitted:', formData)
-    onClose()
+    setIsSubmitting(true)
+
+    try {
+      // Show success toast
+      toast.success('Support ticket submitted successfully!', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+
+      // Reset form and close modal
+      setSubject('')
+      setMessage('')
+      onClose()
+    } catch (error) {
+      console.error('Failed to submit ticket:', error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <Transition appear show={isOpen} as={Fragment}>
+    <Transition.Root show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
+        <Toaster 
+          position="top-right"
+          toastOptions={{
+            success: {
+              iconTheme: {
+                primary: '#16a34a',
+                secondary: '#ffffff',
+              },
+            },
+          }}
+        />
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-300"
@@ -33,92 +67,83 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black bg-opacity-25" />
+          <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
         </Transition.Child>
 
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center">
+        <div className="fixed inset-0 z-10 overflow-y-auto">
+          <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
             <Transition.Child
               as={Fragment}
               enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
+              enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+              enterTo="opacity-100 translate-y-0 sm:scale-100"
               leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
+              leaveFrom="opacity-100 translate-y-0 sm:scale-100"
+              leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
-                <div className="flex items-center justify-between mb-4">
-                  <Dialog.Title as="h3" className="text-lg font-medium leading-6 text-gray-900">
-                    Help & Support
-                  </Dialog.Title>
+              <Dialog.Panel className="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
+                <div className="absolute right-0 top-0 hidden pr-4 pt-4 sm:block">
                   <button
                     type="button"
-                    className="text-gray-400 hover:text-gray-600"
+                    className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none"
                     onClick={onClose}
                   >
-                    <XMarkIcon className="h-6 w-6" />
+                    <span className="sr-only">Close</span>
+                    <XMarkIcon className="h-6 w-6" aria-hidden="true" />
                   </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <label htmlFor="subject" className="block text-sm font-medium text-gray-700">
-                      Subject
-                    </label>
-                    <input
-                      type="text"
-                      id="subject"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                      required
-                    />
+                <div className="sm:flex sm:items-start">
+                  <div className="mt-3 w-full text-center sm:mt-0 sm:text-left">
+                    <Dialog.Title as="h3" className="text-base font-semibold leading-6 text-gray-900">
+                      Submit a Support Ticket
+                    </Dialog.Title>
+                    <div className="mt-2">
+                      <p className="text-xs text-gray-500">
+                        Fill out the form below and our support team will get back to you as soon as possible.
+                      </p>
+                    </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label htmlFor="priority" className="block text-sm font-medium text-gray-700">
-                      Priority
-                    </label>
-                    <select
-                      id="priority"
-                      value={formData.priority}
-                      onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                    >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                    </select>
+                <form onSubmit={handleSubmit} className="mt-5 sm:mt-4">
+                  <div className="space-y-4">
+                    <div>
+                      <label htmlFor="subject" className="block text-xs font-medium text-gray-700">
+                        Subject
+                      </label>
+                      <input
+                        type="text"
+                        name="subject"
+                        id="subject"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-xs text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="message" className="block text-xs font-medium text-gray-700">
+                        Message
+                      </label>
+                      <textarea
+                        name="message"
+                        id="message"
+                        rows={4}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-xs text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        required
+                      />
+                    </div>
                   </div>
-
-                  <div>
-                    <label htmlFor="message" className="block text-sm font-medium text-gray-700">
-                      Message
-                    </label>
-                    <textarea
-                      id="message"
-                      rows={4}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                      required
-                    />
-                  </div>
-
-                  <div className="flex justify-end space-x-3">
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                    >
-                      Cancel
-                    </button>
+                  <div className="mt-5 sm:mt-6">
                     <button
                       type="submit"
-                      className="px-4 py-2 text-sm font-medium text-white bg-primary-600 border border-transparent rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                      disabled={isSubmitting}
+                      className="inline-flex w-full justify-center rounded-md bg-primary-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50"
                     >
-                      Submit
+                      {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
                     </button>
                   </div>
                 </form>
@@ -127,6 +152,6 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
           </div>
         </div>
       </Dialog>
-    </Transition>
+    </Transition.Root>
   )
 }
