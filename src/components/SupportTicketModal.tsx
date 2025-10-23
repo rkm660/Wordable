@@ -20,7 +20,7 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
     try {
       // Show success toast
       toast.success('Support ticket submitted successfully!', {
-        duration: 3000,
+        duration: 5000,
         position: 'top-right',
         style: {
           background: '#ffffff',
