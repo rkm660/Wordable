@@ -9,14 +9,9 @@ import {
   UserCircleIcon,
   Bars3Icon,
   XMarkIcon,
-  ClockIcon,
-  UsersIcon,
   QuestionMarkCircleIcon,
-  ChatBubbleLeftRightIcon,
-  CubeIcon,
-  BuildingStorefrontIcon,
-  ChartBarIcon,
 } from '@heroicons/react/24/outline'
+import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
@@ -30,6 +25,7 @@ export default function MainLayout() {
   const { user, logout } = useAuth0()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
   
   // Upload state management
   const [isDragOver, setIsDragOver] = useState(false)
@@ -147,7 +143,7 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/dashboard" className="flex items-center">
+            <Link to="/settings" className="flex items-center">
               <span className="text-xl font-bold text-primary-600">Lively</span>
             </Link>
           )}
