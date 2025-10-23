@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  
+  color: #213547;
+  background-color: #ffffff;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  font-size: 110%;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
+  button {
+    background-color: #f9f9f9;
+  }
+}
+
+/* Quill Editor Custom Styles */
+.quill {
+  font-family: inherit;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: white;
+}
+
+.ql-toolbar {
+  border: none !important;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: 0;
+  background-color: #f9fafb;
+  padding: 8px;
+  position: relative;
+  z-index: 10;
+}
+
+.ql-toolbar.ql-snow {
+  border: none !important;
+}
+
+.ql-container {
+  border: none !important;
+  border-radius: 0 0 6px 6px;
+  background-color: white;
+  margin: 0;
+  padding: 0;
+}
+
+.ql-toolbar + .ql-container {
+  margin-top: 0 !important;
+}
+
+.ql-editor {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+  min-height: 150px;
+  margin: 0;
+  padding: 12px;
+  padding-top: 32px;
+}
+
+.ql-tooltip {
+  z-index: 30 !important;
+  left: 16px !important;
+  top: 56px !important;
+  right: auto !important;
+  transform: none !important;
+}
+
+.ql-editor.ql-blank::before {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.ql-toolbar button:hover,
+.ql-toolbar .ql-picker-label:hover {
+  color: #3b82f6;
+}
+
+.ql-toolbar button:hover .ql-stroke,
+.ql-toolbar .ql-picker-label:hover .ql-stroke {
+  stroke: #3b82f6;
+}
+
+.ql-toolbar button:hover .ql-fill,
+.ql-toolbar .ql-picker-label:hover .ql-fill {
+  fill: #3b82f6;
+}
+
+.ql-toolbar button.ql-active,
+.ql-toolbar .ql-picker-label.ql-active {
+  color: #3b82f6;
+}
+
+.ql-toolbar button.ql-active .ql-stroke,
+.ql-toolbar .ql-picker-label.ql-active .ql-stroke {
+  stroke: #3b82f6;
+}
+
+.ql-toolbar button.ql-active .ql-fill,
+.ql-toolbar .ql-picker-label.ql-active .ql-fill {
+  fill: #3b82f6;
+}
+
+html, body, #root {
+  overflow-x: hidden !important;
+}
+
+/* 75% Zoom Effect - Using CSS zoom property (most reliable) */
+html {
+  zoom: 0.75;
+}
+
+/* Add bottom padding to tables when they don't fill the viewport */
+.flow-root {
+  padding-bottom: 50vh; /* Add padding all the way to bottom */
+}
+
+/* Remove bottom padding when table has enough content to scroll */
+.flow-root:has(tbody tr:nth-child(10)) {
+  padding-bottom: 0; /* Remove padding when there are 10+ rows */
+}
