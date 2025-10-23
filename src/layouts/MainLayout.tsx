@@ -17,17 +17,8 @@ import {
   BuildingStorefrontIcon,
   ChartBarIcon,
 } from '@heroicons/react/24/outline'
-import SupportTicketModal from '../components/SupportTicketModal'
-import logo from '../assets/logo.svg'
 
 const navigation = [
-  { name: 'Dashboard', to: '/dashboard', icon: HomeIcon },
-  { name: 'Inventory', to: '/inventory', icon: CubeIcon },
-  { name: 'Partners', to: '/partners', icon: UsersIcon },
-  { name: 'Customers', to: '/customers', icon: BuildingStorefrontIcon },
-  { name: 'Orders', to: '/orders', icon: ClockIcon },
-  { name: 'Reporting', to: '/reporting', icon: ChartBarIcon },
-  { name: 'Assistant', to: '/assistant', icon: ChatBubbleLeftRightIcon },
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
@@ -39,7 +30,6 @@ export default function MainLayout() {
   const { user, logout } = useAuth0()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
-  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
   
   // Upload state management
   const [isDragOver, setIsDragOver] = useState(false)
