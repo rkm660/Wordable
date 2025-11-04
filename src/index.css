@@ -147,6 +147,7 @@ button {
 html, body, #root {
   overflow-x: hidden !important;
   min-height: 100vh !important;
+  height: 100vh !important;
   background-color: #f3f4f6 !important;
 }
 
