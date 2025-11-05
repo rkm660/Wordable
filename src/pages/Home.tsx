@@ -9,7 +9,7 @@ export default function Home() {
   }
 
   return (
-    <div className="relative isolate min-h-screen h-screen overflow-hidden bg-gray-900">
+    <div className="fixed inset-0 isolate overflow-hidden bg-gray-900">
       <div className="mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:flex lg:items-center lg:gap-x-10 lg:px-8 lg:py-40">
         <div className="mx-auto max-w-2xl lg:mx-0 lg:flex-auto">
           <h1 className="mt-10 max-w-lg text-4xl font-bold tracking-tight text-white sm:text-6xl">
