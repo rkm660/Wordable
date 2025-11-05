@@ -9,6 +9,7 @@ import AuthCallback from './components/AuthCallback'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
+import Projects from './pages/Projects'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -25,6 +26,7 @@ function App() {
         
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
+            <Route path="/projects" element={<Projects />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>
