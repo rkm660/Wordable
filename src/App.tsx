@@ -10,6 +10,7 @@ import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
 import Projects from './pages/Projects'
+import Integrations from './pages/Integrations'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -27,6 +28,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/projects" element={<Projects />} />
+            <Route path="/integrations" element={<Integrations />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>

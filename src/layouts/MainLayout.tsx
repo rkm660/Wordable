@@ -11,11 +11,13 @@ import {
   XMarkIcon,
   QuestionMarkCircleIcon,
   FolderIcon,
+  PuzzlePieceIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
   { name: 'Projects', to: '/projects', icon: FolderIcon },
+  { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
