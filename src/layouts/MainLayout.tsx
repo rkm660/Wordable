@@ -12,13 +12,15 @@ import {
   QuestionMarkCircleIcon,
   FolderIcon,
   PuzzlePieceIcon,
+  CreditCardIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
   { name: 'Projects', to: '/projects', icon: FolderIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
-  { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
+  { name: 'Billing', to: '/billing', icon: CreditCardIcon },
+  { name: 'Account', to: '/account', icon: Cog6ToothIcon },
 ]
 
 function classNames(...classes: string[]) {
@@ -147,7 +149,7 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/settings" className="flex items-center">
+            <Link to="/account" className="flex items-center">
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
             </Link>
           )}

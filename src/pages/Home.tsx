@@ -5,7 +5,7 @@ export default function Home() {
   const { isAuthenticated, loginWithRedirect } = useAuth0()
 
   if (isAuthenticated) {
-    return <Navigate to="/settings" replace />
+    return <Navigate to="/account" replace />
   }
 
   return (
