@@ -144,7 +144,7 @@ export default function MainLayout() {
             </button>
           ) : (
             <Link to="/settings" className="flex items-center">
-              <span className="text-xl font-bold text-primary-600">Lively</span>
+              <img src="/noBgBlack.svg" alt="Lively" className="h-8 w-auto" />
             </Link>
           )}
         </div>
