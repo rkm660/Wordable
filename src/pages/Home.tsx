@@ -12,12 +12,11 @@ export default function Home() {
     <div className="fixed inset-0 isolate overflow-hidden bg-gray-900">
       <div className="mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:flex lg:items-center lg:gap-x-10 lg:px-8 lg:py-40">
         <div className="mx-auto max-w-2xl lg:mx-0 lg:flex-auto">
-          <h1 className="mt-10 max-w-lg text-4xl font-bold tracking-tight text-white sm:text-6xl">
-          Lively
-          </h1>
-          <p className="mt-6 text-lg leading-8 text-gray-300">
-            Your dashboard is ready to be customized.
-          </p>
+          <img 
+            src="/noBgWhite.svg" 
+            alt="Lively" 
+            className="mt-10 h-24 w-auto sm:h-32" 
+          />
           <div className="mt-10 flex items-center gap-x-6">
             <button
               onClick={() => loginWithRedirect()}
