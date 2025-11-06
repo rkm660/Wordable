@@ -665,6 +665,15 @@ export default function MainLayout() {
                   </button>
                 </div>
                 
+                {/* Project Name Title */}
+                {projectFormData.projectName && (
+                  <div className="flex justify-center pb-6 flex-shrink-0">
+                    <h1 className="text-3xl font-bold text-gray-900">
+                      {projectFormData.projectName}
+                    </h1>
+                  </div>
+                )}
+                
                 {/* Progress Steps */}
                 <div className="pb-6 flex-shrink-0">
                   <div className="mb-4">
@@ -787,7 +796,7 @@ export default function MainLayout() {
                         <div className="space-y-6">
                           <div>
                             <label htmlFor="halfBakedProjectLink" className="block text-lg font-semibold text-gray-900 mb-3">
-                              Link to (Half Baked) Project <span className="text-gray-400 font-normal text-sm">(optional)</span>
+                              Link to Existing Project <span className="text-gray-400 font-normal text-sm">(optional)</span>
                             </label>
                             <input
                               type="text"
