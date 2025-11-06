@@ -3,6 +3,8 @@ import { Outlet, NavLink, Link } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
 import { toast, Toaster } from 'react-hot-toast'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
 import {
   Cog6ToothIcon,
   UserCircleIcon,
@@ -816,7 +818,7 @@ export default function MainLayout() {
                                   ? 'border-red-500 focus:border-red-500'
                                   : 'border-gray-300 focus:border-primary-500'
                               )}
-                              placeholder="e.g. https://example.com/project or example.com"
+                              placeholder="A link to whatever you have so far (if anything)!"
                               autoFocus
                             />
                             {urlError && (
@@ -847,16 +849,31 @@ export default function MainLayout() {
                             <label htmlFor="launchDeadline" className="block text-lg font-semibold text-gray-900 mb-3">
                               When is your launch deadline?
                             </label>
-                            <input
-                              type="date"
-                              name="launchDeadline"
-                              id="launchDeadline"
-                              required
-                              value={projectFormData.launchDeadline}
-                              onChange={handleProjectFormChange}
-                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
-                              autoFocus
-                            />
+                            <div className="w-full relative">
+                              <DatePicker
+                                selected={projectFormData.launchDeadline ? new Date(projectFormData.launchDeadline) : null}
+                                onChange={(date: Date | null) => {
+                                  if (date) {
+                                    const formattedDate = date.toISOString().split('T')[0]
+                                    handleProjectFormChange({
+                                      target: { name: 'launchDeadline', value: formattedDate }
+                                    } as React.ChangeEvent<HTMLInputElement>)
+                                  }
+                                }}
+                                minDate={new Date()}
+                                dateFormat="MMMM d, yyyy"
+                                placeholderText="Select a date"
+                                className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                                wrapperClassName="w-full"
+                                autoFocus
+                                calendarClassName="!rounded-xl !border-gray-200 !shadow-xl"
+                                dayClassName={() => {
+                                  return '!rounded-lg hover:!bg-primary-50'
+                                }}
+                                popperClassName="react-datepicker-popper-custom !z-50"
+                                popperPlacement="bottom-start"
+                              />
+                            </div>
                           </div>
                         </div>
                       )}
