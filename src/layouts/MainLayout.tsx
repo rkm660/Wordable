@@ -35,7 +35,7 @@ const navigation = [
   { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
   { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
-  { name: 'Settings', to: '/account', icon: Cog6ToothIcon },
+  { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
 function classNames(...classes: string[]) {
@@ -304,7 +304,7 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/account" className="flex items-center">
+            <Link to="/overview" className="flex items-center">
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
             </Link>
           )}

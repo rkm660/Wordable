@@ -42,7 +42,7 @@ function App() {
             <Route path="/monitoring" element={<Monitoring />} />
             <Route path="/data" element={<Data />} />
             <Route path="/integrations" element={<Integrations />} />
-            <Route path="/account" element={<Settings />} />
+            <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>
