@@ -1,10 +1,9 @@
 import { Fragment, useState, useEffect } from 'react'
-import { Outlet, NavLink, Link } from 'react-router-dom'
+import { Outlet, NavLink, Link, useParams, useNavigate } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
 import { Toaster } from 'react-hot-toast'
 import {
-  HomeIcon,
   Cog6ToothIcon,
   UserCircleIcon,
   Bars3Icon,
@@ -37,11 +36,28 @@ const mockProjects = [
 
 export default function MainLayout() {
   const { user, logout } = useAuth0()
+  const { projectId } = useParams<{ projectId: string }>()
+  const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
-  const [selectedProject, setSelectedProject] = useState(mockProjects[0])
-  const [isProjectMenuOpen, setIsProjectMenuOpen] = useState(false)
+  
+  // Find selected project from URL or default to first project
+  const selectedProject = mockProjects.find(p => p.id === projectId) || mockProjects[0]
+  
+  // Update URL when project changes
+  const handleProjectChange = (project: typeof mockProjects[0]) => {
+    const currentPath = window.location.pathname
+    const newPath = currentPath.replace(`/${projectId || ''}`, `/${project.id}`)
+    navigate(newPath || `/${project.id}/account`)
+  }
+
+  // Redirect to default project if no projectId in URL
+  useEffect(() => {
+    if (!projectId) {
+      navigate(`/${mockProjects[0].id}/account`, { replace: true })
+    }
+  }, [projectId, navigate])
 
   // Handle window resize
   useEffect(() => {
@@ -78,7 +94,7 @@ export default function MainLayout() {
         "fixed top-0 z-40 flex h-14 w-full items-center justify-between border-b border-gray-200 bg-white px-4",
         isMobileView ? "" : "pl-6"
       )}>
-        <div className="flex items-center">
+        <div className="flex items-center gap-4">
           {isMobileView ? (
             <button
               type="button"
@@ -93,10 +109,80 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/account" className="flex items-center">
+            <Link to={`/${selectedProject.id}/account`} className="flex items-center">
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
             </Link>
           )}
+          
+          {/* Project Switcher */}
+          <Menu as="div" className="relative">
+            <div>
+              <Menu.Button 
+                className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                onClick={() => setIsProjectMenuOpen(!isProjectMenuOpen)}
+              >
+                <FolderIcon className="h-4 w-4 text-gray-500" />
+                <span className="max-w-[200px] truncate">{selectedProject.name}</span>
+                <ChevronDownIcon className="h-4 w-4 text-gray-500" />
+              </Menu.Button>
+            </div>
+            <Transition
+              as={Fragment}
+              enter="transition ease-out duration-200"
+              enterFrom="transform opacity-0 scale-95"
+              enterTo="transform opacity-100 scale-100"
+              leave="transition ease-in duration-75"
+              leaveFrom="transform opacity-100 scale-100"
+              leaveTo="transform opacity-0 scale-95"
+            >
+              <Menu.Items className="absolute left-0 z-10 mt-2 w-64 origin-top-left rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                  Projects
+                </div>
+                {mockProjects.map((project) => (
+                  <Menu.Item key={project.id}>
+                    {({ active }) => (
+                      <button
+                        onClick={() => {
+                          handleProjectChange(project)
+                        }}
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
+                          selectedProject.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
+                          'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                        )}
+                      >
+                        <FolderIcon className="h-4 w-4" />
+                        <span className="flex-1 text-left">{project.name}</span>
+                        {selectedProject.id === project.id && (
+                          <span className="text-primary-600">✓</span>
+                        )}
+                      </button>
+                    )}
+                  </Menu.Item>
+                ))}
+                <div className="border-t border-gray-200 mt-1 pt-1">
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        onClick={() => {
+                          // TODO: Implement create project functionality
+                          setIsProjectMenuOpen(false)
+                        }}
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
+                          'flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700'
+                        )}
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                        <span>Create New Project</span>
+                      </button>
+                    )}
+                  </Menu.Item>
+                </div>
+              </Menu.Items>
+            </Transition>
+          </Menu>
         </div>
 
         <Menu as="div" className="relative">
@@ -154,7 +240,7 @@ export default function MainLayout() {
           {navigation.map((item) => (
             <NavLink
               key={item.name}
-              to={item.to}
+              to={`/${selectedProject.id}${item.to}`}
               onClick={() => isMobileView && setIsMobileMenuOpen(false)}
               className={({ isActive }) =>
                 classNames(

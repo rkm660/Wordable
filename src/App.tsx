@@ -9,7 +9,6 @@ import AuthCallback from './components/AuthCallback'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
-import Projects from './pages/Projects'
 import Integrations from './pages/Integrations'
 import Billing from './pages/Billing'
 
@@ -28,10 +27,9 @@ function App() {
         
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/integrations" element={<Integrations />} />
-            <Route path="/billing" element={<Billing />} />
-            <Route path="/account" element={<Settings />} />
+            <Route path="/:projectId/integrations" element={<Integrations />} />
+            <Route path="/:projectId/billing" element={<Billing />} />
+            <Route path="/:projectId/account" element={<Settings />} />
           </Route>
         </Route>
 
