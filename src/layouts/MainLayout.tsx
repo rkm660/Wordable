@@ -9,7 +9,7 @@ import {
   Bars3Icon,
   XMarkIcon,
   QuestionMarkCircleIcon,
-  FolderIcon,
+  SparklesIcon,
   PuzzlePieceIcon,
   ChevronDownIcon,
   PlusIcon,
@@ -476,7 +476,7 @@ export default function MainLayout() {
               <Menu.Button 
                 className="flex w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
               >
-                <FolderIcon className="h-4 w-4 text-gray-500" />
+                <SparklesIcon className="h-4 w-4 text-gray-500" />
                 <span className="flex-1 truncate text-left">{selectedProject.name}</span>
                 <ChevronDownIcon className="h-4 w-4 text-gray-500" />
               </Menu.Button>
@@ -507,7 +507,7 @@ export default function MainLayout() {
                           'flex w-full items-center gap-2 px-3 py-2 text-sm'
                         )}
                       >
-                        <FolderIcon className="h-4 w-4" />
+                        <SparklesIcon className="h-4 w-4" />
                         <span className="flex-1 text-left">{project.name}</span>
                         {selectedProject.id === project.id && (
                           <span className="text-primary-600">✓</span>
