@@ -28,12 +28,12 @@ import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
-  { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
+  { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Files', to: '/files', icon: FolderOpenIcon },
   { name: 'Data', to: '/data', icon: CircleStackIcon },
-  { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
   { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
+  { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
@@ -631,7 +631,8 @@ export default function MainLayout() {
         <div className="border-t border-gray-200 px-2 py-2">
           <button
             onClick={() => setIsSupportModalOpen(true)}
-            className="flex w-full items-center rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 bg-transparent"
+            className="flex w-full items-center rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+            style={{ backgroundColor: 'transparent' }}
           >
             <QuestionMarkCircleIcon className="mr-2 h-4 w-4" aria-hidden="true" />
             Help & Support
@@ -763,7 +764,7 @@ export default function MainLayout() {
                               value={projectFormData.projectDescription}
                               onChange={handleProjectFormChange}
                               className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400"
-                              placeholder="A brief description of what this project is about..."
+                              placeholder="A brief overview of your project"
                               autoFocus
                             />
                           </div>
@@ -815,7 +816,7 @@ export default function MainLayout() {
                                   ? 'border-red-500 focus:border-red-500'
                                   : 'border-gray-300 focus:border-primary-500'
                               )}
-                              placeholder="https://example.com/project or example.com"
+                              placeholder="e.g. https://example.com/project or example.com"
                               autoFocus
                             />
                             {urlError && (
