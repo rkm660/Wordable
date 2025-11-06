@@ -569,16 +569,16 @@ export default function MainLayout() {
               <div className="text-sm font-semibold text-gray-900 truncate">
                 {mockEngineer.name}
               </div>
-              <div className="flex items-center gap-1 mt-0.5">
-                <StarIcon className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
-                <span className="text-xs font-medium text-gray-700">
-                  {mockEngineer.rating}
-                </span>
-                <span className="text-xs text-gray-500">
-                  ({mockEngineer.reviews})
-                </span>
-              </div>
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex items-center gap-2 mt-0.5">
+                <div className="flex items-center gap-1">
+                  <StarIcon className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
+                  <span className="text-xs font-medium text-gray-700">
+                    {mockEngineer.rating}
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    ({mockEngineer.reviews})
+                  </span>
+                </div>
                 <a
                   href="https://github.com/rkm660"
                   target="_blank"
