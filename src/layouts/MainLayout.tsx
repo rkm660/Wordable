@@ -113,76 +113,6 @@ export default function MainLayout() {
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
             </Link>
           )}
-          
-          {/* Project Switcher */}
-          <Menu as="div" className="relative">
-            <div>
-              <Menu.Button 
-                className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-                onClick={() => setIsProjectMenuOpen(!isProjectMenuOpen)}
-              >
-                <FolderIcon className="h-4 w-4 text-gray-500" />
-                <span className="max-w-[200px] truncate">{selectedProject.name}</span>
-                <ChevronDownIcon className="h-4 w-4 text-gray-500" />
-              </Menu.Button>
-            </div>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="transform opacity-0 scale-95"
-              enterTo="transform opacity-100 scale-100"
-              leave="transition ease-in duration-75"
-              leaveFrom="transform opacity-100 scale-100"
-              leaveTo="transform opacity-0 scale-95"
-            >
-              <Menu.Items className="absolute left-0 z-10 mt-2 w-64 origin-top-left rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-                <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
-                  Projects
-                </div>
-                {mockProjects.map((project) => (
-                  <Menu.Item key={project.id}>
-                    {({ active }) => (
-                      <button
-                        onClick={() => {
-                          handleProjectChange(project)
-                        }}
-                        className={classNames(
-                          active ? 'bg-gray-100' : '',
-                          selectedProject.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
-                          'flex w-full items-center gap-2 px-3 py-2 text-sm'
-                        )}
-                      >
-                        <FolderIcon className="h-4 w-4" />
-                        <span className="flex-1 text-left">{project.name}</span>
-                        {selectedProject.id === project.id && (
-                          <span className="text-primary-600">✓</span>
-                        )}
-                      </button>
-                    )}
-                  </Menu.Item>
-                ))}
-                <div className="border-t border-gray-200 mt-1 pt-1">
-                  <Menu.Item>
-                    {({ active }) => (
-                      <button
-                        onClick={() => {
-                          // TODO: Implement create project functionality
-                          setIsProjectMenuOpen(false)
-                        }}
-                        className={classNames(
-                          active ? 'bg-gray-100' : '',
-                          'flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700'
-                        )}
-                      >
-                        <PlusIcon className="h-4 w-4" />
-                        <span>Create New Project</span>
-                      </button>
-                    )}
-                  </Menu.Item>
-                </div>
-              </Menu.Items>
-            </Transition>
-          </Menu>
         </div>
 
         <Menu as="div" className="relative">
@@ -236,6 +166,76 @@ export default function MainLayout() {
           'top-14' // Always below header
         )}
       >
+        {/* Project Switcher */}
+        <div className="border-b border-gray-200 px-3 py-3">
+          <Menu as="div" className="relative">
+            <div>
+              <Menu.Button 
+                className="flex w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+              >
+                <FolderIcon className="h-4 w-4 text-gray-500" />
+                <span className="flex-1 truncate text-left">{selectedProject.name}</span>
+                <ChevronDownIcon className="h-4 w-4 text-gray-500" />
+              </Menu.Button>
+            </div>
+            <Transition
+              as={Fragment}
+              enter="transition ease-out duration-200"
+              enterFrom="transform opacity-0 scale-95"
+              enterTo="transform opacity-100 scale-100"
+              leave="transition ease-in duration-75"
+              leaveFrom="transform opacity-100 scale-100"
+              leaveTo="transform opacity-0 scale-95"
+            >
+              <Menu.Items className="absolute left-0 z-50 mt-2 w-64 origin-top-left rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                  Projects
+                </div>
+                {mockProjects.map((project) => (
+                  <Menu.Item key={project.id}>
+                    {({ active }) => (
+                      <button
+                        onClick={() => {
+                          handleProjectChange(project)
+                        }}
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
+                          selectedProject.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
+                          'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                        )}
+                      >
+                        <FolderIcon className="h-4 w-4" />
+                        <span className="flex-1 text-left">{project.name}</span>
+                        {selectedProject.id === project.id && (
+                          <span className="text-primary-600">✓</span>
+                        )}
+                      </button>
+                    )}
+                  </Menu.Item>
+                ))}
+                <div className="border-t border-gray-200 mt-1 pt-1">
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        onClick={() => {
+                          // TODO: Implement create project functionality
+                        }}
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
+                          'flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700'
+                        )}
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                        <span>Create New Project</span>
+                      </button>
+                    )}
+                  </Menu.Item>
+                </div>
+              </Menu.Items>
+            </Transition>
+          </Menu>
+        </div>
+        
         <div className="mt-2 flex-1 px-2">
           {navigation.map((item) => (
             <NavLink
