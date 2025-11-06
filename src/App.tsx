@@ -27,9 +27,9 @@ function App() {
         
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
-            <Route path="/:projectId/integrations" element={<Integrations />} />
-            <Route path="/:projectId/billing" element={<Billing />} />
-            <Route path="/:projectId/account" element={<Settings />} />
+            <Route path="/integrations" element={<Integrations />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/account" element={<Settings />} />
           </Route>
         </Route>
 

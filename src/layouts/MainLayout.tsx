@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect } from 'react'
-import { Outlet, NavLink, Link, useParams, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, Link } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
 import { Toaster } from 'react-hot-toast'
@@ -36,28 +36,15 @@ const mockProjects = [
 
 export default function MainLayout() {
   const { user, logout } = useAuth0()
-  const { projectId } = useParams<{ projectId: string }>()
-  const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(mockProjects[0])
   
-  // Find selected project from URL or default to first project
-  const selectedProject = mockProjects.find(p => p.id === projectId) || mockProjects[0]
-  
-  // Update URL when project changes
+  // Update selected project when switching
   const handleProjectChange = (project: typeof mockProjects[0]) => {
-    const currentPath = window.location.pathname
-    const newPath = currentPath.replace(`/${projectId || ''}`, `/${project.id}`)
-    navigate(newPath || `/${project.id}/account`)
+    setSelectedProject(project)
   }
-
-  // Redirect to default project if no projectId in URL
-  useEffect(() => {
-    if (!projectId) {
-      navigate(`/${mockProjects[0].id}/account`, { replace: true })
-    }
-  }, [projectId, navigate])
 
   // Handle window resize
   useEffect(() => {
@@ -109,7 +96,7 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to={`/${selectedProject.id}/account`} className="flex items-center">
+            <Link to="/account" className="flex items-center">
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
             </Link>
           )}
@@ -240,7 +227,7 @@ export default function MainLayout() {
           {navigation.map((item) => (
             <NavLink
               key={item.name}
-              to={`/${selectedProject.id}${item.to}`}
+              to={item.to}
               onClick={() => isMobileView && setIsMobileMenuOpen(false)}
               className={({ isActive }) =>
                 classNames(
