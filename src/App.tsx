@@ -15,6 +15,7 @@ import Tasks from './pages/Tasks'
 import Files from './pages/Files'
 import Releases from './pages/Releases'
 import Monitoring from './pages/Monitoring'
+import Data from './pages/Data'
 import Integrations from './pages/Integrations'
 
 function App() {
@@ -38,6 +39,7 @@ function App() {
             <Route path="/files" element={<Files />} />
             <Route path="/releases" element={<Releases />} />
             <Route path="/monitoring" element={<Monitoring />} />
+            <Route path="/data" element={<Data />} />
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/account" element={<Settings />} />
           </Route>

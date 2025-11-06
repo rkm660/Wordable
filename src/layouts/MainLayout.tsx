@@ -20,6 +20,7 @@ import {
   ChartBarIcon,
   FolderOpenIcon,
   EyeIcon,
+  CircleStackIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -30,6 +31,7 @@ const navigation = [
   { name: 'Files', to: '/files', icon: FolderOpenIcon },
   { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
   { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
+  { name: 'Data', to: '/data', icon: CircleStackIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Account', to: '/account', icon: Cog6ToothIcon },
 ]
