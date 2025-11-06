@@ -257,6 +257,20 @@ export default function MainLayout() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
+  // Handle escape key to exit project flow
+  useEffect(() => {
+    if (!isNewProjectOpen) return
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleProjectCancel()
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [isNewProjectOpen, handleProjectCancel])
+
   return (
     <div className="min-h-screen bg-gray-100">
       <Toaster 
@@ -628,12 +642,11 @@ export default function MainLayout() {
 
       {/* Main content */}
       <div className={classNames(
-        'pt-14 transition-[padding] duration-200 ease-in-out min-h-screen',
-        isNewProjectOpen ? 'pl-0' : (isMobileView ? 'pl-0' : 'pl-56')
+        'pt-14 transition-[padding] duration-200 ease-in-out',
+        isNewProjectOpen ? 'pl-0 h-screen overflow-hidden' : (isMobileView ? 'pl-0' : 'pl-56')
       )}>
         <main className={classNames(
-          'p-4',
-          isNewProjectOpen ? 'h-[calc(100vh-3.5rem)]' : ''
+          isNewProjectOpen ? 'h-full p-6' : 'p-4'
         )}>
           <div className={classNames(
             'mx-auto max-w-7xl sm:px-6 lg:px-8',
@@ -641,9 +654,20 @@ export default function MainLayout() {
           )}>
             {isNewProjectOpen ? (
               <div className="mx-auto max-w-4xl w-full h-full flex flex-col">
+                {/* Close Button */}
+                <div className="flex justify-end pb-4 flex-shrink-0">
+                  <button
+                    onClick={handleProjectCancel}
+                    className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-lg"
+                    aria-label="Close"
+                  >
+                    <XMarkIcon className="h-6 w-6" />
+                  </button>
+                </div>
+                
                 {/* Progress Steps */}
-                <div className="pt-12 pb-8 flex-shrink-0">
-                  <div className="mb-6">
+                <div className="pb-6 flex-shrink-0">
+                  <div className="mb-4">
                     <p className="text-lg text-gray-600">Step {currentStep} of {totalSteps}</p>
                   </div>
                   <div className="flex items-center justify-center">
@@ -690,9 +714,9 @@ export default function MainLayout() {
                   </div>
                 </div>
 
-                <form onSubmit={handleStepSubmit} className="flex-1 flex flex-col">
-                  <div className="flex-1 flex items-center justify-center">
-                    <div className="w-full max-w-2xl">
+                <form onSubmit={handleStepSubmit} className="flex-1 flex flex-col min-h-0">
+                  <div className="flex-1 flex items-center justify-center min-h-0">
+                    <div className="w-full max-w-2xl h-full flex flex-col">
                       {/* Step 1: Project Name */}
                       {currentStep === 1 && (
                         <div className="space-y-6">
@@ -830,7 +854,7 @@ export default function MainLayout() {
                   </div>
 
                   {/* Navigation Buttons */}
-                  <div className="flex items-center justify-between gap-4 pt-8 pb-8 border-t border-gray-200 flex-shrink-0">
+                  <div className="flex items-center justify-between gap-4 pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
                     <button
                       type="button"
                       onClick={currentStep === 1 ? handleProjectCancel : handleBack}
