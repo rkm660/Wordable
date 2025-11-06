@@ -21,6 +21,9 @@ import {
   FolderOpenIcon,
   EyeIcon,
   CircleStackIcon,
+  SunIcon,
+  UserIcon,
+  ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -56,6 +59,7 @@ export default function MainLayout() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [theme, setTheme] = useState('Light')
   
   // Update selected project when switching
   const handleProjectChange = (project: typeof mockProjects[0]) => {
@@ -201,20 +205,127 @@ export default function MainLayout() {
             leaveFrom="transform opacity-100 scale-100"
             leaveTo="transform opacity-0 scale-95"
           >
-            <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+            <Menu.Items className="absolute right-0 z-10 mt-2 w-64 origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+              {/* User Info Section */}
+              <div className="px-4 pb-3">
+                <div className="flex items-center gap-3">
+                  {user?.picture ? (
+                    <img
+                      className="h-10 w-10 rounded-full"
+                      src={user.picture}
+                      alt={user?.name || 'User avatar'}
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-sm font-medium text-white">
+                      {user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 truncate">
+                      {user?.name || 'User'}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {user?.email || ''}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Separator */}
+              <div className="border-t border-gray-200 my-2"></div>
+
+              {/* Theme Selector */}
+              <div className="px-4 py-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm text-gray-700">Theme</label>
+                  <Menu as="div" className="relative">
+                    <Menu.Button className="flex items-center gap-2 rounded-md border border-primary-500 bg-white px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1">
+                      <SunIcon className="h-4 w-4" />
+                      <span>{theme}</span>
+                      <ChevronDownIcon className="h-3 w-3" />
+                    </Menu.Button>
+                    <Transition
+                      as={Fragment}
+                      enter="transition ease-out duration-100"
+                      enterFrom="transform opacity-0 scale-95"
+                      enterTo="transform opacity-100 scale-100"
+                      leave="transition ease-in duration-75"
+                      leaveFrom="transform opacity-100 scale-100"
+                      leaveTo="transform opacity-0 scale-95"
+                    >
+                      <Menu.Items className="absolute right-0 z-20 mt-1 w-32 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                        <Menu.Item>
+                          {({ active }) => (
+                            <button
+                              onClick={() => setTheme('Light')}
+                              className={classNames(
+                                active ? 'bg-gray-100' : '',
+                                theme === 'Light' ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
+                                'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                              )}
+                            >
+                              <SunIcon className="h-4 w-4" />
+                              <span>Light</span>
+                            </button>
+                          )}
+                        </Menu.Item>
+                        <Menu.Item>
+                          {({ active }) => (
+                            <button
+                              onClick={() => setTheme('Dark')}
+                              className={classNames(
+                                active ? 'bg-gray-100' : '',
+                                theme === 'Dark' ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
+                                'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                              )}
+                            >
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                              </svg>
+                              <span>Dark</span>
+                            </button>
+                          )}
+                        </Menu.Item>
+                      </Menu.Items>
+                    </Transition>
+                  </Menu>
+                </div>
+              </div>
+
+              {/* Separator */}
+              <div className="border-t border-gray-200 my-2"></div>
+
+              {/* Menu Items */}
+              <div className="py-1">
+                <Menu.Item>
+                  {({ active }) => (
+                    <Link
+                      to="/account"
+                      className={classNames(
+                        active ? 'bg-gray-100' : '',
+                        'flex items-center gap-3 px-4 py-2 text-sm text-gray-700'
+                      )}
+                    >
+                      <UserIcon className="h-4 w-4" />
+                      <span>Your profile</span>
+                    </Link>
+                  )}
+                </Menu.Item>
               <Menu.Item>
                 {({ active }) => (
                   <button
                     onClick={() => logout()}
                     className={classNames(
-                      active ? '' : '',
-                      'block w-full bg-white px-4 py-2 text-left text-xs text-gray-700'
+                        active ? 'bg-gray-100' : '',
+                        'flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-gray-700'
                     )}
                   >
-                    Sign out
+                      <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                      <span>Log out</span>
                   </button>
                 )}
               </Menu.Item>
+              </div>
             </Menu.Items>
           </Transition>
         </Menu>
