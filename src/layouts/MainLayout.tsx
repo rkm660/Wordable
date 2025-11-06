@@ -59,6 +59,14 @@ export default function MainLayout() {
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [theme, setTheme] = useState('Light')
+  const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
+  const [projectFormData, setProjectFormData] = useState({
+    projectName: '',
+    projectDescription: '',
+    requirements: '',
+    halfBakedProjectLink: '',
+    launchDeadline: '',
+  })
   
   // Update selected project when switching
   const handleProjectChange = (project: typeof mockProjects[0]) => {
@@ -122,6 +130,54 @@ export default function MainLayout() {
         fileInputRef.current.value = ''
       }
     }
+  }
+
+  // Project form handlers
+  const handleProjectFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    setProjectFormData(prev => ({
+      ...prev,
+      [name]: value,
+    }))
+  }
+
+  const handleProjectSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    // TODO: Implement project creation logic
+    console.log('Project data:', projectFormData)
+    toast.success('Project created successfully!', {
+      duration: 3000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+    })
+    setIsNewProjectOpen(false)
+    // Reset form
+    setProjectFormData({
+      projectName: '',
+      projectDescription: '',
+      requirements: '',
+      halfBakedProjectLink: '',
+      launchDeadline: '',
+    })
+  }
+
+  const handleProjectCancel = () => {
+    setIsNewProjectOpen(false)
+    // Reset form
+    setProjectFormData({
+      projectName: '',
+      projectDescription: '',
+      requirements: '',
+      halfBakedProjectLink: '',
+      launchDeadline: '',
+    })
   }
 
   // Handle window resize
@@ -331,6 +387,7 @@ export default function MainLayout() {
       </header>
 
       {/* Navigation sidebar */}
+      {!isNewProjectOpen && (
       <nav
         className={classNames(
           'fixed left-0 z-30 flex h-[calc(100%-3.5rem)] w-56 transform flex-col bg-white shadow-lg transition-transform duration-200 ease-in-out',
@@ -390,7 +447,7 @@ export default function MainLayout() {
                     {({ active }) => (
                       <button
                         onClick={() => {
-                          // TODO: Implement create project functionality
+                          setIsNewProjectOpen(true)
                         }}
                         className={classNames(
                           active ? 'bg-gray-100' : '',
@@ -507,15 +564,129 @@ export default function MainLayout() {
           </button>
         </div>
       </nav>
+      )}
 
       {/* Main content */}
       <div className={classNames(
         'pt-14 transition-[padding] duration-200 ease-in-out',
-        isMobileView ? 'pl-0' : 'pl-56'
+        isNewProjectOpen ? 'pl-0' : (isMobileView ? 'pl-0' : 'pl-56')
       )}>
         <main className="p-4">
           <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
+            {isNewProjectOpen ? (
+              <div className="mx-auto max-w-4xl">
+                <div className="pt-12 pb-6">
+                  <h1 className="text-4xl font-bold text-gray-900 mb-3">New Project</h1>
+                  <p className="text-lg text-gray-600">Fill in the details below to create a new project</p>
+                </div>
+
+                <form onSubmit={handleProjectSubmit} className="space-y-8 pb-8">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Project Name */}
+                    <div className="lg:col-span-2">
+                      <label htmlFor="projectName" className="block text-sm font-semibold text-gray-900 mb-2">
+                        Project Name
+                      </label>
+                      <input
+                        type="text"
+                        name="projectName"
+                        id="projectName"
+                        required
+                        value={projectFormData.projectName}
+                        onChange={handleProjectFormChange}
+                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
+                        placeholder="My Awesome Project"
+                      />
+                    </div>
+
+                    {/* Project Description */}
+                    <div className="lg:col-span-2">
+                      <label htmlFor="projectDescription" className="block text-sm font-semibold text-gray-900 mb-2">
+                        Project Description
+                      </label>
+                      <textarea
+                        name="projectDescription"
+                        id="projectDescription"
+                        rows={4}
+                        required
+                        value={projectFormData.projectDescription}
+                        onChange={handleProjectFormChange}
+                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border resize-none bg-white hover:border-gray-400"
+                        placeholder="A brief description of what this project is about"
+                      />
+                    </div>
+
+                    {/* Requirements */}
+                    <div className="lg:col-span-2">
+                      <label htmlFor="requirements" className="block text-sm font-semibold text-gray-900 mb-2">
+                        Requirements
+                      </label>
+                      <textarea
+                        name="requirements"
+                        id="requirements"
+                        rows={6}
+                        required
+                        value={projectFormData.requirements}
+                        onChange={handleProjectFormChange}
+                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border resize-none bg-white hover:border-gray-400"
+                        placeholder="List the key requirements and features for this project"
+                      />
+                    </div>
+
+                    {/* Link to Half Baked Project */}
+                    <div className="lg:col-span-1">
+                      <label htmlFor="halfBakedProjectLink" className="block text-sm font-semibold text-gray-900 mb-2">
+                        Link to (Half Baked) Project <span className="text-gray-400 font-normal text-xs">(optional)</span>
+                      </label>
+                      <input
+                        type="url"
+                        name="halfBakedProjectLink"
+                        id="halfBakedProjectLink"
+                        value={projectFormData.halfBakedProjectLink}
+                        onChange={handleProjectFormChange}
+                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
+                        placeholder="https://example.com/project"
+                      />
+                    </div>
+
+                    {/* Launch Deadline */}
+                    <div className="lg:col-span-1">
+                      <label htmlFor="launchDeadline" className="block text-sm font-semibold text-gray-900 mb-2">
+                        Launch Deadline
+                      </label>
+                      <input
+                        type="date"
+                        name="launchDeadline"
+                        id="launchDeadline"
+                        required
+                        value={projectFormData.launchDeadline}
+                        onChange={handleProjectFormChange}
+                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Form Actions */}
+                  <div className="flex items-center justify-end gap-4 pt-8 border-t border-gray-200">
+                    <button
+                      type="button"
+                      onClick={handleProjectCancel}
+                      className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                    >
+                      Create Project
+                    </button>
+                  </div>
+                </form>
+              </div>
+            ) : (
             <Outlet />
+            )}
           </div>
         </main>
       </div>
