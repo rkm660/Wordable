@@ -398,7 +398,7 @@ export default function MainLayout() {
                         )}
                       >
                         <PlusIcon className="h-4 w-4" />
-                        <span>Create New Project</span>
+                        <span>New Project</span>
                       </button>
                     )}
                   </Menu.Item>
