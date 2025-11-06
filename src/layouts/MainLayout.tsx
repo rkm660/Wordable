@@ -60,6 +60,7 @@ export default function MainLayout() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [theme, setTheme] = useState('Light')
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
+  const [currentStep, setCurrentStep] = useState(1)
   const [projectFormData, setProjectFormData] = useState({
     projectName: '',
     projectDescription: '',
@@ -67,6 +68,8 @@ export default function MainLayout() {
     halfBakedProjectLink: '',
     launchDeadline: '',
   })
+
+  const totalSteps = 5
   
   // Update selected project when switching
   const handleProjectChange = (project: typeof mockProjects[0]) => {
@@ -170,6 +173,7 @@ export default function MainLayout() {
 
   const handleProjectCancel = () => {
     setIsNewProjectOpen(false)
+    setCurrentStep(1)
     // Reset form
     setProjectFormData({
       projectName: '',
@@ -178,6 +182,27 @@ export default function MainLayout() {
       halfBakedProjectLink: '',
       launchDeadline: '',
     })
+  }
+
+  const handleNext = () => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1)
+    }
+  }
+
+  const handleBack = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1)
+    }
+  }
+
+  const handleStepSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (currentStep < totalSteps) {
+      handleNext()
+    } else {
+      handleProjectSubmit(e)
+    }
   }
 
   // Handle window resize
@@ -568,118 +593,195 @@ export default function MainLayout() {
 
       {/* Main content */}
       <div className={classNames(
-        'pt-14 transition-[padding] duration-200 ease-in-out',
+        'pt-14 transition-[padding] duration-200 ease-in-out min-h-screen',
         isNewProjectOpen ? 'pl-0' : (isMobileView ? 'pl-0' : 'pl-56')
       )}>
-        <main className="p-4">
-          <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
+        <main className={classNames(
+          'p-4',
+          isNewProjectOpen ? 'h-[calc(100vh-3.5rem)]' : ''
+        )}>
+          <div className={classNames(
+            'mx-auto max-w-7xl sm:px-6 lg:px-8',
+            isNewProjectOpen ? 'h-full flex flex-col' : ''
+          )}>
             {isNewProjectOpen ? (
-              <div className="mx-auto max-w-4xl">
-                <div className="pt-12 pb-6">
-                  <h1 className="text-4xl font-bold text-gray-900 mb-3">New Project</h1>
-                  <p className="text-lg text-gray-600">Fill in the details below to create a new project</p>
+              <div className="mx-auto max-w-4xl w-full h-full flex flex-col">
+                {/* Progress Steps */}
+                <div className="pt-12 pb-8 flex-shrink-0">
+                  <div className="mb-6">
+                    <h1 className="text-4xl font-bold text-gray-900 mb-2">New Project</h1>
+                    <p className="text-lg text-gray-600">Step {currentStep} of {totalSteps}</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    {[1, 2, 3, 4, 5].map((step) => (
+                      <div key={step} className="flex items-center flex-1">
+                        <div className="flex flex-col items-center flex-1">
+                          <div
+                            className={classNames(
+                              'w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all',
+                              step < currentStep
+                                ? 'bg-primary-600 text-white'
+                                : step === currentStep
+                                ? 'bg-primary-600 text-white ring-4 ring-primary-200'
+                                : 'bg-gray-200 text-gray-600'
+                            )}
+                          >
+                            {step < currentStep ? (
+                              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                            ) : (
+                              step
+                            )}
+                          </div>
+                          <div className={classNames(
+                            'mt-2 text-xs font-medium hidden sm:block',
+                            step <= currentStep ? 'text-gray-900' : 'text-gray-500'
+                          )}>
+                            {step === 1 && 'Name'}
+                            {step === 2 && 'Description'}
+                            {step === 3 && 'Requirements'}
+                            {step === 4 && 'Link'}
+                            {step === 5 && 'Deadline'}
+                          </div>
+                        </div>
+                        {step < totalSteps && (
+                          <div className={classNames(
+                            'flex-1 h-1 mx-2 transition-all',
+                            step < currentStep ? 'bg-primary-600' : 'bg-gray-200'
+                          )} />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                <form onSubmit={handleProjectSubmit} className="space-y-8 pb-8">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Project Name */}
-                    <div className="lg:col-span-2">
-                      <label htmlFor="projectName" className="block text-sm font-semibold text-gray-900 mb-2">
-                        Project Name
-                      </label>
-                      <input
-                        type="text"
-                        name="projectName"
-                        id="projectName"
-                        required
-                        value={projectFormData.projectName}
-                        onChange={handleProjectFormChange}
-                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
-                        placeholder="My Awesome Project"
-                      />
-                    </div>
+                <form onSubmit={handleStepSubmit} className="flex-1 flex flex-col">
+                  <div className="flex-1 flex items-center justify-center">
+                    <div className="w-full max-w-2xl">
+                      {/* Step 1: Project Name */}
+                      {currentStep === 1 && (
+                        <div className="space-y-6">
+                          <div>
+                            <label htmlFor="projectName" className="block text-lg font-semibold text-gray-900 mb-3">
+                              What's your project name?
+                            </label>
+                            <input
+                              type="text"
+                              name="projectName"
+                              id="projectName"
+                              required
+                              value={projectFormData.projectName}
+                              onChange={handleProjectFormChange}
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                              placeholder="My Awesome Project"
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                      )}
 
-                    {/* Project Description */}
-                    <div className="lg:col-span-2">
-                      <label htmlFor="projectDescription" className="block text-sm font-semibold text-gray-900 mb-2">
-                        Project Description
-                      </label>
-                      <textarea
-                        name="projectDescription"
-                        id="projectDescription"
-                        rows={4}
-                        required
-                        value={projectFormData.projectDescription}
-                        onChange={handleProjectFormChange}
-                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border resize-none bg-white hover:border-gray-400"
-                        placeholder="A brief description of what this project is about"
-                      />
-                    </div>
+                      {/* Step 2: Project Description */}
+                      {currentStep === 2 && (
+                        <div className="space-y-6">
+                          <div>
+                            <label htmlFor="projectDescription" className="block text-lg font-semibold text-gray-900 mb-3">
+                              Describe your project
+                            </label>
+                            <textarea
+                              name="projectDescription"
+                              id="projectDescription"
+                              rows={6}
+                              required
+                              value={projectFormData.projectDescription}
+                              onChange={handleProjectFormChange}
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400"
+                              placeholder="A brief description of what this project is about..."
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                      )}
 
-                    {/* Requirements */}
-                    <div className="lg:col-span-2">
-                      <label htmlFor="requirements" className="block text-sm font-semibold text-gray-900 mb-2">
-                        Requirements
-                      </label>
-                      <textarea
-                        name="requirements"
-                        id="requirements"
-                        rows={6}
-                        required
-                        value={projectFormData.requirements}
-                        onChange={handleProjectFormChange}
-                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border resize-none bg-white hover:border-gray-400"
-                        placeholder="List the key requirements and features for this project"
-                      />
-                    </div>
+                      {/* Step 3: Requirements */}
+                      {currentStep === 3 && (
+                        <div className="space-y-6">
+                          <div className="flex flex-col h-full">
+                            <label htmlFor="requirements" className="block text-lg font-semibold text-gray-900 mb-3">
+                              What are the key requirements?
+                            </label>
+                            <textarea
+                              name="requirements"
+                              id="requirements"
+                              required
+                              value={projectFormData.requirements}
+                              onChange={handleProjectFormChange}
+                              className="block w-full flex-1 rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400 min-h-[300px]"
+                              placeholder="List the key requirements and features for this project..."
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                      )}
 
-                    {/* Link to Half Baked Project */}
-                    <div className="lg:col-span-1">
-                      <label htmlFor="halfBakedProjectLink" className="block text-sm font-semibold text-gray-900 mb-2">
-                        Link to (Half Baked) Project <span className="text-gray-400 font-normal text-xs">(optional)</span>
-                      </label>
-                      <input
-                        type="url"
-                        name="halfBakedProjectLink"
-                        id="halfBakedProjectLink"
-                        value={projectFormData.halfBakedProjectLink}
-                        onChange={handleProjectFormChange}
-                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
-                        placeholder="https://example.com/project"
-                      />
-                    </div>
+                      {/* Step 4: Link to Half Baked Project */}
+                      {currentStep === 4 && (
+                        <div className="space-y-6">
+                          <div>
+                            <label htmlFor="halfBakedProjectLink" className="block text-lg font-semibold text-gray-900 mb-3">
+                              Link to (Half Baked) Project <span className="text-gray-400 font-normal text-sm">(optional)</span>
+                            </label>
+                            <input
+                              type="url"
+                              name="halfBakedProjectLink"
+                              id="halfBakedProjectLink"
+                              value={projectFormData.halfBakedProjectLink}
+                              onChange={handleProjectFormChange}
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                              placeholder="https://example.com/project"
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                      )}
 
-                    {/* Launch Deadline */}
-                    <div className="lg:col-span-1">
-                      <label htmlFor="launchDeadline" className="block text-sm font-semibold text-gray-900 mb-2">
-                        Launch Deadline
-                      </label>
-                      <input
-                        type="date"
-                        name="launchDeadline"
-                        id="launchDeadline"
-                        required
-                        value={projectFormData.launchDeadline}
-                        onChange={handleProjectFormChange}
-                        className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-5 py-3.5 border bg-white hover:border-gray-400"
-                      />
+                      {/* Step 5: Launch Deadline */}
+                      {currentStep === 5 && (
+                        <div className="space-y-6">
+                          <div>
+                            <label htmlFor="launchDeadline" className="block text-lg font-semibold text-gray-900 mb-3">
+                              When is your launch deadline?
+                            </label>
+                            <input
+                              type="date"
+                              name="launchDeadline"
+                              id="launchDeadline"
+                              required
+                              value={projectFormData.launchDeadline}
+                              onChange={handleProjectFormChange}
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Form Actions */}
-                  <div className="flex items-center justify-end gap-4 pt-8 border-t border-gray-200">
+                  {/* Navigation Buttons */}
+                  <div className="flex items-center justify-between gap-4 pt-8 pb-8 border-t border-gray-200 flex-shrink-0">
                     <button
                       type="button"
-                      onClick={handleProjectCancel}
+                      onClick={currentStep === 1 ? handleProjectCancel : handleBack}
                       className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
                     >
-                      Cancel
+                      {currentStep === 1 ? 'Cancel' : 'Back'}
                     </button>
                     <button
                       type="submit"
                       className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     >
-                      Create Project
+                      {currentStep === totalSteps ? 'Create Project' : 'Next'}
                     </button>
                   </div>
                 </form>
