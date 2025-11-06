@@ -68,6 +68,7 @@ export default function MainLayout() {
     halfBakedProjectLink: '',
     launchDeadline: '',
   })
+  const [urlError, setUrlError] = useState('')
 
   const totalSteps = 5
   
@@ -142,6 +143,39 @@ export default function MainLayout() {
       ...prev,
       [name]: value,
     }))
+
+    // Validate URL if it's the halfBakedProjectLink field
+    if (name === 'halfBakedProjectLink' && value) {
+      validateUrl(value)
+    } else if (name === 'halfBakedProjectLink' && !value) {
+      setUrlError('')
+    }
+  }
+
+  const validateUrl = (url: string) => {
+    // Remove any whitespace
+    const trimmedUrl = url.trim()
+    
+    // If empty, no error
+    if (!trimmedUrl) {
+      setUrlError('')
+      return true
+    }
+
+    // Try to validate URL - accept with or without protocol
+    try {
+      // If it doesn't start with http:// or https://, add https:// for validation
+      const urlToValidate = trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')
+        ? trimmedUrl
+        : `https://${trimmedUrl}`
+      
+      new URL(urlToValidate)
+      setUrlError('')
+      return true
+    } catch {
+      setUrlError('Please enter a valid URL.')
+      return false
+    }
   }
 
   const handleProjectSubmit = (e: React.FormEvent) => {
@@ -160,8 +194,9 @@ export default function MainLayout() {
         boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
       },
     })
+    // Reset all state
     setIsNewProjectOpen(false)
-    // Reset form
+    setCurrentStep(1)
     setProjectFormData({
       projectName: '',
       projectDescription: '',
