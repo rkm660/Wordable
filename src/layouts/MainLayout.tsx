@@ -56,8 +56,8 @@ const mockProjects = [
 
 // Mock engineer data - replace with actual API call
 const mockEngineer = {
-  name: 'Alex Chen',
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex',
+  name: 'Rahul Matta',
+  avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
   rating: 4.9,
   reviews: 127,
 }
