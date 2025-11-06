@@ -22,11 +22,11 @@ import {
   FolderOpenIcon,
   EyeIcon,
   CircleStackIcon,
-  SunIcon,
   UserIcon,
   ArrowRightOnRectangleIcon,
   CreditCardIcon,
   StarIcon,
+  BellIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -71,9 +71,19 @@ export default function MainLayout() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [theme, setTheme] = useState('Light')
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
+  
+  // Mock notifications - replace with actual API call
+  const [notifications] = useState([
+    { id: '1', type: 'chat', message: 'New message in project chat', time: '2m ago', read: false },
+    { id: '2', type: 'commit', message: 'New commit to Project Alpha', time: '15m ago', read: false },
+    { id: '3', type: 'issue', message: 'Issue #42 needs attention', time: '1h ago', read: true },
+    { id: '4', type: 'release', message: 'New release v1.2.0 is live', time: '2h ago', read: false },
+    { id: '5', type: 'task', message: 'Task "Design review" completed', time: '3h ago', read: true },
+  ])
+  
+  const unreadCount = notifications.filter(n => !n.read).length
   const [projectFormData, setProjectFormData] = useState({
     projectName: '',
     projectDescription: '',
@@ -323,6 +333,88 @@ export default function MainLayout() {
           )}
         </div>
 
+        <div className="flex items-center gap-3">
+          {/* Notifications */}
+          <Menu as="div" className="relative">
+            <div>
+              <Menu.Button className="relative flex items-center rounded-full bg-white text-sm p-1.5 hover:bg-gray-50 transition-colors">
+                <span className="sr-only">View notifications</span>
+                <BellIcon className="h-6 w-6 text-gray-600" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Menu.Button>
+            </div>
+            <Transition
+              as={Fragment}
+              enter="transition ease-out duration-200"
+              enterFrom="transform opacity-0 scale-95"
+              enterTo="transform opacity-100 scale-100"
+              leave="transition ease-in duration-75"
+              leaveFrom="transform opacity-100 scale-100"
+              leaveTo="transform opacity-0 scale-95"
+            >
+              <Menu.Items className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
+                <div className="px-4 py-2 border-b border-gray-200">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                    {unreadCount > 0 && (
+                      <span className="text-xs text-gray-500">{unreadCount} unread</span>
+                    )}
+                  </div>
+                </div>
+                <div className="max-h-96 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-8 text-center">
+                      <BellIcon className="mx-auto h-8 w-8 text-gray-400" />
+                      <p className="mt-2 text-sm text-gray-500">No notifications</p>
+                    </div>
+                  ) : (
+                    notifications.map((notification) => (
+                      <Menu.Item key={notification.id}>
+                        {({ active }) => (
+                          <div
+                            className={classNames(
+                              active ? 'bg-gray-50' : '',
+                              !notification.read ? 'bg-primary-50/30' : '',
+                              'px-4 py-3 border-b border-gray-100 last:border-b-0 cursor-pointer'
+                            )}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={classNames(
+                                'flex-shrink-0 w-2 h-2 rounded-full mt-2',
+                                !notification.read ? 'bg-primary-600' : 'bg-transparent'
+                              )} />
+                              <div className="flex-1 min-w-0">
+                                <p className={classNames(
+                                  'text-sm',
+                                  !notification.read ? 'font-semibold text-gray-900' : 'text-gray-700'
+                                )}>
+                                  {notification.message}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-0.5">{notification.time}</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </Menu.Item>
+                    ))
+                  )}
+                </div>
+                {notifications.length > 0 && (
+                  <div className="px-4 py-2 border-t border-gray-200">
+                    <button className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700">
+                      Mark all as read
+                    </button>
+                  </div>
+                )}
+              </Menu.Items>
+            </Transition>
+          </Menu>
+
+          {/* Profile Menu */}
         <Menu as="div" className="relative">
           <div>
             <Menu.Button className="flex items-center rounded-full bg-white text-sm">
@@ -376,67 +468,6 @@ export default function MainLayout() {
               {/* Separator */}
               <div className="border-t border-gray-200 my-2"></div>
 
-              {/* Theme Selector */}
-              <div className="px-4 py-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm text-gray-700">Theme</label>
-                  <Menu as="div" className="relative">
-                    <Menu.Button className="flex items-center gap-2 rounded-md border border-primary-500 bg-white px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1">
-                      <SunIcon className="h-4 w-4" />
-                      <span>{theme}</span>
-                      <ChevronDownIcon className="h-3 w-3" />
-                    </Menu.Button>
-                    <Transition
-                      as={Fragment}
-                      enter="transition ease-out duration-100"
-                      enterFrom="transform opacity-0 scale-95"
-                      enterTo="transform opacity-100 scale-100"
-                      leave="transition ease-in duration-75"
-                      leaveFrom="transform opacity-100 scale-100"
-                      leaveTo="transform opacity-0 scale-95"
-                    >
-                      <Menu.Items className="absolute right-0 z-20 mt-1 w-32 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-                        <Menu.Item>
-                          {({ active }) => (
-                            <button
-                              onClick={() => setTheme('Light')}
-                              className={classNames(
-                                active ? 'bg-gray-100' : '',
-                                theme === 'Light' ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
-                                'flex w-full items-center gap-2 px-3 py-2 text-sm'
-                              )}
-                            >
-                              <SunIcon className="h-4 w-4" />
-                              <span>Light</span>
-                            </button>
-                          )}
-                        </Menu.Item>
-                        <Menu.Item>
-                          {({ active }) => (
-                            <button
-                              onClick={() => setTheme('Dark')}
-                              className={classNames(
-                                active ? 'bg-gray-100' : '',
-                                theme === 'Dark' ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
-                                'flex w-full items-center gap-2 px-3 py-2 text-sm'
-                              )}
-                            >
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                              </svg>
-                              <span>Dark</span>
-                            </button>
-                          )}
-                        </Menu.Item>
-                      </Menu.Items>
-                    </Transition>
-                  </Menu>
-                </div>
-              </div>
-
-              {/* Separator */}
-              <div className="border-t border-gray-200 my-2"></div>
-
               {/* Menu Items */}
               <div className="py-1">
                 <Menu.Item>
@@ -471,6 +502,7 @@ export default function MainLayout() {
             </Menu.Items>
           </Transition>
         </Menu>
+        </div>
       </header>
 
       {/* Navigation sidebar */}
