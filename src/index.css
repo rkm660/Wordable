@@ -8,7 +8,6 @@
   font-weight: 400;
   
   color: #213547;
-  background-color: #ffffff;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -27,6 +26,7 @@
 body {
   min-width: 320px;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 h1 {
@@ -144,16 +144,20 @@ button {
   fill: #3b82f6;
 }
 
-html, body, #root {
-  overflow-x: hidden !important;
-  min-height: 100vh !important;
-  height: 100vh !important;
-  background-color: #f3f4f6 !important;
+html {
+  height: 100%;
+  background-color: rgba(14, 165, 233, 0.08) !important;
+  zoom: 0.75; /* 75% Zoom Effect */
 }
 
-/* 75% Zoom Effect - Using CSS zoom property (most reliable) */
-html {
-  zoom: 0.75;
+body {
+  min-height: 100%;
+  height: auto;
+}
+
+#root {
+  min-height: 100%;
+  height: auto;
 }
 
 /* Add bottom padding to tables when they don't fill the viewport */

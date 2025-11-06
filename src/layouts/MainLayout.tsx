@@ -272,7 +272,7 @@ export default function MainLayout() {
   }, [isNewProjectOpen, handleProjectCancel])
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen">
       <Toaster 
         position="top-right"
         toastOptions={{
