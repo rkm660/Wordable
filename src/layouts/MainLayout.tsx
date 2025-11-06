@@ -18,7 +18,7 @@ import {
   ClipboardDocumentListIcon,
   RocketLaunchIcon,
   ChartBarIcon,
-  DocumentIcon,
+  FolderOpenIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -26,7 +26,7 @@ const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
   { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
-  { name: 'Files', to: '/files', icon: DocumentIcon },
+  { name: 'Files', to: '/files', icon: FolderOpenIcon },
   { name: 'Go Live', to: '/go-live', icon: RocketLaunchIcon },
   { name: 'Reports', to: '/reports', icon: ChartBarIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
