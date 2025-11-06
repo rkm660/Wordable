@@ -12,6 +12,7 @@ import Settings from './pages/Settings'
 import Overview from './pages/Overview'
 import Chat from './pages/Chat'
 import Tasks from './pages/Tasks'
+import Files from './pages/Files'
 import Releases from './pages/Releases'
 import Reports from './pages/Reports'
 import Integrations from './pages/Integrations'
@@ -34,6 +35,7 @@ function App() {
             <Route path="/overview" element={<Overview />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/tasks" element={<Tasks />} />
+            <Route path="/files" element={<Files />} />
             <Route path="/releases" element={<Releases />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/integrations" element={<Integrations />} />

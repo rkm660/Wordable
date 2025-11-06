@@ -16,8 +16,9 @@ import {
   Squares2X2Icon,
   ChatBubbleLeftRightIcon,
   ClipboardDocumentListIcon,
-  TagIcon,
+  RocketLaunchIcon,
   ChartBarIcon,
+  DocumentIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -25,7 +26,8 @@ const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
   { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
-  { name: 'Releases', to: '/releases', icon: TagIcon },
+  { name: 'Files', to: '/files', icon: DocumentIcon },
+  { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
   { name: 'Reports', to: '/reports', icon: ChartBarIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Account', to: '/account', icon: Cog6ToothIcon },
