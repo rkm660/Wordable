@@ -27,7 +27,7 @@ const navigation = [
   { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
   { name: 'Files', to: '/files', icon: FolderOpenIcon },
-  { name: 'Go Live', to: '/go-live', icon: RocketLaunchIcon },
+  { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
   { name: 'Reports', to: '/reports', icon: ChartBarIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Account', to: '/account', icon: Cog6ToothIcon },
