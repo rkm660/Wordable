@@ -646,10 +646,10 @@ export default function MainLayout() {
                   <div className="mb-6">
                     <p className="text-lg text-gray-600">Step {currentStep} of {totalSteps}</p>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-center">
                     {[1, 2, 3, 4, 5].map((step) => (
-                      <div key={step} className="flex items-center flex-1">
-                        <div className="flex flex-col items-center flex-1">
+                      <div key={step} className="flex items-center">
+                        <div className="flex flex-col items-center">
                           <div
                             className={classNames(
                               'w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all',
@@ -681,7 +681,7 @@ export default function MainLayout() {
                         </div>
                         {step < totalSteps && (
                           <div className={classNames(
-                            'flex-1 h-1 mx-2 transition-all',
+                            'w-16 h-1 mx-3 transition-all',
                             step < currentStep ? 'bg-primary-600' : 'bg-gray-200'
                           )} />
                         )}
