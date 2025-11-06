@@ -9,6 +9,7 @@ import AuthCallback from './components/AuthCallback'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
+import Profile from './pages/Profile'
 import Overview from './pages/Overview'
 import Chat from './pages/Chat'
 import Tasks from './pages/Tasks'
@@ -42,6 +43,7 @@ function App() {
             <Route path="/data" element={<Data />} />
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/account" element={<Settings />} />
+            <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>
 
