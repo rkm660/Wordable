@@ -13,25 +13,35 @@ import {
   FolderIcon,
   PuzzlePieceIcon,
   CreditCardIcon,
+  ChevronDownIcon,
+  PlusIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
-  { name: 'Projects', to: '/projects', icon: FolderIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
-  { name: 'Billing', to: '/billing', icon: CreditCardIcon },
   { name: 'Account', to: '/account', icon: Cog6ToothIcon },
+  { name: 'Billing', to: '/billing', icon: CreditCardIcon },
 ]
 
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ')
 }
 
+// Mock projects data - replace with actual API call
+const mockProjects = [
+  { id: '1', name: 'Project Alpha' },
+  { id: '2', name: 'Project Beta' },
+  { id: '3', name: 'Project Gamma' },
+]
+
 export default function MainLayout() {
   const { user, logout } = useAuth0()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(mockProjects[0])
+  const [isProjectMenuOpen, setIsProjectMenuOpen] = useState(false)
 
   // Handle window resize
   useEffect(() => {
