@@ -75,7 +75,7 @@ export default function MainLayout() {
   const [currentStep, setCurrentStep] = useState(1)
   
   // Mock notifications - replace with actual API call
-  const [notifications] = useState([
+  const [notifications, setNotifications] = useState([
     { id: '1', type: 'chat', message: 'New message in project chat', time: '2m ago', read: false },
     { id: '2', type: 'commit', message: 'New commit to Project Alpha', time: '15m ago', read: false },
     { id: '3', type: 'issue', message: 'Issue #42 needs attention', time: '1h ago', read: true },
@@ -84,6 +84,10 @@ export default function MainLayout() {
   ])
   
   const unreadCount = notifications.filter(n => !n.read).length
+
+  const handleMarkAllAsRead = () => {
+    setNotifications(notifications.map(n => ({ ...n, read: true })))
+  }
   const [projectFormData, setProjectFormData] = useState({
     projectName: '',
     projectDescription: '',
@@ -403,9 +407,12 @@ export default function MainLayout() {
                     ))
                   )}
                 </div>
-                {notifications.length > 0 && (
+                {notifications.length > 0 && unreadCount > 0 && (
                   <div className="px-4 py-2 border-t border-gray-200">
-                    <button className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700">
+                    <button 
+                      onClick={handleMarkAllAsRead}
+                      className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
+                    >
                       Mark all as read
                     </button>
                   </div>
