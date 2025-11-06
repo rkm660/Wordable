@@ -15,16 +15,9 @@ export default function Home() {
           <img 
             src="/noBgWhite.svg" 
             alt="Lively" 
-            className="mt-10 h-24 w-auto sm:h-32" 
+            onClick={() => loginWithRedirect()}
+            className="mt-10 h-24 w-auto sm:h-32 cursor-pointer hover:opacity-80 transition-opacity" 
           />
-          <div className="mt-10 flex items-center gap-x-6">
-            <button
-              onClick={() => loginWithRedirect()}
-              className="rounded-md bg-primary-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
-            >
-              Get started
-            </button>
-          </div>
         </div>
       </div>
       <div
