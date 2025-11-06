@@ -29,11 +29,11 @@ const navigation = [
   { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
   { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
   { name: 'Files', to: '/files', icon: FolderOpenIcon },
-  { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
-  { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
   { name: 'Data', to: '/data', icon: CircleStackIcon },
+  { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
+  { name: 'Releases', to: '/releases', icon: RocketLaunchIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
-  { name: 'Account', to: '/account', icon: Cog6ToothIcon },
+  { name: 'Settings', to: '/account', icon: Cog6ToothIcon },
 ]
 
 function classNames(...classes: string[]) {
