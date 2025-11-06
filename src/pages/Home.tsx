@@ -15,7 +15,7 @@ export default function Home() {
           src="/logo.svg" 
           alt="Lively" 
           onClick={() => loginWithRedirect()}
-          className="h-40 w-auto sm:h-56 md:h-72 cursor-pointer hover:opacity-80 transition-opacity" 
+          className="h-16 w-auto sm:h-20 md:h-24 cursor-pointer hover:opacity-80 transition-opacity" 
         />
       </div>
     </div>

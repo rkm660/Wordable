@@ -9,8 +9,12 @@ import AuthCallback from './components/AuthCallback'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
+import Overview from './pages/Overview'
+import Chat from './pages/Chat'
+import Tasks from './pages/Tasks'
+import Releases from './pages/Releases'
+import Reports from './pages/Reports'
 import Integrations from './pages/Integrations'
-import Billing from './pages/Billing'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -27,8 +31,12 @@ function App() {
         
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
+            <Route path="/overview" element={<Overview />} />
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/releases" element={<Releases />} />
+            <Route path="/reports" element={<Reports />} />
             <Route path="/integrations" element={<Integrations />} />
-            <Route path="/billing" element={<Billing />} />
             <Route path="/account" element={<Settings />} />
           </Route>
         </Route>

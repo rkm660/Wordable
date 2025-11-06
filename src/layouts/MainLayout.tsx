@@ -11,16 +11,24 @@ import {
   QuestionMarkCircleIcon,
   FolderIcon,
   PuzzlePieceIcon,
-  CreditCardIcon,
   ChevronDownIcon,
   PlusIcon,
+  Squares2X2Icon,
+  ChatBubbleLeftRightIcon,
+  ClipboardDocumentListIcon,
+  TagIcon,
+  ChartBarIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
+  { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
+  { name: 'Chat', to: '/chat', icon: ChatBubbleLeftRightIcon },
+  { name: 'Tasks', to: '/tasks', icon: ClipboardDocumentListIcon },
+  { name: 'Releases', to: '/releases', icon: TagIcon },
+  { name: 'Reports', to: '/reports', icon: ChartBarIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Account', to: '/account', icon: Cog6ToothIcon },
-  { name: 'Billing', to: '/billing', icon: CreditCardIcon },
 ]
 
 function classNames(...classes: string[]) {
