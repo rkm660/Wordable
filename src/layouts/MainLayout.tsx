@@ -644,7 +644,6 @@ export default function MainLayout() {
                 {/* Progress Steps */}
                 <div className="pt-12 pb-8 flex-shrink-0">
                   <div className="mb-6">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-2">New Project</h1>
                     <p className="text-lg text-gray-600">Step {currentStep} of {totalSteps}</p>
                   </div>
                   <div className="flex items-center justify-between">
@@ -767,15 +766,42 @@ export default function MainLayout() {
                               Link to (Half Baked) Project <span className="text-gray-400 font-normal text-sm">(optional)</span>
                             </label>
                             <input
-                              type="url"
+                              type="text"
                               name="halfBakedProjectLink"
                               id="halfBakedProjectLink"
                               value={projectFormData.halfBakedProjectLink}
                               onChange={handleProjectFormChange}
-                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
-                              placeholder="https://example.com/project"
+                              onBlur={(e) => {
+                                if (e.target.value) {
+                                  validateUrl(e.target.value)
+                                }
+                              }}
+                              className={classNames(
+                                'block w-full rounded-xl shadow-sm transition-all focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400',
+                                urlError
+                                  ? 'border-red-500 focus:border-red-500'
+                                  : 'border-gray-300 focus:border-primary-500'
+                              )}
+                              placeholder="https://example.com/project or example.com"
                               autoFocus
                             />
+                            {urlError && (
+                              <div className="mt-2 relative">
+                                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2">
+                                  <div className="bg-gray-100 rounded-lg px-3 py-2 shadow-lg border border-gray-200">
+                                    <div className="flex items-center gap-2">
+                                      <svg className="w-4 h-4 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                                      </svg>
+                                      <span className="text-sm text-gray-700 whitespace-nowrap">{urlError}</span>
+                                    </div>
+                                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-full">
+                                      <div className="w-2 h-2 bg-gray-100 border-r border-b border-gray-200 transform rotate-45"></div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
                       )}
