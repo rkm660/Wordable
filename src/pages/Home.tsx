@@ -9,7 +9,7 @@ export default function Home() {
   }
 
   return (
-    <div className="fixed inset-0 isolate overflow-hidden bg-gray-100">
+    <div className="fixed inset-0 isolate overflow-hidden" style={{ backgroundColor: 'rgba(240, 249, 255, 0.6)' }}>
       <div className="flex items-center justify-center min-h-screen">
         <img 
           src="/logo.svg" 
