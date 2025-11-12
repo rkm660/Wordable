@@ -210,7 +210,7 @@ export default function Chat() {
   )
 
   return (
-    <div className="flex fixed top-14 left-0 md:left-56 right-0 bottom-0 m-4 rounded-lg border border-gray-200 bg-white shadow-sm z-10">
+    <div className="flex fixed top-14 left-0 md:left-56 right-0 bottom-0 m-6 rounded-lg border border-gray-200 bg-white shadow-sm z-10">
       {/* Sidebar - Conversations List */}
       <div className="w-80 border-r border-gray-200 flex flex-col">
         {/* Search Header */}
