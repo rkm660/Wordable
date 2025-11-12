@@ -37,6 +37,7 @@ const mockIntegrations: Integration[] = [
     icon: CreditCardIcon,
     connected: true,
     color: 'bg-indigo-500',
+    connectionType: 'oauth',
   },
   {
     id: 'auth0',
@@ -46,6 +47,7 @@ const mockIntegrations: Integration[] = [
     icon: ShieldCheckIcon,
     connected: true,
     color: 'bg-green-500',
+    connectionType: 'oauth',
   },
   {
     id: 'openai',
@@ -55,6 +57,8 @@ const mockIntegrations: Integration[] = [
     icon: SparklesIcon,
     connected: false,
     color: 'bg-emerald-500',
+    connectionType: 'api_key',
+    apiKeyLabel: 'API Key',
   },
   {
     id: 'google-calendar',
@@ -64,6 +68,7 @@ const mockIntegrations: Integration[] = [
     icon: CalendarIcon,
     connected: false,
     color: 'bg-blue-500',
+    connectionType: 'oauth',
   },
   {
     id: 'sendgrid',
@@ -73,6 +78,8 @@ const mockIntegrations: Integration[] = [
     icon: EnvelopeIcon,
     connected: true,
     color: 'bg-teal-500',
+    connectionType: 'api_key',
+    apiKeyLabel: 'API Key',
   },
   {
     id: 'twilio',
@@ -82,6 +89,8 @@ const mockIntegrations: Integration[] = [
     icon: ChatBubbleLeftRightIcon,
     connected: false,
     color: 'bg-red-500',
+    connectionType: 'api_key',
+    apiKeyLabel: 'Account SID',
   },
   {
     id: 'aws',
@@ -91,6 +100,8 @@ const mockIntegrations: Integration[] = [
     icon: CloudIcon,
     connected: true,
     color: 'bg-orange-500',
+    connectionType: 'api_key',
+    apiKeyLabel: 'Access Key',
   },
   {
     id: 'slack',
@@ -100,14 +111,50 @@ const mockIntegrations: Integration[] = [
     icon: ChatBubbleLeftRightIcon,
     connected: false,
     color: 'bg-purple-500',
+    connectionType: 'oauth',
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    description: 'Connect your code repository',
+    category: 'Development',
+    icon: LinkIcon,
+    connected: false,
+    color: 'bg-gray-800',
+    connectionType: 'api_key',
+    apiKeyLabel: 'Personal Access Token',
+  },
+  {
+    id: 'jira',
+    name: 'Jira',
+    description: 'Track issues and project management',
+    category: 'Development',
+    icon: LinkIcon,
+    connected: false,
+    color: 'bg-blue-600',
+    connectionType: 'username',
+    apiKeyLabel: 'Username',
   },
 ]
 
 export default function Integrations() {
   const [integrations, setIntegrations] = useState<Integration[]>(mockIntegrations)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
+  const [apiKeys, setApiKeys] = useState<Record<string, string>>({})
+  const [showApiKeyInput, setShowApiKeyInput] = useState<Record<string, boolean>>({})
 
   const handleConnect = async (integrationId: string) => {
+    const integration = integrations.find((i) => i.id === integrationId)
+    
+    // For API key/username integrations, check if key is provided
+    if (integration?.connectionType !== 'oauth') {
+      if (!apiKeys[integrationId]?.trim()) {
+        toast.error(`Please enter your ${integration?.apiKeyLabel || 'credentials'}`)
+        setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: true }))
+        return
+      }
+    }
+    
     setIsConnecting(integrationId)
     
     // Simulate connection process
@@ -122,7 +169,7 @@ export default function Integrations() {
     )
     
     setIsConnecting(null)
-    const integration = integrations.find((i) => i.id === integrationId)
+    setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: false }))
     toast.success(`${integration?.name} connected successfully!`)
   }
 
@@ -205,7 +252,7 @@ export default function Integrations() {
                         <p className="text-sm text-gray-500 mt-1">{integration.description}</p>
                       </div>
                     </div>
-                    <div className="ml-4">
+                    <div className="ml-4 flex flex-col items-end space-y-2">
                       {integration.connected ? (
                         <button
                           onClick={() => handleDisconnect(integration.id)}
@@ -216,14 +263,48 @@ export default function Integrations() {
                           <span>{isLoading ? 'Disconnecting...' : 'Disconnect'}</span>
                         </button>
                       ) : (
-                        <button
-                          onClick={() => handleConnect(integration.id)}
-                          disabled={isLoading}
-                          className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-                        >
-                          <LinkIcon className="h-4 w-4" />
-                          <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
-                        </button>
+                        <>
+                          {integration.connectionType !== 'oauth' && (
+                            showApiKeyInput[integration.id] ? (
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type={integration.connectionType === 'username' ? 'text' : 'password'}
+                                  placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
+                                  value={apiKeys[integration.id] || ''}
+                                  onChange={(e) =>
+                                    setApiKeys((prev) => ({
+                                      ...prev,
+                                      [integration.id]: e.target.value,
+                                    }))
+                                  }
+                                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
+                                  autoFocus
+                                />
+                                <button
+                                  onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: false }))}
+                                  className="p-2 text-gray-400 hover:text-gray-600"
+                                >
+                                  <XMarkIcon className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
+                                className="text-sm text-gray-500 hover:text-gray-700 underline"
+                              >
+                                Add {integration.apiKeyLabel || 'credentials'}
+                              </button>
+                            )
+                          )}
+                          <button
+                            onClick={() => handleConnect(integration.id)}
+                            disabled={isLoading}
+                            className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                          >
+                            <LinkIcon className="h-4 w-4" />
+                            <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
