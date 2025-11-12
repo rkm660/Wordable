@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   CreditCardIcon,
-  CheckCircleIcon,
   ArrowDownTrayIcon,
   CalendarIcon,
   BanknotesIcon,
@@ -179,8 +178,6 @@ export default function Billing() {
                   {formatCurrency(servicePlan.amount)}
                 </span>
                 <span className="text-sm text-gray-500">per month</span>
-                <span className="text-sm text-gray-400">•</span>
-                <span className="text-sm text-gray-500 capitalize">{servicePlan.billingCycle}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <CalendarIcon className="h-5 w-5 text-gray-400" />
@@ -188,24 +185,18 @@ export default function Billing() {
                   Next invoice date: <span className="font-medium">{formatDate(servicePlan.nextBillingDate)}</span>
                 </span>
               </div>
-              <div className="flex items-center space-x-3 pt-2 border-t border-gray-200">
-                <div className="flex items-center space-x-2">
-                  <span className="text-sm text-gray-600">Autopay</span>
-                  <button
-                    onClick={handleToggleAutopay}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                      servicePlan.autopay
-                        ? 'bg-primary-500 text-white hover:bg-primary-600'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    {servicePlan.autopay ? 'On' : 'Off'}
-                  </button>
-                </div>
-                <div className="flex items-center space-x-1">
-                  <CheckCircleIcon className="h-4 w-4 text-green-500" />
-                  <span className="text-xs font-medium text-green-600 capitalize">{servicePlan.status}</span>
-                </div>
+              <div className="flex items-center space-x-2 pt-2 border-t border-gray-200">
+                <span className="text-sm text-gray-600">Autopay</span>
+                <button
+                  onClick={handleToggleAutopay}
+                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                    servicePlan.autopay
+                      ? 'bg-primary-500 text-white hover:bg-primary-600'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  }`}
+                >
+                  {servicePlan.autopay ? 'On' : 'Off'}
+                </button>
               </div>
             </div>
           </div>
