@@ -193,15 +193,13 @@ export default function Billing() {
                   <span className="text-sm text-gray-600">Autopay</span>
                   <button
                     onClick={handleToggleAutopay}
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                      servicePlan.autopay ? 'bg-primary-500' : 'bg-gray-300'
+                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                      servicePlan.autopay
+                        ? 'bg-primary-500 text-white hover:bg-primary-600'
+                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                   >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                        servicePlan.autopay ? 'translate-x-5' : 'translate-x-0.5'
-                      }`}
-                    />
+                    {servicePlan.autopay ? 'On' : 'Off'}
                   </button>
                 </div>
                 <div className="flex items-center space-x-1">
