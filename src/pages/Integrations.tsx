@@ -150,7 +150,6 @@ export default function Integrations() {
     if (integration?.connectionType !== 'oauth') {
       if (!apiKeys[integrationId]?.trim()) {
         toast.error(`Please enter your ${integration?.apiKeyLabel || 'credentials'}`)
-        setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: true }))
         return
       }
     }
@@ -252,7 +251,7 @@ export default function Integrations() {
                         <p className="text-sm text-gray-500 mt-1">{integration.description}</p>
                       </div>
                     </div>
-                    <div className="ml-4 flex flex-col items-end space-y-2">
+                    <div className="ml-4">
                       {integration.connected ? (
                         <button
                           onClick={() => handleDisconnect(integration.id)}
@@ -262,49 +261,68 @@ export default function Integrations() {
                           <XMarkIcon className="h-4 w-4" />
                           <span>{isLoading ? 'Disconnecting...' : 'Disconnect'}</span>
                         </button>
-                      ) : (
-                        <>
-                          {integration.connectionType !== 'oauth' && (
-                            showApiKeyInput[integration.id] ? (
-                              <div className="flex items-center space-x-2">
-                                <input
-                                  type={integration.connectionType === 'username' ? 'text' : 'password'}
-                                  placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
-                                  value={apiKeys[integration.id] || ''}
-                                  onChange={(e) =>
-                                    setApiKeys((prev) => ({
-                                      ...prev,
-                                      [integration.id]: e.target.value,
-                                    }))
-                                  }
-                                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
-                                  autoFocus
-                                />
-                                <button
-                                  onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: false }))}
-                                  className="p-2 text-gray-400 hover:text-gray-600"
-                                >
-                                  <XMarkIcon className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
-                                className="text-sm text-gray-500 hover:text-gray-700 underline"
-                              >
-                                Add {integration.apiKeyLabel || 'credentials'}
-                              </button>
-                            )
-                          )}
-                          <button
-                            onClick={() => handleConnect(integration.id)}
+                      ) : integration.connectionType === 'oauth' ? (
+                        <button
+                          onClick={() => handleConnect(integration.id)}
+                          disabled={isLoading}
+                          className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                        >
+                          <LinkIcon className="h-4 w-4" />
+                          <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
+                        </button>
+                      ) : showApiKeyInput[integration.id] ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            handleConnect(integration.id)
+                          }}
+                          className="flex items-center space-x-2"
+                        >
+                          <input
+                            type={integration.connectionType === 'username' ? 'text' : 'password'}
+                            placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
+                            value={apiKeys[integration.id] || ''}
+                            onChange={(e) =>
+                              setApiKeys((prev) => ({
+                                ...prev,
+                                [integration.id]: e.target.value,
+                              }))
+                            }
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
+                            autoFocus
                             disabled={isLoading}
-                            className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isLoading || !apiKeys[integration.id]?.trim()}
+                            className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
                           >
-                            <LinkIcon className="h-4 w-4" />
-                            <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
+                            {isLoading ? 'Connecting...' : 'Connect'}
                           </button>
-                        </>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: false }))
+                              setApiKeys((prev) => {
+                                const newKeys = { ...prev }
+                                delete newKeys[integration.id]
+                                return newKeys
+                              })
+                            }}
+                            className="p-2 text-gray-400 hover:text-gray-600"
+                            disabled={isLoading}
+                          >
+                            <XMarkIcon className="h-4 w-4" />
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
+                          className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm font-medium"
+                        >
+                          <LinkIcon className="h-4 w-4" />
+                          <span>Connect</span>
+                        </button>
                       )}
                     </div>
                   </div>
