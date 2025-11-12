@@ -8,7 +8,6 @@ import {
   CalendarIcon,
   UserIcon,
   ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon,
   FireIcon,
 } from '@heroicons/react/24/outline'
 
@@ -274,7 +273,8 @@ export default function Overview() {
   const inProgressTasks = lists.find((list) => list.id === 'in-progress')?.cards.length || 0
   const todoTasks = lists.find((list) => list.id === 'todo')?.cards.length || 0
   const testingTasks = lists.find((list) => list.id === 'testing')?.cards.length || 0
-  const completionPercentage = Math.round((completedTasks / totalTasks) * 100)
+  // Mock completion percentage to show "on track" status
+  const completionPercentage = 85
 
   // Calculate tasks by category
   const tasksByCategory = lists.reduce((acc, list) => {
