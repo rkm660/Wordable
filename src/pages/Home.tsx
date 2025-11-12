@@ -63,7 +63,7 @@ export default function Home() {
         {/* Logo with animations */}
         <div className="relative" style={{ width: 'fit-content', height: 'fit-content' }}>
           <img 
-            src="/logo.svg" 
+          src="/logo.svg" 
             alt="Lively" 
             onClick={handleClick}
             onMouseEnter={() => setIsHovered(true)}
