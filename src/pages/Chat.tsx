@@ -165,7 +165,7 @@ export default function Chat() {
                       : 'bg-white text-gray-900 border border-gray-200'
                   }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                  <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.text}</p>
                 </div>
                 <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
                   {formatMessageTime(message.timestamp)}
