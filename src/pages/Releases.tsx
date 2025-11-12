@@ -198,15 +198,15 @@ export default function Releases() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-gray-900">Releases</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          View all releases and their deployment status
+        </p>
+      </div>
+
       {/* Releases List */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Release History</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            View all releases and their deployment status
-          </p>
-        </div>
-
         <div className="divide-y divide-gray-200">
           {allReleases.map((release) => (
             <div key={release.id} className="p-6 hover:bg-gray-50 transition-colors">
