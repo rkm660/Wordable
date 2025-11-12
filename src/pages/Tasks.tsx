@@ -114,11 +114,11 @@ export default function Tasks() {
       </div>
 
       <div className="h-[calc(100vh-3rem)]">
-        <div className="flex gap-4 h-full overflow-x-auto pb-4">
+        <div className="flex gap-4 h-full pb-4">
         {lists.map((list) => (
           <div
             key={list.id}
-            className="w-96 bg-gray-100 rounded-lg p-4 flex flex-col flex-shrink-0"
+            className="flex-1 bg-gray-100 rounded-lg p-4 flex flex-col min-w-0"
           >
             <h2 className="text-sm font-semibold text-gray-900 mb-4">{list.name}</h2>
             <div className="flex-1 overflow-y-auto space-y-2">
