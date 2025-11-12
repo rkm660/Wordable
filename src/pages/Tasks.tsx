@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowPathIcon } from '@heroicons/react/24/outline'
+import { toast } from 'react-hot-toast'
 
 interface Card {
   id: string
@@ -73,7 +74,24 @@ const mockLists: List[] = [
 ]
 
 export default function Tasks() {
-  const [lists] = useState<List[]>(mockLists)
+  const [lists, setLists] = useState<List[]>(mockLists)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 800))
+    
+    // In real implementation, fetch from Trello API here
+    // For now, just reset the lists
+    setLists(mockLists)
+    
+    setIsRefreshing(false)
+    toast.success('Tasks refreshed', {
+      duration: 2000,
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -84,8 +102,14 @@ export default function Tasks() {
             Follow along as your engineer works on your project
           </p>
         </div>
-        <button className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none">
-          <ArrowPathIcon className="h-5 w-5" />
+        <button 
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ArrowPathIcon 
+            className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`}
+          />
         </button>
       </div>
 
