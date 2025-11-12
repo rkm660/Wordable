@@ -1,13 +1,297 @@
-export default function Monitoring() {
+import { useState } from 'react'
+import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline'
+import { toast } from 'react-hot-toast'
+
+type Status = 'operational' | 'degraded' | 'down'
+
+interface Service {
+  id: string
+  name: string
+  description: string
+  category: string
+  status: Status
+  uptime: number // percentage
+  timeSeries: Array<{ timestamp: Date; status: Status }>
+}
+
+// Generate time series data for the last 30 days
+function generateTimeSeries(status: Status, days: number = 30): Array<{ timestamp: Date; status: Status }> {
+  const data: Array<{ timestamp: Date; status: Status }> = []
+  const now = new Date()
+  
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now)
+    date.setDate(date.getDate() - i)
+    
+    // Simulate occasional issues (5% chance of degraded, 1% chance of down)
+    let dayStatus: Status = status
+    if (status === 'operational') {
+      const rand = Math.random()
+      if (rand < 0.01) dayStatus = 'down'
+      else if (rand < 0.06) dayStatus = 'degraded'
+    }
+    
+    // Generate hourly data points (24 per day)
+    for (let hour = 0; hour < 24; hour++) {
+      const timestamp = new Date(date)
+      timestamp.setHours(hour, 0, 0, 0)
+      
+      let hourStatus: Status = dayStatus
+      if (dayStatus === 'operational') {
+        const rand = Math.random()
+        if (rand < 0.002) hourStatus = 'down'
+        else if (rand < 0.02) hourStatus = 'degraded'
+      }
+      
+      data.push({ timestamp, status: hourStatus })
+    }
+  }
+  
+  return data
+}
+
+// Mock services data - user-focused
+const mockServices: Service[] = [
+  {
+    id: 'app',
+    name: 'App & Website',
+    description: 'Core application functionality',
+    category: 'Core Services',
+    status: 'operational',
+    uptime: 99.9,
+    timeSeries: generateTimeSeries('operational'),
+  },
+  {
+    id: 'payments',
+    name: 'Payments',
+    description: 'Processing payments and subscriptions',
+    category: 'Core Services',
+    status: 'operational',
+    uptime: 99.9,
+    timeSeries: generateTimeSeries('operational'),
+  },
+  {
+    id: 'authentication',
+    name: 'Login & Security',
+    description: 'User authentication and account access',
+    category: 'Core Services',
+    status: 'operational',
+    uptime: 99.95,
+    timeSeries: generateTimeSeries('operational'),
+  },
+  {
+    id: 'notifications',
+    name: 'Notifications',
+    description: 'Email and SMS notifications',
+    category: 'Features',
+    status: 'operational',
+    uptime: 99.6,
+    timeSeries: generateTimeSeries('operational'),
+  },
+  {
+    id: 'realtime',
+    name: 'Real-time Updates',
+    description: 'Live chat and real-time features',
+    category: 'Features',
+    status: 'degraded',
+    uptime: 98.5,
+    timeSeries: generateTimeSeries('degraded'),
+  },
+  {
+    id: 'file-upload',
+    name: 'File Uploads',
+    description: 'Uploading and managing files',
+    category: 'Features',
+    status: 'operational',
+    uptime: 99.8,
+    timeSeries: generateTimeSeries('operational'),
+  },
+]
+
+function getStatusIcon(status: Status) {
+  switch (status) {
+    case 'operational':
+      return <CheckCircleIcon className="h-5 w-5 text-green-500" />
+    case 'degraded':
+      return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />
+    case 'down':
+      return <XCircleIcon className="h-5 w-5 text-red-500" />
+  }
+}
+
+function getStatusBadge(status: Status) {
+  const baseClasses = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
+  switch (status) {
+    case 'operational':
+      return `${baseClasses} bg-green-100 text-green-800`
+    case 'degraded':
+      return `${baseClasses} bg-yellow-100 text-yellow-800`
+    case 'down':
+      return `${baseClasses} bg-red-100 text-red-800`
+  }
+}
+
+function getStatusLabel(status: Status) {
+  switch (status) {
+    case 'operational':
+      return 'All Systems Normal'
+    case 'degraded':
+      return 'Some Issues'
+    case 'down':
+      return 'Service Unavailable'
+  }
+}
+
+// Simple time series chart component
+function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Status }> }) {
+  // Group by day and calculate uptime percentage per day
+  const dailyData = []
+  const days = 30
+  const now = new Date()
+  
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now)
+    date.setDate(date.getDate() - i)
+    date.setHours(0, 0, 0, 0)
+    
+    const dayEnd = new Date(date)
+    dayEnd.setHours(23, 59, 59, 999)
+    
+    const dayPoints = data.filter(
+      (point) => point.timestamp >= date && point.timestamp <= dayEnd
+    )
+    
+    const operationalCount = dayPoints.filter((p) => p.status === 'operational').length
+    const uptime = dayPoints.length > 0 ? (operationalCount / dayPoints.length) * 100 : 100
+    
+    dailyData.push({ date, uptime })
+  }
+  
+  const maxUptime = 100
+  const minUptime = Math.min(...dailyData.map((d) => d.uptime))
+  const range = maxUptime - minUptime || 1
+  
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Your monitoring content will go here
-        </p>
-      </div>
+    <div className="h-16 w-full flex items-end space-x-0.5">
+      {dailyData.map((day, index) => {
+        const height = ((day.uptime - minUptime) / range) * 100
+        const color =
+          day.uptime >= 99.9
+            ? 'bg-green-500'
+            : day.uptime >= 99
+            ? 'bg-yellow-500'
+            : 'bg-red-500'
+        
+        return (
+          <div
+            key={index}
+            className={`flex-1 ${color} rounded-t transition-all hover:opacity-80`}
+            style={{ height: `${Math.max(height, 5)}%` }}
+            title={`${day.date.toLocaleDateString()}: ${day.uptime.toFixed(2)}% uptime`}
+          />
+        )
+      })}
     </div>
   )
 }
 
+export default function Monitoring() {
+  const [services, setServices] = useState<Service[]>(mockServices)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    setIsRefreshing(false)
+    toast.success('Status updated successfully')
+  }
+
+  // Group services by category
+  const servicesByCategory = services.reduce((acc, service) => {
+    if (!acc[service.category]) {
+      acc[service.category] = []
+    }
+    acc[service.category].push(service)
+    return acc
+  }, {} as Record<string, Service[]>)
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Service Status</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Check the status of all features and services
+          </p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors bg-transparent border-none outline-none"
+          title="Refresh status"
+        >
+          <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {/* Overall Status Summary */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">All Systems Operational</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              All core features are available and running smoothly
+            </p>
+          </div>
+          <div className="flex items-center space-x-2">
+            <CheckCircleIcon className="h-8 w-8 text-green-500" />
+            <span className="text-lg font-semibold text-green-600">99.8%</span>
+            <span className="text-sm text-gray-500">uptime</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Services by Category */}
+      {Object.entries(servicesByCategory).map(([category, categoryServices]) => (
+        <div key={category} className="bg-white rounded-lg border border-gray-200 shadow-sm">
+          <div className="p-6 border-b border-gray-200">
+            <h2 className="text-lg font-semibold text-gray-900">{category}</h2>
+          </div>
+          <div className="divide-y divide-gray-200">
+            {categoryServices.map((service) => (
+              <div key={service.id} className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3 flex-1">
+                    {getStatusIcon(service.status)}
+                    <div className="flex-1">
+                      <h3 className="text-base font-semibold text-gray-900">{service.name}</h3>
+                      <p className="text-sm text-gray-500 mt-0.5">{service.description}</p>
+                      <div className="mt-2">
+                        <span className={getStatusBadge(service.status)}>
+                          {getStatusLabel(service.status)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right ml-4">
+                    <div className="text-lg font-semibold text-gray-900">
+                      {service.uptime.toFixed(1)}%
+                    </div>
+                    <div className="text-xs text-gray-500">reliability</div>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <div className="mb-2">
+                    <span className="text-xs font-medium text-gray-700">Performance over the last 30 days</span>
+                  </div>
+                  <TimeSeriesChart data={service.timeSeries} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
