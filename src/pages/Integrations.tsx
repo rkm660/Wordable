@@ -214,7 +214,7 @@ export default function Integrations() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Connect your favorite tools and services to enhance your workflow
+          Connect third-party tools and services required for your app
         </p>
       </div>
 

@@ -28,10 +28,10 @@ export default function Home() {
     
     // Generate particles for explode effect with varied colors
     const particleColors = ['bg-primary-400', 'bg-primary-500', 'bg-primary-600', 'bg-cyan-400', 'bg-cyan-500', 'bg-blue-400', 'bg-blue-500']
-    const newParticles = Array.from({ length: 30 }, (_, i) => {
-      const angle = (360 / 30) * i
+    const newParticles = Array.from({ length: 50 }, (_, i) => {
+      const angle = (360 / 50) * i
       const angleRad = (angle * Math.PI) / 180
-      const distance = 80 + Math.random() * 60 // Random distance between 80-140px
+      const distance = 200 + Math.random() * 300 // Random distance between 200-500px
       return {
         id: i,
         angle,
@@ -54,7 +54,7 @@ export default function Home() {
     // Navigate after all animations complete
     setTimeout(() => {
       loginWithRedirect()
-    }, 1100) // Total animation time: 500ms rotation + 600ms explode
+    }, 1300) // Total animation time: 500ms rotation + 800ms explode
   }
 
   return (
@@ -81,7 +81,7 @@ export default function Home() {
           
           {/* Explode particles */}
           {showParticles && (
-            <div className="absolute inset-0 pointer-events-none overflow-visible" style={{ width: '200%', height: '200%', left: '-50%', top: '-50%' }}>
+            <div className="absolute inset-0 pointer-events-none overflow-visible" style={{ width: '400%', height: '400%', left: '-150%', top: '-150%' }}>
               {particles.map((particle) => (
                 <div
                   key={particle.id}
@@ -92,7 +92,7 @@ export default function Home() {
                     width: `${particle.size}px`,
                     height: `${particle.size}px`,
                     transform: `translate(-50%, -50%)`,
-                    animation: `explode 0.6s ease-out ${particle.delay}s forwards`,
+                    animation: `explode 0.8s ease-out ${particle.delay}s forwards`,
                     '--end-x': `${particle.endX}px`,
                     '--end-y': `${particle.endY}px`,
                   } as React.CSSProperties & { '--end-x': string; '--end-y': string }}
@@ -112,7 +112,7 @@ export default function Home() {
           }
           50% {
             opacity: 0.8;
-            transform: translate(-50%, -50%) translateX(calc(0.5 * var(--end-x, 0px))) translateY(calc(0.5 * var(--end-y, 0px))) scale(1.2);
+            transform: translate(-50%, -50%) translateX(calc(0.5 * var(--end-x, 0px))) translateY(calc(0.5 * var(--end-y, 0px))) scale(1.3);
           }
           100% {
             opacity: 0;
