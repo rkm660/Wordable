@@ -24,7 +24,7 @@ const mockMessages: Message[] = [
     text: 'Hey! I just pushed the latest changes to the repo. Let me know what you think.',
     sender: 'current',
     senderName: 'You',
-    timestamp: new Date(Date.now() - 30 * 60 * 1000),
+    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
     isRead: true,
   },
   {
@@ -33,16 +33,33 @@ const mockMessages: Message[] = [
     sender: 'engineer',
     senderName: 'Rahul Matta',
     senderAvatar: mockEngineer.avatar,
-    timestamp: new Date(Date.now() - 25 * 60 * 1000),
+    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 1000), // 2 days ago, 5 min later
     isRead: true,
   },
   {
     id: '3',
+    text: 'I\'ve completed the review. Everything looks good!',
+    sender: 'engineer',
+    senderName: 'Rahul Matta',
+    senderAvatar: mockEngineer.avatar,
+    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // Yesterday
+    isRead: true,
+  },
+  {
+    id: '4',
+    text: 'Great! What should we work on next?',
+    sender: 'current',
+    senderName: 'You',
+    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000 + 10 * 60 * 1000), // Yesterday, 10 min later
+    isRead: true,
+  },
+  {
+    id: '5',
     text: 'Great work on the latest feature! I\'ll review it shortly.',
     sender: 'engineer',
     senderName: 'Rahul Matta',
     senderAvatar: mockEngineer.avatar,
-    timestamp: new Date(Date.now() - 2 * 60 * 1000),
+    timestamp: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago (today)
     isRead: false,
   },
 ]
@@ -155,12 +172,12 @@ export default function Chat() {
             <div key={message.id}>
               {showDateSeparator && (
                 <div className="flex items-center justify-center my-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="h-px bg-gray-300 flex-1" style={{ width: '100px' }}></div>
-                    <span className="text-xs font-medium text-gray-500 px-2">
+                  <div className="flex items-center space-x-2 w-full max-w-md">
+                    <div className="h-px bg-gray-300 flex-1"></div>
+                    <span className="text-xs font-medium text-gray-500 px-2 flex-shrink-0">
                       {formatDateSeparator(message.timestamp)}
                     </span>
-                    <div className="h-px bg-gray-300 flex-1" style={{ width: '100px' }}></div>
+                    <div className="h-px bg-gray-300 flex-1"></div>
                   </div>
                 </div>
               )}
