@@ -121,7 +121,7 @@ export default function Chat() {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+      <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
         {messages.map((message, index) => {
           const isCurrentUser = message.sender === 'current'
           const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
@@ -130,7 +130,7 @@ export default function Chat() {
             <div
               key={message.id}
               className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} ${
-                showAvatar ? 'mt-4' : 'mt-1'
+                showAvatar ? 'mt-3' : 'mt-0.5'
               }`}
             >
               {!isCurrentUser && showAvatar && (
