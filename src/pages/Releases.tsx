@@ -5,7 +5,6 @@ import {
   CheckCircleIcon,
   ClockIcon,
   XCircleIcon,
-  ArrowTopRightOnSquareIcon,
   TagIcon,
   CalendarIcon,
   DocumentTextIcon,
@@ -258,17 +257,6 @@ export default function Releases() {
                 </div>
 
                 <div className="ml-4 flex items-center space-x-2">
-                  {release.status === 'live' && (
-                    <a
-                      href={`https://app.lively.com`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors"
-                      title="View live site"
-                    >
-                      <ArrowTopRightOnSquareIcon className="h-5 w-5" />
-                    </a>
-                  )}
                   <button
                     onClick={() =>
                       setExpandedRelease(expandedRelease === release.id ? null : release.id)
