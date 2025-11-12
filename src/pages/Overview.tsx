@@ -11,7 +11,6 @@ import {
   ArrowTrendingDownIcon,
   FireIcon,
 } from '@heroicons/react/24/outline'
-import { ArrowPathIcon } from '@heroicons/react/24/outline'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
 
@@ -268,7 +267,6 @@ export default function Overview() {
   const [risks] = useState<Risk[]>(mockRisks)
   const [notes] = useState<Note[]>(mockNotes)
   const [activity] = useState<Activity[]>(mockActivity)
-  const [isRefreshing, setIsRefreshing] = useState(false)
 
   // Calculate statistics
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
@@ -290,28 +288,13 @@ export default function Overview() {
   const projectStatus = completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind'
   const estimatedCompletion = new Date(Date.now() + (totalTasks - completedTasks) * 2 * 24 * 60 * 60 * 1000) // Rough estimate: 2 days per task
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsRefreshing(false)
-  }
-
   return (
     <div className="space-y-6 pb-8">
-      <div className="flex items-center justify-between">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Overview</h1>
         <p className="mt-1 text-sm text-gray-500">
-            Project status, progress, and key information at a glance
-          </p>
-        </div>
-        <button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-        </button>
+          Project status, progress, and key information at a glance
+        </p>
       </div>
 
       {/* Project Status & ETA */}

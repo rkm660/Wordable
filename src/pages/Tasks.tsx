@@ -152,7 +152,6 @@ export default function Tasks() {
       {/* Legend */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="flex items-center flex-wrap gap-4">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Categories:</span>
           {Object.entries(categoryColors).map(([category, colors]) => (
             <div key={category} className="flex items-center space-x-2">
               <div className={`w-3 h-3 rounded-full ${colors.bg} border ${colors.border}`}></div>

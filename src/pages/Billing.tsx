@@ -211,73 +211,75 @@ export default function Billing() {
         </p>
       </div>
 
-      {/* Current Plan */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-          <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
-        </div>
-        <div className="p-8">
-    <div className="space-y-6">
-      <div>
-              <div className="flex items-baseline space-x-3 mb-1">
-                <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                  {formatCurrency(totalAmount)}
-                </span>
-                <span className="text-base text-gray-500 font-medium">per month</span>
+      {/* Current Plan and Payment Method */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Current Plan */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
+          </div>
+          <div className="p-8">
+            <div className="space-y-6">
+              <div>
+                <div className="flex items-baseline space-x-3 mb-1">
+                  <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                    {formatCurrency(totalAmount)}
+                  </span>
+                  <span className="text-base text-gray-500 font-medium">per month</span>
+                </div>
+                <p className="text-sm text-gray-500 mt-2">
+                  Total across {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+                </p>
               </div>
-              <p className="text-sm text-gray-500 mt-2">
-                Total across {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-              </p>
-            </div>
 
-            {/* Projects List */}
-            <div className="pt-4 border-t border-gray-100">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Projects</h3>
-              <div className="space-y-2">
-                {projects.map((project) => (
-                  <div key={project.id} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-700">{project.name}</span>
-                    <span className="text-sm font-semibold text-gray-900">{formatCurrency(project.amount)}</span>
-                  </div>
-                ))}
+              {/* Projects List */}
+              <div className="pt-4 border-t border-gray-100">
+                <h3 className="text-sm font-semibold text-gray-900 mb-3">Projects</h3>
+                <div className="space-y-2">
+                  {projects.map((project) => (
+                    <div key={project.id} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-700">{project.name}</span>
+                      <span className="text-sm font-semibold text-gray-900">{formatCurrency(project.amount)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-              <div className="flex items-center space-x-2.5 text-gray-600">
-                <CalendarIcon className="h-5 w-5 text-gray-400" />
-                <span className="text-sm">
-                  Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
-                </span>
+              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <div className="flex items-center space-x-2.5 text-gray-600">
+                  <CalendarIcon className="h-5 w-5 text-gray-400" />
+                  <span className="text-sm">
+                    Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
+                  </span>
+                </div>
+                <button
+                  className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                >
+                  <CurrencyDollarIcon className="h-4 w-4" />
+                  <span>Pay Now</span>
+                </button>
               </div>
-              <button
-                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
-              >
-                <CurrencyDollarIcon className="h-4 w-4" />
-                <span>Pay Now</span>
-              </button>
-            </div>
-            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-              <span className="text-sm font-medium text-gray-700">Autopay</span>
-              <button
-                onClick={handleToggleAutopay}
-                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                  servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                }`}
-                role="switch"
-                aria-checked={servicePlan.autopay}
-              >
-                <span
-                  className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                    servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <span className="text-sm font-medium text-gray-700">Autopay</span>
+                <button
+                  onClick={handleToggleAutopay}
+                  className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                    servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
                   }`}
-                />
-              </button>
+                  role="switch"
+                  aria-checked={servicePlan.autopay}
+                >
+                  <span
+                    className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                      servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Payment Method */}
+        {/* Payment Method */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
@@ -458,6 +460,7 @@ export default function Billing() {
             </div>
           )}
         </div>
+      </div>
       </div>
 
       {/* Billing History */}
