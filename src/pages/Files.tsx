@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
+import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline'
 
 interface FileItem {
   id: string
@@ -89,6 +89,20 @@ export default function Files() {
     setFiles(files.filter(file => file.id !== fileId))
   }
 
+  const handleDownloadFile = (file: FileItem) => {
+    // In a real implementation, this would fetch the file from the server
+    // For now, we'll create a blob and trigger a download
+    const blob = new Blob(['Mock file content'], { type: file.type })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.name
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -127,13 +141,22 @@ export default function Files() {
                       </div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleRemoveFile(file.id)}
-                    className="ml-4 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
-                    title="Remove file"
-                  >
-                    <TrashIcon className="h-5 w-5" />
-                  </button>
+                  <div className="ml-4 flex items-center space-x-2">
+                    <button
+                      onClick={() => handleDownloadFile(file)}
+                      className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors flex-shrink-0"
+                      title="Download file"
+                    >
+                      <ArrowDownTrayIcon className="h-5 w-5" />
+                    </button>
+                    <button
+                      onClick={() => handleRemoveFile(file.id)}
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
+                      title="Remove file"
+                    >
+                      <TrashIcon className="h-5 w-5" />
+                    </button>
+                  </div>
                 </div>
               )
             })}
