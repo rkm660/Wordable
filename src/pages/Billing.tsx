@@ -17,6 +17,12 @@ interface PaymentMethod {
   name: string
 }
 
+interface Project {
+  id: string
+  name: string
+  amount: number
+}
+
 interface Invoice {
   id: string
   date: Date
@@ -24,49 +30,77 @@ interface Invoice {
   status: 'paid' | 'pending' | 'failed'
   description: string
   invoiceNumber: string
+  lineItems?: Array<{
+    projectName: string
+    amount: number
+  }>
 }
 
 // Mock data
+const mockProjects: Project[] = [
+  { id: '1', name: 'Project Alpha', amount: 250.00 },
+  { id: '2', name: 'Project Beta', amount: 250.00 },
+]
+
 const mockServicePlan = {
   billingCycle: 'monthly',
-  amount: 250.00,
   nextBillingDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
   status: 'active',
   autopay: true,
+}
+
+const getTotalAmount = (projects: Project[]) => {
+  return projects.reduce((sum, project) => sum + project.amount, 0)
 }
 
 const mockInvoices: Invoice[] = [
   {
     id: 'inv_001',
     date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
-    amount: 250.00,
+    amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
     invoiceNumber: 'INV-2024-001',
+    lineItems: [
+      { projectName: 'Project Alpha', amount: 250.00 },
+      { projectName: 'Project Beta', amount: 250.00 },
+    ],
   },
   {
     id: 'inv_002',
     date: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000),
-    amount: 250.00,
+    amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
     invoiceNumber: 'INV-2024-002',
+    lineItems: [
+      { projectName: 'Project Alpha', amount: 250.00 },
+      { projectName: 'Project Beta', amount: 250.00 },
+    ],
   },
   {
     id: 'inv_003',
     date: new Date(Date.now() - 75 * 24 * 60 * 60 * 1000),
-    amount: 250.00,
+    amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
     invoiceNumber: 'INV-2024-003',
+    lineItems: [
+      { projectName: 'Project Alpha', amount: 250.00 },
+      { projectName: 'Project Beta', amount: 250.00 },
+    ],
   },
   {
     id: 'inv_004',
     date: new Date(Date.now() - 105 * 24 * 60 * 60 * 1000),
-    amount: 250.00,
+    amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
     invoiceNumber: 'INV-2024-004',
+    lineItems: [
+      { projectName: 'Project Alpha', amount: 250.00 },
+      { projectName: 'Project Beta', amount: 250.00 },
+    ],
   },
 ]
 
@@ -94,8 +128,10 @@ function getStatusBadge(status: Invoice['status']) {
 }
 
 export default function Billing() {
+  const [projects] = useState<Project[]>(mockProjects)
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices] = useState<Invoice[]>(mockInvoices)
+  const totalAmount = getTotalAmount(projects)
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const [cardData, setCardData] = useState<PaymentMethod>({
@@ -118,7 +154,7 @@ export default function Billing() {
     expiryYear: 2025,
   })
 
-  const handleDownloadInvoice = (invoice: Invoice) => {
+  const handleDownloadInvoice = (_invoice: Invoice) => {
     // Simulate invoice download
     toast.success('Invoice downloaded successfully')
     // In a real implementation, this would download the PDF
@@ -178,9 +214,25 @@ export default function Billing() {
       <div>
               <div className="flex items-baseline space-x-3 mb-1">
                 <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                  {formatCurrency(servicePlan.amount)}
+                  {formatCurrency(totalAmount)}
                 </span>
                 <span className="text-base text-gray-500 font-medium">per month</span>
+              </div>
+              <p className="text-sm text-gray-500 mt-2">
+                Total across {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+              </p>
+            </div>
+
+            {/* Projects List */}
+            <div className="pt-4 border-t border-gray-100">
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">Projects</h3>
+              <div className="space-y-2">
+                {projects.map((project) => (
+                  <div key={project.id} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-700">{project.name}</span>
+                    <span className="text-sm font-semibold text-gray-900">{formatCurrency(project.amount)}</span>
+                  </div>
+                ))}
               </div>
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
