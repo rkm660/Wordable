@@ -81,14 +81,14 @@ function formatCurrency(amount: number): string {
 }
 
 function getStatusBadge(status: Invoice['status']) {
-  const baseClasses = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
+  const baseClasses = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold'
   switch (status) {
     case 'paid':
-      return `${baseClasses} bg-green-100 text-green-800`
+      return `${baseClasses} bg-emerald-50 text-emerald-700 border border-emerald-200`
     case 'pending':
-      return `${baseClasses} bg-yellow-100 text-yellow-800`
+      return `${baseClasses} bg-amber-50 text-amber-700 border border-amber-200`
     case 'failed':
-      return `${baseClasses} bg-red-100 text-red-800`
+      return `${baseClasses} bg-red-50 text-red-700 border border-red-200`
   }
 }
 
@@ -166,33 +166,39 @@ export default function Billing() {
   }
 
   return (
+    <div className="space-y-8 pb-8">
+      {/* Current Plan */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
+        </div>
+        <div className="p-8">
     <div className="space-y-6">
-      {/* Service Agreement */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <h2 className="text-lg font-semibold text-gray-900">Current Plan</h2>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center space-x-2">
-                <span className="text-3xl font-bold text-gray-900">
+      <div>
+              <div className="flex items-baseline space-x-3 mb-1">
+                <span className="text-4xl font-bold text-gray-900 tracking-tight">
                   {formatCurrency(servicePlan.amount)}
                 </span>
-                <span className="text-sm text-gray-500">per month</span>
+                <span className="text-base text-gray-500 font-medium">per month</span>
               </div>
-              <div className="flex items-center space-x-2">
+            </div>
+            <div className="flex items-center space-x-3 pt-4 border-t border-gray-100">
+              <div className="flex items-center space-x-2.5 text-gray-600">
                 <CalendarIcon className="h-5 w-5 text-gray-400" />
-                <span className="text-sm text-gray-600">
-                  Next invoice date: <span className="font-medium">{formatDate(servicePlan.nextBillingDate)}</span>
+                <span className="text-sm">
+                  Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
                 </span>
               </div>
-              <div className="flex items-center space-x-2 pt-2 border-t border-gray-200">
-                <span className="text-sm text-gray-600">Autopay</span>
+            </div>
+            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+              <div className="flex items-center space-x-3">
+                <span className="text-sm font-medium text-gray-700">Autopay</span>
                 <button
                   onClick={handleToggleAutopay}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                  className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
                     servicePlan.autopay
-                      ? 'bg-primary-500 text-white hover:bg-primary-600'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-sm'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                 >
                   {servicePlan.autopay ? 'On' : 'Off'}
@@ -204,23 +210,26 @@ export default function Billing() {
       </div>
 
       {/* Payment Method */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Payment Method</h2>
-          {!showCardForm && (
-            <button
-              onClick={() => setShowCardForm(true)}
-              className="text-sm text-primary-600 hover:text-primary-700 font-medium"
-            >
-              {savedCard ? 'Update' : 'Add Card'}
-            </button>
-          )}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">Payment Method</h2>
+            {!showCardForm && (
+              <button
+                onClick={() => setShowCardForm(true)}
+                className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+              >
+                {savedCard ? 'Update Card' : 'Add Card'}
+              </button>
+            )}
+          </div>
         </div>
+        <div className="p-8">
 
         {showCardForm ? (
-          <form onSubmit={handleUpdatePaymentMethod} className="space-y-4">
+          <form onSubmit={handleUpdatePaymentMethod} className="space-y-5">
             <div>
-              <label htmlFor="cardName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="cardName" className="block text-sm font-semibold text-gray-700 mb-2">
                 Cardholder Name
               </label>
               <input
@@ -229,12 +238,12 @@ export default function Billing() {
                 value={cardData.name}
                 onChange={(e) => setCardData((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder="John Doe"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                 required
               />
             </div>
             <div>
-              <label htmlFor="cardNumber" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="cardNumber" className="block text-sm font-semibold text-gray-700 mb-2">
                 Card Number
               </label>
               <input
@@ -249,13 +258,13 @@ export default function Billing() {
                 }}
                 placeholder="4242 4242 4242 4242"
                 maxLength={16}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors font-mono bg-white"
                 required
               />
             </div>
             <div className="grid grid-cols-3 gap-4">
               <div className="col-span-2">
-                <label htmlFor="expiryMonth" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="expiryMonth" className="block text-sm font-semibold text-gray-700 mb-2">
                   Expiry Date
                 </label>
                 <div className="flex items-center space-x-2">
@@ -271,10 +280,10 @@ export default function Billing() {
                     }}
                     placeholder="MM"
                     maxLength={2}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     required
                   />
-                  <span className="text-gray-500">/</span>
+                  <span className="text-gray-400 font-medium">/</span>
                   <input
                     type="text"
                     id="expiryYear"
@@ -287,13 +296,13 @@ export default function Billing() {
                     }}
                     placeholder="YYYY"
                     maxLength={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     required
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="cvv" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="cvv" className="block text-sm font-semibold text-gray-700 mb-2">
                   CVV
                 </label>
                 <input
@@ -308,16 +317,16 @@ export default function Billing() {
                   }}
                   placeholder="123"
                   maxLength={4}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                   required
                 />
               </div>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-3 pt-2">
               <button
                 type="submit"
                 disabled={isUpdatingPayment}
-                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                className="px-6 py-2.5 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-semibold shadow-sm"
               >
                 {isUpdatingPayment ? 'Saving...' : 'Save Card'}
               </button>
@@ -334,28 +343,44 @@ export default function Billing() {
                     name: '',
                   })
                 }}
-                className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold"
               >
                 Cancel
               </button>
             </div>
           </form>
         ) : savedCard ? (
-          <div className="flex items-center space-x-4 p-4 border border-gray-200 rounded-lg bg-gray-50">
-            <CreditCardIcon className="h-8 w-8 text-gray-400" />
-            <div className="flex-1">
-              <div className="flex items-center space-x-2">
-                <span className="text-sm font-medium text-gray-900">{savedCard.brand}</span>
-                <span className="text-sm text-gray-500">ending in {savedCard.last4}</span>
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-16 -mt-16"></div>
+            <div className="relative">
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                    <CreditCardIcon className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Card</p>
+                    <p className="text-lg font-semibold">{savedCard.brand}</p>
+                  </div>
+                </div>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Expires {savedCard.expiryMonth}/{savedCard.expiryYear}
-              </p>
+              <div className="mb-6">
+                <p className="text-2xl font-mono tracking-wider font-semibold mb-1">
+                  •••• •••• •••• {savedCard.last4}
+                </p>
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Expires</p>
+                  <p className="text-sm font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                </div>
+              </div>
             </div>
           </div>
         ) : (
-          <div className="p-4 border border-gray-200 rounded-lg bg-gray-50 text-center">
-            <p className="text-sm text-gray-500">No payment method on file</p>
+          <div className="p-8 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-center">
+            <CreditCardIcon className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+            <p className="text-sm font-medium text-gray-500">No payment method on file</p>
           </div>
         )}
       </div>
