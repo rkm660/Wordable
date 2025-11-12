@@ -209,7 +209,7 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
 }
 
 export default function Monitoring() {
-  const [services, setServices] = useState<Service[]>(mockServices)
+  const [services] = useState<Service[]>(mockServices)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const handleRefresh = async () => {
@@ -231,23 +231,6 @@ export default function Monitoring() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Service Status</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Check the status of all features and services
-          </p>
-        </div>
-        <button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-          title="Refresh status"
-        >
-          <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
-
       {/* Overall Status Summary */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
         <div className="flex items-center justify-between">
@@ -257,10 +240,20 @@ export default function Monitoring() {
               All core features are available and running smoothly
             </p>
           </div>
-          <div className="flex items-center space-x-2">
-            <CheckCircleIcon className="h-8 w-8 text-green-500" />
-            <span className="text-lg font-semibold text-green-600">99.8%</span>
-            <span className="text-sm text-gray-500">uptime</span>
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <CheckCircleIcon className="h-8 w-8 text-green-500" />
+              <span className="text-lg font-semibold text-green-600">99.8%</span>
+              <span className="text-sm text-gray-500">uptime</span>
+            </div>
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Refresh status"
+            >
+              <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
       </div>
