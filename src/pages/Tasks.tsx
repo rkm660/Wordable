@@ -135,7 +135,7 @@ export default function Tasks() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Tasks</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Follow along as your engineer works on your project
+            Follow along as we work on your project
           </p>
         </div>
         <button 
