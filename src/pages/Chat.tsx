@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import {
   PaperAirplaneIcon,
-  PaperClipIcon,
   MagnifyingGlassIcon,
   EllipsisVerticalIcon,
   ChatBubbleLeftRightIcon,
@@ -28,37 +27,45 @@ interface Conversation {
   messages: Message[]
 }
 
-// Mock conversations data
+// Mock engineer data - replace with actual API call
+const mockEngineer = {
+  name: 'Rahul Matta',
+  avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
+}
+
+// Mock conversations data - only between user and engineer
 const mockConversations: Conversation[] = [
   {
     id: '1',
-    name: 'Project Alpha Team',
-    avatar: undefined,
-    lastMessage: 'Great work on the latest feature!',
+    name: 'Rahul Matta',
+    avatar: mockEngineer.avatar,
+    lastMessage: 'Great work on the latest feature! I\'ll review it shortly.',
     lastMessageTime: new Date(Date.now() - 2 * 60 * 1000),
-    unreadCount: 2,
+    unreadCount: 1,
     messages: [
       {
         id: '1',
-        text: 'Hey team, I just pushed the latest changes to the repo.',
-        sender: 'user1',
-        senderName: 'Sarah Chen',
+        text: 'Hey! I just pushed the latest changes to the repo. Let me know what you think.',
+        sender: 'current',
+        senderName: 'You',
         timestamp: new Date(Date.now() - 30 * 60 * 1000),
         isRead: true,
       },
       {
         id: '2',
-        text: 'Thanks! I\'ll review them shortly.',
-        sender: 'user2',
-        senderName: 'Mike Johnson',
+        text: 'Thanks! I\'ll review them shortly and get back to you.',
+        sender: 'engineer',
+        senderName: 'Rahul Matta',
+        senderAvatar: mockEngineer.avatar,
         timestamp: new Date(Date.now() - 25 * 60 * 1000),
         isRead: true,
       },
       {
         id: '3',
-        text: 'Great work on the latest feature!',
-        sender: 'user3',
-        senderName: 'Alex Rivera',
+        text: 'Great work on the latest feature! I\'ll review it shortly.',
+        sender: 'engineer',
+        senderName: 'Rahul Matta',
+        senderAvatar: mockEngineer.avatar,
         timestamp: new Date(Date.now() - 2 * 60 * 1000),
         isRead: false,
       },
@@ -66,23 +73,24 @@ const mockConversations: Conversation[] = [
   },
   {
     id: '2',
-    name: 'Design Review',
-    avatar: undefined,
+    name: 'Rahul Matta',
+    avatar: mockEngineer.avatar,
     lastMessage: 'The new mockups look amazing!',
     lastMessageTime: new Date(Date.now() - 15 * 60 * 1000),
     unreadCount: 0,
     messages: [
       {
         id: '1',
-        text: 'I\'ve updated the design mockups based on your feedback.',
-        sender: 'user4',
-        senderName: 'Emma Wilson',
+        text: 'I\'ve updated the design mockups based on your feedback. Take a look when you have a chance.',
+        sender: 'engineer',
+        senderName: 'Rahul Matta',
+        senderAvatar: mockEngineer.avatar,
         timestamp: new Date(Date.now() - 20 * 60 * 1000),
         isRead: true,
       },
       {
         id: '2',
-        text: 'The new mockups look amazing!',
+        text: 'The new mockups look amazing! Thanks for the quick turnaround.',
         sender: 'current',
         senderName: 'You',
         timestamp: new Date(Date.now() - 15 * 60 * 1000),
@@ -92,27 +100,28 @@ const mockConversations: Conversation[] = [
   },
   {
     id: '3',
-    name: 'Bug Fixes Discussion',
-    avatar: undefined,
+    name: 'Rahul Matta',
+    avatar: mockEngineer.avatar,
     lastMessage: 'I think we should prioritize the authentication bug.',
     lastMessageTime: new Date(Date.now() - 45 * 60 * 1000),
-    unreadCount: 1,
+    unreadCount: 0,
     messages: [
       {
         id: '1',
-        text: 'I found a few bugs in the authentication flow.',
-        sender: 'user5',
-        senderName: 'David Kim',
+        text: 'I found a few bugs in the authentication flow. Should I create tickets for them?',
+        sender: 'current',
+        senderName: 'You',
         timestamp: new Date(Date.now() - 50 * 60 * 1000),
         isRead: true,
       },
       {
         id: '2',
-        text: 'I think we should prioritize the authentication bug.',
-        sender: 'user6',
-        senderName: 'Lisa Park',
+        text: 'I think we should prioritize the authentication bug. Let\'s tackle that first.',
+        sender: 'engineer',
+        senderName: 'Rahul Matta',
+        senderAvatar: mockEngineer.avatar,
         timestamp: new Date(Date.now() - 45 * 60 * 1000),
-        isRead: false,
+        isRead: true,
       },
     ],
   },
@@ -340,9 +349,6 @@ export default function Chat() {
             {/* Message Input */}
             <div className="p-4 border-t border-gray-200 bg-white">
               <div className="flex items-end space-x-2">
-                <button className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
-                  <PaperClipIcon className="h-5 w-5" />
-                </button>
                 <div className="flex-1">
                   <textarea
                     ref={inputRef}
