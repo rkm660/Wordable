@@ -127,7 +127,10 @@ export default function Tasks() {
                   key={card.id}
                   className="bg-white rounded-lg p-3 shadow-sm"
                 >
-                  <h3 className="text-sm font-medium text-gray-900">{card.title}</h3>
+                  <div className="flex items-start justify-between mb-1">
+                    <h3 className="text-sm font-medium text-gray-900">{card.title}</h3>
+                    <span className="text-xs text-gray-400 font-mono ml-2 flex-shrink-0">#{card.id}</span>
+                  </div>
                   {card.description && (
                     <p className="text-xs text-gray-500 mt-1">{card.description}</p>
                   )}
