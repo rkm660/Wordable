@@ -113,7 +113,7 @@ function getStatusIcon(status: Release['status']) {
     case 'preview':
       return <EyeIcon className="h-5 w-5 text-blue-500" />
     case 'draft':
-      return <ClockIcon className="h-5 w-5 text-gray-500" />
+      return <ClockIcon className="h-5 w-5 text-yellow-500" />
     case 'failed':
       return <XCircleIcon className="h-5 w-5 text-red-500" />
   }
@@ -127,7 +127,7 @@ function getStatusBadge(status: Release['status']) {
     case 'preview':
       return `${baseClasses} bg-blue-100 text-blue-800`
     case 'draft':
-      return `${baseClasses} bg-gray-100 text-gray-800`
+      return `${baseClasses} bg-yellow-100 text-yellow-800`
     case 'failed':
       return `${baseClasses} bg-red-100 text-red-800`
   }
