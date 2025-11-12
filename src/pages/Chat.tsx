@@ -173,7 +173,7 @@ export default function Chat() {
 
       {/* Message Input */}
       <div className="p-4 border-t border-gray-200 bg-white flex-shrink-0">
-        <div className="flex items-stretch space-x-2">
+        <div className="flex items-stretch space-x-3">
           <div className="flex-1">
             <textarea
               ref={inputRef}
