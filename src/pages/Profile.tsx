@@ -100,13 +100,21 @@ export default function Profile() {
           <div className="space-y-6">
             {/* Profile Picture */}
             <div className="flex items-center space-x-6">
-              <div className="h-24 w-24 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-2xl font-bold">
-                {profile.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .toUpperCase()}
-              </div>
+              {user?.picture ? (
+                <img
+                  src={user.picture}
+                  alt={user?.name || 'User avatar'}
+                  className="h-24 w-24 rounded-full border-2 border-gray-200"
+                />
+              ) : (
+                <div className="h-24 w-24 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-2xl font-bold">
+                  {profile.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .toUpperCase()}
+                </div>
+              )}
               <div>
                 <h3 className="text-lg font-semibold text-gray-900">{profile.name}</h3>
                 <p className="text-sm text-gray-500">{profile.email}</p>
