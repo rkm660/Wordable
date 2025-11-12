@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { CalendarIcon } from '@heroicons/react/24/outline'
 
 interface Message {
   id: string
@@ -152,6 +153,15 @@ export default function Chat() {
             <p className="text-sm text-gray-500">Lively Engineer</p>
           </div>
         </div>
+        <a
+          href="https://calendly.com/rahulmatta01/15min"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors"
+          title="Schedule Call"
+        >
+          <CalendarIcon className="h-5 w-5" />
+        </a>
       </div>
 
       {/* Messages Area */}
