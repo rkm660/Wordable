@@ -28,7 +28,7 @@ function App() {
   }
 
   return (
-    <>
+    <FilesProvider>
       <AuthCallback />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -50,7 +50,7 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </>
+    </FilesProvider>
   )
 }
 

@@ -100,17 +100,7 @@ function getFileIconColor(type: string): string {
 }
 
 export default function Files() {
-  let contextFiles: Array<{ id: string; file: File; uploadedAt: Date }> = []
-  let removeFile: (id: string) => void = () => {}
-  
-  try {
-    const context = useFiles()
-    contextFiles = context.files
-    removeFile = context.removeFile
-  } catch (error) {
-    // FilesProvider not available, use only local files
-  }
-  
+  const { files: contextFiles, removeFile } = useFiles()
   const [localFiles, setLocalFiles] = useState<FileItem[]>(mockFiles)
   
   // Combine context files (from sidebar uploads) with local mock files
