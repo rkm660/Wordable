@@ -1,6 +1,7 @@
 import { useAuth0 } from '@auth0/auth0-react'
 import { toast } from 'react-hot-toast'
 import { useRef } from 'react'
+import { XCircleIcon } from '@heroicons/react/24/outline'
 
 type UserCreatePayload = {
   auth_zero_user_id: string
@@ -52,7 +53,7 @@ export const useUser = () => {
     } catch (error) {
       console.error('Error creating user:', error)
       toast.error('Failed to create user account. Please try again.', {
-        duration: 3000,
+        duration: 5000,
         position: 'top-right',
         style: {
           background: '#ffffff',
@@ -62,10 +63,12 @@ export const useUser = () => {
           fontSize: '12px',
           boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
         },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
       hasCreatedUser.current = false
     }
   }
 
   return { createUser }
-} 
+}
+

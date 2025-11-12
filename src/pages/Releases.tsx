@@ -178,7 +178,19 @@ export default function Releases() {
     // Simulate preview deployment
     await new Promise((resolve) => setTimeout(resolve, 2000))
     setIsPreviewing(false)
-    toast.success('Preview environment deployed successfully!')
+    toast.success('Preview environment deployed successfully!', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
     window.open('https://preview.lively.app', '_blank')
   }
 
@@ -191,7 +203,19 @@ export default function Releases() {
     // Simulate production deployment
     await new Promise((resolve) => setTimeout(resolve, 3000))
     setIsGoingLive(false)
-    toast.success('Release deployed to production successfully!')
+    toast.success('Release deployed to production successfully!', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
   }
 
   const allReleases = [currentVersion, ...mockReleases]

@@ -26,6 +26,7 @@ import {
   CreditCardIcon,
   StarIcon,
   BellIcon,
+  CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -122,7 +123,7 @@ export default function MainLayout() {
     if (files.length > 0) {
       setUploadedFiles(prev => [...prev, ...files])
       toast.success(`${files.length} file(s) uploaded successfully!`, {
-        duration: 3000,
+        duration: 5000,
         position: 'top-right',
         style: {
           background: '#ffffff',
@@ -132,6 +133,7 @@ export default function MainLayout() {
           fontSize: '12px',
           boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
         },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     }
   }
@@ -142,7 +144,7 @@ export default function MainLayout() {
     if (files.length > 0) {
       setUploadedFiles(prev => [...prev, ...files])
       toast.success(`${files.length} file(s) uploaded successfully!`, {
-        duration: 3000,
+        duration: 5000,
         position: 'top-right',
         style: {
           background: '#ffffff',
@@ -152,6 +154,7 @@ export default function MainLayout() {
           fontSize: '12px',
           boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
         },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
       
       // Reset input value
@@ -208,7 +211,7 @@ export default function MainLayout() {
     // TODO: Implement project creation logic
     console.log('Project data:', projectFormData)
     toast.success('Project created successfully!', {
-      duration: 3000,
+      duration: 5000,
       position: 'top-right',
       style: {
         background: '#ffffff',
@@ -218,6 +221,7 @@ export default function MainLayout() {
         fontSize: '12px',
         boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
       },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
     })
     // Reset all state
     setIsNewProjectOpen(false)

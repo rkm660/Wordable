@@ -5,6 +5,8 @@ import {
   CalendarIcon,
   BanknotesIcon,
   CurrencyDollarIcon,
+  CheckCircleIcon,
+  XCircleIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 
@@ -156,7 +158,19 @@ export default function Billing() {
 
   const handleDownloadInvoice = (_invoice: Invoice) => {
     // Simulate invoice download
-    toast.success('Invoice downloaded successfully')
+    toast.success('Invoice downloaded successfully', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
     // In a real implementation, this would download the PDF
   }
 
@@ -164,7 +178,19 @@ export default function Billing() {
     e.preventDefault()
     
     if (!cardData.cardNumber || !cardData.expiryMonth || !cardData.expiryYear || !cardData.cvv || !cardData.name) {
-      toast.error('Please fill in all card details')
+      toast.error('Please fill in all card details', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
       return
     }
 
@@ -191,13 +217,37 @@ export default function Billing() {
     })
     setIsUpdatingPayment(false)
     setShowCardForm(false)
-    toast.success('Payment method updated successfully')
+    toast.success('Payment method updated successfully', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
   }
 
   const handleToggleAutopay = async () => {
     setServicePlan((prev) => {
       const newAutopay = !prev.autopay
-      toast.success(`Autopay ${newAutopay ? 'enabled' : 'disabled'}`)
+      toast.success(`Autopay ${newAutopay ? 'enabled' : 'disabled'}`, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
       return { ...prev, autopay: newAutopay }
     })
   }

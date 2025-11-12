@@ -8,6 +8,7 @@ import {
   GlobeAltIcon,
   PencilIcon,
   CheckIcon,
+  CheckCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
@@ -44,7 +45,19 @@ export default function Profile() {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     setIsSaving(false)
     setIsEditing(false)
-    toast.success('Profile updated successfully')
+    toast.success('Profile updated successfully', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
   }
 
   const handleCancel = () => {
