@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline'
-import { toast } from 'react-hot-toast'
+import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 
 type Status = 'operational' | 'degraded' | 'down'
 
@@ -216,15 +215,6 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
 
 export default function Monitoring() {
   const [services] = useState<Service[]>(mockServices)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsRefreshing(false)
-    toast.success('Status refreshed successfully')
-  }
 
   // Group services by category
   const servicesByCategory = services.reduce((acc, service) => {
@@ -253,20 +243,10 @@ export default function Monitoring() {
               All core features are available and running smoothly
             </p>
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <CheckCircleIcon className="h-8 w-8 text-green-500" />
-              <span className="text-lg font-semibold text-green-600">99.8%</span>
-              <span className="text-sm text-gray-500">uptime</span>
-            </div>
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Refresh status"
-            >
-              <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            </button>
+          <div className="flex items-center space-x-2">
+            <CheckCircleIcon className="h-8 w-8 text-green-500" />
+            <span className="text-lg font-semibold text-green-600">99.8%</span>
+            <span className="text-sm text-gray-500">uptime</span>
           </div>
         </div>
       </div>

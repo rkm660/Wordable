@@ -982,7 +982,7 @@ export default function MainLayout() {
                                 dayClassName={() => {
                                   return '!rounded-lg hover:!bg-primary-50'
                                 }}
-                                popperClassName="react-datepicker-popper-custom !z-50"
+                                popperClassName="react-datepicker-popper-custom"
                                 popperPlacement="bottom-start"
                               />
                             </div>
