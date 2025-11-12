@@ -173,8 +173,8 @@ export default function Billing() {
           <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
         </div>
         <div className="p-8">
-          <div className="space-y-6">
-            <div>
+    <div className="space-y-6">
+      <div>
               <div className="flex items-baseline space-x-3 mb-1">
                 <span className="text-4xl font-bold text-gray-900 tracking-tight">
                   {formatCurrency(servicePlan.amount)}
@@ -191,19 +191,21 @@ export default function Billing() {
               </div>
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-              <div className="flex items-center space-x-3">
-                <span className="text-sm font-medium text-gray-700">Autopay</span>
-                <button
-                  onClick={handleToggleAutopay}
-                  className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                    servicePlan.autopay
-                      ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-sm'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              <span className="text-sm font-medium text-gray-700">Autopay</span>
+              <button
+                onClick={handleToggleAutopay}
+                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                  servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
+                }`}
+                role="switch"
+                aria-checked={servicePlan.autopay}
+              >
+                <span
+                  className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                    servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
                   }`}
-                >
-                  {servicePlan.autopay ? 'On' : 'Off'}
-                </button>
-              </div>
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -350,29 +352,35 @@ export default function Billing() {
             </div>
             </form>
           ) : savedCard ? (
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-16 -mt-16"></div>
-              <div className="relative">
-                <div className="flex items-start justify-between mb-6">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                      <CreditCardIcon className="h-6 w-6 text-white" />
+            <div className="flex justify-center">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 w-full max-w-md aspect-[1.585/1] p-6 text-white shadow-xl">
+                <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-5 rounded-full -mr-20 -mt-20"></div>
+                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white opacity-5 rounded-full -ml-16 -mb-16"></div>
+                <div className="relative h-full flex flex-col justify-between">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-12 h-9 bg-white/20 rounded flex items-center justify-center">
+                        <div className="w-8 h-6 bg-gradient-to-br from-amber-400 to-amber-600 rounded-sm"></div>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Card</p>
-                      <p className="text-lg font-semibold">{savedCard.brand}</p>
+                    <div className="text-right">
+                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">{savedCard.brand}</p>
                     </div>
                   </div>
-                </div>
-                <div className="mb-6">
-                  <p className="text-2xl font-mono tracking-wider font-semibold mb-1">
-                    •••• •••• •••• {savedCard.last4}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Expires</p>
-                    <p className="text-sm font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                  <div className="mb-4">
+                    <p className="text-2xl font-mono tracking-[0.2em] font-semibold mb-1">
+                      •••• •••• •••• {savedCard.last4}
+                    </p>
+                  </div>
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Expires</p>
+                      <p className="text-base font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Cardholder</p>
+                      <p className="text-sm font-semibold">•••• ••••</p>
+                    </div>
                   </div>
                 </div>
               </div>
