@@ -43,7 +43,7 @@ const mockReleases: Release[] = [
   {
     id: '2',
     version: 'v2.0.5',
-    status: 'live',
+    status: 'draft',
     releaseDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
     description: 'Bug fixes and minor improvements',
     releaseNotes: [
@@ -57,7 +57,7 @@ const mockReleases: Release[] = [
   {
     id: '3',
     version: 'v2.0.4',
-    status: 'live',
+    status: 'draft',
     releaseDate: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
     description: 'Security updates and performance optimizations',
     releaseNotes: [
@@ -71,7 +71,7 @@ const mockReleases: Release[] = [
   {
     id: '4',
     version: 'v2.0.3',
-    status: 'live',
+    status: 'draft',
     releaseDate: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000),
     description: 'Initial release of version 2.0',
     releaseNotes: [
@@ -86,7 +86,7 @@ const mockReleases: Release[] = [
   {
     id: '5',
     version: 'v1.9.2',
-    status: 'live',
+    status: 'draft',
     releaseDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     description: 'Legacy version',
     releaseNotes: ['Final release of v1.x series'],
@@ -134,7 +134,22 @@ function getStatusBadge(status: Release['status']) {
 }
 
 export default function Releases() {
-  const [currentVersion] = useState('v2.2.0')
+  const [currentVersion] = useState<Release>({
+    id: 'current',
+    version: 'v2.2.0',
+    status: 'draft',
+    releaseDate: new Date(),
+    description: 'Latest updates with enhanced features and bug fixes',
+    releaseNotes: [
+      'New real-time collaboration features',
+      'Improved performance and stability',
+      'Enhanced security measures',
+      'Updated UI components',
+      'Bug fixes and optimizations',
+    ],
+    deployedBy: 'Rahul Matta',
+    environment: 'staging',
+  })
   const [isPreviewing, setIsPreviewing] = useState(false)
   const [isGoingLive, setIsGoingLive] = useState(false)
   const [expandedRelease, setExpandedRelease] = useState<string | null>(null)
@@ -160,6 +175,8 @@ export default function Releases() {
     toast.success('Release deployed to production successfully!')
   }
 
+  const allReleases = [currentVersion, ...mockReleases]
+
   return (
     <div className="space-y-6">
       <div>
@@ -169,52 +186,17 @@ export default function Releases() {
         </p>
       </div>
 
-      {/* Current Release Actions */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Current Version</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Ready to preview or deploy to production
-            </p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <TagIcon className="h-5 w-5 text-gray-400" />
-            <span className="text-lg font-mono font-semibold text-gray-900">{currentVersion}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3 mt-6">
-          <button
-            onClick={handlePreview}
-            disabled={isPreviewing || isGoingLive}
-            className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <EyeIcon className="h-5 w-5" />
-            <span>{isPreviewing ? 'Deploying Preview...' : 'Preview'}</span>
-          </button>
-          <button
-            onClick={handleGoLive}
-            disabled={isPreviewing || isGoingLive}
-            className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <RocketLaunchIcon className="h-5 w-5" />
-            <span>{isGoingLive ? 'Deploying...' : 'Go Live'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Past Releases */}
+      {/* Releases List */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
         <div className="p-6 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Release History</h2>
           <p className="text-sm text-gray-500 mt-1">
-            View all past releases and their deployment status
+            View all releases and their deployment status
           </p>
         </div>
 
         <div className="divide-y divide-gray-200">
-          {mockReleases.map((release) => (
+          {allReleases.map((release) => (
             <div key={release.id} className="p-6 hover:bg-gray-50 transition-colors">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -226,6 +208,26 @@ export default function Releases() {
                       </span>
                       <span className={getStatusBadge(release.status)}>{release.status}</span>
                     </div>
+                    {release.id === 'current' && (
+                      <div className="flex items-center space-x-3 ml-4">
+                        <button
+                          onClick={handlePreview}
+                          disabled={isPreviewing || isGoingLive}
+                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
+                        >
+                          <EyeIcon className="h-4 w-4" />
+                          <span>{isPreviewing ? 'Deploying...' : 'Preview'}</span>
+                        </button>
+                        <button
+                          onClick={handleGoLive}
+                          disabled={isPreviewing || isGoingLive}
+                          className="flex items-center space-x-2 px-3 py-1.5 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
+                        >
+                          <RocketLaunchIcon className="h-4 w-4" />
+                          <span>{isGoingLive ? 'Deploying...' : 'Go Live'}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-sm text-gray-700 mb-3">{release.description}</p>
