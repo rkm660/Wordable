@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowPathIcon } from '@heroicons/react/24/outline'
 
 interface Card {
   id: string
@@ -76,11 +77,16 @@ export default function Tasks() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Tasks</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Manage your project tasks
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Tasks</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Follow along as your engineer works on your project
+          </p>
+        </div>
+        <button className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none">
+          <ArrowPathIcon className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="h-[calc(100vh-3rem)]">
