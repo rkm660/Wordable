@@ -18,29 +18,55 @@ const mockLists: List[] = [
     id: 'todo',
     name: 'To Do',
     cards: [
-      { id: '1', title: 'Task 1', description: 'Description for task 1' },
-      { id: '2', title: 'Task 2', description: 'Description for task 2' },
+      { id: '1', title: 'Implement user authentication', description: 'Set up JWT tokens and login flow' },
+      { id: '2', title: 'Design database schema', description: 'Create ERD and define all tables' },
+      { id: '3', title: 'Set up CI/CD pipeline', description: 'Configure GitHub Actions for automated deployments' },
+      { id: '4', title: 'Create API documentation', description: 'Write OpenAPI specs for all endpoints' },
+      { id: '5', title: 'Build landing page', description: 'Design and implement homepage with hero section' },
+      { id: '6', title: 'Implement file upload feature', description: 'Allow users to upload images and documents' },
+      { id: '7', title: 'Add email notifications', description: 'Integrate SendGrid for transactional emails' },
+      { id: '8', title: 'Create admin dashboard', description: 'Build interface for managing users and content' },
+      { id: '9', title: 'Implement search functionality', description: 'Add full-text search across all content' },
+      { id: '10', title: 'Set up error tracking', description: 'Configure Sentry for production error monitoring' },
+      { id: '11', title: 'Design mobile responsive layout', description: 'Ensure all pages work on mobile devices' },
+      { id: '12', title: 'Add user profile pages', description: 'Create profile view and edit functionality' },
+      { id: '13', title: 'Implement payment integration', description: 'Set up Stripe for subscription payments' },
+      { id: '14', title: 'Create onboarding flow', description: 'Build welcome tutorial for new users' },
     ],
   },
   {
     id: 'in-progress',
     name: 'In Progress',
     cards: [
-      { id: '3', title: 'Task 3', description: 'Description for task 3' },
+      { id: '15', title: 'Build REST API endpoints', description: 'Create CRUD operations for main resources' },
+      { id: '16', title: 'Implement real-time chat', description: 'Add WebSocket support for messaging' },
+      { id: '17', title: 'Create data export feature', description: 'Allow users to download their data as CSV' },
+      { id: '18', title: 'Build analytics dashboard', description: 'Show usage statistics and metrics' },
+      { id: '19', title: 'Implement rate limiting', description: 'Add API throttling to prevent abuse' },
     ],
   },
   {
     id: 'testing',
     name: 'Testing',
     cards: [
-      { id: '4', title: 'Task 4', description: 'Description for task 4' },
+      { id: '20', title: 'Write unit tests', description: 'Add Jest tests for all utility functions' },
+      { id: '21', title: 'Integration testing', description: 'Test API endpoints with real database' },
+      { id: '22', title: 'E2E testing setup', description: 'Configure Playwright for browser testing' },
+      { id: '23', title: 'Performance testing', description: 'Load test API endpoints under stress' },
+      { id: '24', title: 'Security audit', description: 'Review code for vulnerabilities and best practices' },
+      { id: '25', title: 'Accessibility testing', description: 'Ensure WCAG compliance for all pages' },
     ],
   },
   {
     id: 'done',
     name: 'Done',
     cards: [
-      { id: '5', title: 'Task 5', description: 'Description for task 5' },
+      { id: '26', title: 'Project initialization', description: 'Set up repository and basic project structure' },
+      { id: '27', title: 'Environment configuration', description: 'Configure dev, staging, and production environments' },
+      { id: '28', title: 'Initial design mockups', description: 'Created wireframes for all major features' },
+      { id: '29', title: 'Database setup', description: 'Created initial migrations and seed data' },
+      { id: '30', title: 'Deployment pipeline', description: 'Set up automated deployments to production' },
+      { id: '31', title: 'Logo and branding', description: 'Finalized company logo and color scheme' },
     ],
   },
 ]
@@ -49,8 +75,16 @@ export default function Tasks() {
   const [lists] = useState<List[]>(mockLists)
 
   return (
-    <div className="h-[calc(100vh-8rem)]">
-      <div className="flex gap-4 h-full overflow-x-auto pb-4">
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-gray-900">Tasks</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Manage your project tasks
+        </p>
+      </div>
+
+      <div className="h-[calc(100vh-6rem)]">
+        <div className="flex gap-4 h-full overflow-x-auto pb-4">
         {lists.map((list) => (
           <div
             key={list.id}
@@ -72,6 +106,7 @@ export default function Tasks() {
             </div>
           </div>
         ))}
+        </div>
       </div>
     </div>
   )
