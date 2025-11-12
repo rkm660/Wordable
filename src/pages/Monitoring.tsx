@@ -182,13 +182,26 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
             ? 'bg-yellow-500'
             : 'bg-red-500'
         
+        const formattedDate = day.date.toLocaleDateString('en-US', { 
+          weekday: 'short', 
+          month: 'short', 
+          day: 'numeric',
+          year: 'numeric'
+        })
+        
         return (
           <div
             key={index}
-            className={`flex-1 ${color} rounded-t transition-all hover:opacity-80`}
+            className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group`}
             style={{ height: `${Math.max(height, 5)}%` }}
-            title={`${day.date.toLocaleDateString()}: ${day.uptime.toFixed(2)}% uptime`}
-          />
+          >
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
+              {formattedDate}
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                <div className="border-4 border-transparent border-t-gray-900"></div>
+              </div>
+            </div>
+          </div>
         )
       })}
     </div>
