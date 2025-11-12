@@ -173,8 +173,8 @@ export default function Billing() {
           <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
         </div>
         <div className="p-8">
-    <div className="space-y-6">
-      <div>
+          <div className="space-y-6">
+            <div>
               <div className="flex items-baseline space-x-3 mb-1">
                 <span className="text-4xl font-bold text-gray-900 tracking-tight">
                   {formatCurrency(servicePlan.amount)}
@@ -348,84 +348,85 @@ export default function Billing() {
                 Cancel
               </button>
             </div>
-          </form>
-        ) : savedCard ? (
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-16 -mt-16"></div>
-            <div className="relative">
-              <div className="flex items-start justify-between mb-6">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                    <CreditCardIcon className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Card</p>
-                    <p className="text-lg font-semibold">{savedCard.brand}</p>
+            </form>
+          ) : savedCard ? (
+            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-16 -mt-16"></div>
+              <div className="relative">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                      <CreditCardIcon className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Card</p>
+                      <p className="text-lg font-semibold">{savedCard.brand}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="mb-6">
-                <p className="text-2xl font-mono tracking-wider font-semibold mb-1">
-                  •••• •••• •••• {savedCard.last4}
-                </p>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Expires</p>
-                  <p className="text-sm font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                <div className="mb-6">
+                  <p className="text-2xl font-mono tracking-wider font-semibold mb-1">
+                    •••• •••• •••• {savedCard.last4}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-white/70 uppercase tracking-wider font-medium mb-1">Expires</p>
+                    <p className="text-sm font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="p-8 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-center">
-            <CreditCardIcon className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-sm font-medium text-gray-500">No payment method on file</p>
-          </div>
-        )}
+          ) : (
+            <div className="p-8 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-center">
+              <CreditCardIcon className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+              <p className="text-sm font-medium text-gray-500">No payment method on file</p>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Billing History */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Billing History</h2>
-          <p className="text-sm text-gray-500 mt-1">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <h2 className="text-xl font-semibold text-gray-900">Billing History</h2>
+          <p className="text-sm text-gray-500 mt-1.5">
             View and download your past invoices
           </p>
         </div>
-        <div className="divide-y divide-gray-200">
+        <div className="divide-y divide-gray-100">
           {invoices.length === 0 ? (
-            <div className="p-6 text-center">
-              <BanknotesIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-sm text-gray-500">No invoices yet</p>
+            <div className="p-12 text-center">
+              <BanknotesIcon className="h-14 w-14 text-gray-300 mx-auto mb-4" />
+              <p className="text-sm font-medium text-gray-500">No invoices yet</p>
             </div>
           ) : (
             invoices.map((invoice) => (
               <div
                 key={invoice.id}
-                className="p-6 hover:bg-gray-50 transition-colors"
+                className="px-8 py-5 hover:bg-gray-50 transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{invoice.description}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {invoice.invoiceNumber} • {formatDate(invoice.date)}
-                        </p>
+                  <div className="flex items-center space-x-6 flex-1 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 mb-1">{invoice.description}</p>
+                      <div className="flex items-center space-x-2 text-xs text-gray-500">
+                        <span className="font-mono">{invoice.invoiceNumber}</span>
+                        <span>•</span>
+                        <span>{formatDate(invoice.date)}</span>
                       </div>
-                      <span className={getStatusBadge(invoice.status)}>
-                        {invoice.status}
-                      </span>
                     </div>
+                    <span className={getStatusBadge(invoice.status)}>
+                      {invoice.status}
+                    </span>
                   </div>
-                  <div className="flex items-center space-x-4">
-                    <span className="text-base font-semibold text-gray-900">
+                  <div className="flex items-center space-x-6 ml-6">
+                    <span className="text-lg font-bold text-gray-900 min-w-[80px] text-right">
                       {formatCurrency(invoice.amount)}
                     </span>
                     <button
                       onClick={() => handleDownloadInvoice(invoice)}
-                      className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors"
+                      className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors flex-shrink-0"
                       title="Download invoice"
                     >
                       <ArrowDownTrayIcon className="h-5 w-5" />
