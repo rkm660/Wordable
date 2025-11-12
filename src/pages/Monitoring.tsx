@@ -23,24 +23,30 @@ function generateTimeSeries(status: Status, days: number = 30): Array<{ timestam
     const date = new Date(now)
     date.setDate(date.getDate() - i)
     
-    // Simulate occasional issues (5% chance of degraded, 1% chance of down)
-    let dayStatus: Status = status
-    if (status === 'operational') {
-      const rand = Math.random()
-      if (rand < 0.01) dayStatus = 'down'
-      else if (rand < 0.06) dayStatus = 'degraded'
-    }
-    
     // Generate hourly data points (24 per day)
     for (let hour = 0; hour < 24; hour++) {
       const timestamp = new Date(date)
       timestamp.setHours(hour, 0, 0, 0)
       
-      let hourStatus: Status = dayStatus
-      if (dayStatus === 'operational') {
-        const rand = Math.random()
+      let hourStatus: Status = status
+      const rand = Math.random()
+      
+      if (status === 'operational') {
+        // Operational: mostly operational with occasional issues
         if (rand < 0.002) hourStatus = 'down'
         else if (rand < 0.02) hourStatus = 'degraded'
+        else hourStatus = 'operational'
+      } else if (status === 'degraded') {
+        // Degraded: mix of operational, degraded, and some down
+        // Target ~98.5% uptime (operational)
+        if (rand < 0.015) hourStatus = 'down' // 1.5% down
+        else if (rand < 0.25) hourStatus = 'degraded' // ~23.5% degraded
+        else hourStatus = 'operational' // ~75% operational
+      } else if (status === 'down') {
+        // Down: mostly down with some degraded
+        if (rand < 0.9) hourStatus = 'down'
+        else if (rand < 0.95) hourStatus = 'degraded'
+        else hourStatus = 'operational'
       }
       
       data.push({ timestamp, status: hourStatus })
