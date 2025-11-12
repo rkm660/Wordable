@@ -67,7 +67,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>(mockMessages)
   const [messageInput, setMessageInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -165,7 +165,7 @@ export default function Chat() {
                       : 'bg-white text-gray-900 border border-gray-200'
                   }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.text}</p>
+                  <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
                 </div>
                 <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
                   {formatMessageTime(message.timestamp)}
@@ -201,9 +201,9 @@ export default function Chat() {
           <button
             onClick={handleSendMessage}
             disabled={!messageInput.trim()}
-            className="h-10 w-10 flex items-center justify-center bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+            className="h-10 w-10 flex items-center justify-center bg-primary-500 rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+            type="button"
           >
-            <PaperAirplaneIcon className="h-5 w-5" />
           </button>
         </div>
       </div>
