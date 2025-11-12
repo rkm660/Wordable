@@ -58,6 +58,30 @@ function formatMessageTime(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
+function formatDateSeparator(date: Date): string {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const yesterday = new Date(today)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
+  if (messageDate.getTime() === today.getTime()) {
+    return 'Today'
+  }
+  if (messageDate.getTime() === yesterday.getTime()) {
+    return 'Yesterday'
+  }
+  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+}
+
+function isSameDay(date1: Date, date2: Date): boolean {
+  return (
+    date1.getFullYear() === date2.getFullYear() &&
+    date1.getMonth() === date2.getMonth() &&
+    date1.getDate() === date2.getDate()
+  )
+}
+
 export default function Chat() {
   const { user } = useAuth0()
   const [messages, setMessages] = useState<Message[]>(mockMessages)
@@ -125,46 +149,59 @@ export default function Chat() {
         {messages.map((message, index) => {
           const isCurrentUser = message.sender === 'current'
           const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
+          const showDateSeparator = index === 0 || !isSameDay(message.timestamp, messages[index - 1].timestamp)
 
           return (
-            <div
-              key={message.id}
-              className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} ${
-                showAvatar ? 'mt-3' : 'mt-0.5'
-              }`}
-            >
-              {!isCurrentUser && showAvatar && (
-                message.senderAvatar ? (
-                  <img
-                    src={message.senderAvatar}
-                    alt={message.senderName}
-                    className="h-8 w-8 rounded-full mr-2 flex-shrink-0"
-                  />
-                ) : (
-                  <div className="h-8 w-8 rounded-full bg-primary-400 flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0">
-                    {message.senderName.charAt(0)}
+            <div key={message.id}>
+              {showDateSeparator && (
+                <div className="flex items-center justify-center my-4">
+                  <div className="flex items-center space-x-2">
+                    <div className="h-px bg-gray-300 flex-1" style={{ width: '100px' }}></div>
+                    <span className="text-xs font-medium text-gray-500 px-2">
+                      {formatDateSeparator(message.timestamp)}
+                    </span>
+                    <div className="h-px bg-gray-300 flex-1" style={{ width: '100px' }}></div>
                   </div>
-                )
-              )}
-              {!isCurrentUser && !showAvatar && <div className="w-8 mr-2 flex-shrink-0" />}
-              <div className={`max-w-md ${isCurrentUser ? 'order-2' : ''}`}>
-                {showAvatar && !isCurrentUser && (
-                  <p className="text-xs text-gray-500 mb-1 px-2">{message.senderName}</p>
-                )}
-                <div
-                  className={`rounded-lg px-4 py-2 ${
-                    isCurrentUser
-                      ? 'bg-primary-500 text-white'
-                      : 'bg-white text-gray-900 border border-gray-200'
-                  }`}
-                >
-                  <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
                 </div>
-                <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
-                  {formatMessageTime(message.timestamp)}
-                </p>
+              )}
+              <div
+                className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} ${
+                  showAvatar ? 'mt-3' : 'mt-0.5'
+                }`}
+              >
+                {!isCurrentUser && showAvatar && (
+                  message.senderAvatar ? (
+                    <img
+                      src={message.senderAvatar}
+                      alt={message.senderName}
+                      className="h-8 w-8 rounded-full mr-2 flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="h-8 w-8 rounded-full bg-primary-400 flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0">
+                      {message.senderName.charAt(0)}
+                    </div>
+                  )
+                )}
+                {!isCurrentUser && !showAvatar && <div className="w-8 mr-2 flex-shrink-0" />}
+                <div className={`max-w-md ${isCurrentUser ? 'order-2' : ''}`}>
+                  {showAvatar && !isCurrentUser && (
+                    <p className="text-xs text-gray-500 mb-1 px-2">{message.senderName}</p>
+                  )}
+                  <div
+                    className={`rounded-lg px-4 py-2 ${
+                      isCurrentUser
+                        ? 'bg-primary-500 text-white'
+                        : 'bg-white text-gray-900 border border-gray-200'
+                    }`}
+                  >
+                    <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
+                  </div>
+                  <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
+                    {formatMessageTime(message.timestamp)}
+                  </p>
+                </div>
+                {isCurrentUser && <div className="w-10" />}
               </div>
-              {isCurrentUser && <div className="w-10" />}
             </div>
           )
         })}
