@@ -4,6 +4,7 @@ import MainLayout from './layouts/MainLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoadingSpinner from './components/LoadingSpinner'
 import AuthCallback from './components/AuthCallback'
+import { FilesProvider } from './contexts/FilesContext'
 
 // Pages
 import Home from './pages/Home'
