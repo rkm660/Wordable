@@ -179,7 +179,7 @@ export default function Chat() {
 
       {/* Message Input */}
       <div className="p-4 border-t border-gray-200 bg-white flex-shrink-0">
-        <div className="flex items-end space-x-2">
+        <div className="flex items-stretch space-x-2">
           <div className="flex-1">
             <textarea
               ref={inputRef}
@@ -200,8 +200,9 @@ export default function Chat() {
           <button
             onClick={handleSendMessage}
             disabled={!messageInput.trim()}
-            className="h-10 px-4 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0 font-medium text-sm flex items-center justify-center"
+            className="px-4 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0 font-medium text-sm"
             type="button"
+            style={{ height: '40px' }}
           >
             Send
           </button>
