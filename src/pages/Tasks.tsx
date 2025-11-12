@@ -40,7 +40,7 @@ const categoryColors: Record<CardCategory, { bg: string; border: string; text: s
     bg: 'bg-emerald-50',
     border: 'border-emerald-200',
     text: 'text-emerald-700',
-    label: 'Content'
+    label: 'Data'
   }
 }
 

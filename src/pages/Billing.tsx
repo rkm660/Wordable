@@ -4,6 +4,7 @@ import {
   ArrowDownTrayIcon,
   CalendarIcon,
   BanknotesIcon,
+  CurrencyDollarIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 
@@ -207,6 +208,34 @@ export default function Billing() {
                 />
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Make Payment */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <h2 className="text-xl font-semibold text-gray-900">Make Payment</h2>
+        </div>
+        <div className="p-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Next invoice due</p>
+              <div className="flex items-baseline space-x-2">
+                <span className="text-2xl font-bold text-gray-900">
+                  {formatCurrency(servicePlan.amount)}
+                </span>
+                <span className="text-sm text-gray-500">
+                  on {formatDate(servicePlan.nextBillingDate)}
+                </span>
+              </div>
+            </div>
+            <button
+              className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-semibold shadow-sm flex items-center space-x-2"
+            >
+              <CurrencyDollarIcon className="h-5 w-5" />
+              <span>Pay Now</span>
+            </button>
           </div>
         </div>
       </div>
