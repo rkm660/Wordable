@@ -83,7 +83,7 @@ export default function Tasks() {
         </p>
       </div>
 
-      <div className="h-[calc(100vh-6rem)]">
+      <div className="h-[calc(100vh-3rem)]">
         <div className="flex gap-4 h-full overflow-x-auto pb-4">
         {lists.map((list) => (
           <div
