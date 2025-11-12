@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline'
+import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon, FolderIcon } from '@heroicons/react/24/outline'
+import { useFiles } from '../contexts/FilesContext'
 
 interface FileItem {
   id: string
@@ -82,11 +83,57 @@ function getFileIcon(type: string) {
   return DocumentIcon
 }
 
+function getFileIconColor(type: string): string {
+  if (type.startsWith('image/')) {
+    return 'text-pink-500 bg-pink-50'
+  }
+  if (type.includes('pdf')) {
+    return 'text-red-500 bg-red-50'
+  }
+  if (type.includes('document') || type.includes('text')) {
+    return 'text-blue-500 bg-blue-50'
+  }
+  if (type.includes('fig') || type.includes('design')) {
+    return 'text-purple-500 bg-purple-50'
+  }
+  return 'text-gray-500 bg-gray-50'
+}
+
 export default function Files() {
-  const [files, setFiles] = useState<FileItem[]>(mockFiles)
+  let contextFiles: Array<{ id: string; file: File; uploadedAt: Date }> = []
+  let removeFile: (id: string) => void = () => {}
+  
+  try {
+    const context = useFiles()
+    contextFiles = context.files
+    removeFile = context.removeFile
+  } catch (error) {
+    // FilesProvider not available, use only local files
+  }
+  
+  const [localFiles, setLocalFiles] = useState<FileItem[]>(mockFiles)
+  
+  // Combine context files (from sidebar uploads) with local mock files
+  const allFiles: FileItem[] = [
+    ...contextFiles.map(f => ({
+      id: f.id,
+      name: f.file.name,
+      size: f.file.size,
+      type: f.file.type || 'application/octet-stream',
+      uploadedAt: f.uploadedAt,
+    })),
+    ...localFiles
+  ]
 
   const handleRemoveFile = (fileId: string) => {
-    setFiles(files.filter(file => file.id !== fileId))
+    // Check if file is in context
+    const contextFile = contextFiles.find(f => f.id === fileId)
+    if (contextFile) {
+      removeFile(fileId)
+    } else {
+      // If not in context, remove from local
+      setLocalFiles(localFiles.filter(file => file.id !== fileId))
+    }
   }
 
   const handleDownloadFile = (file: FileItem) => {
@@ -104,7 +151,7 @@ export default function Files() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 pb-8">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Files</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -112,50 +159,62 @@ export default function Files() {
         </p>
       </div>
 
-      {files.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-          <DocumentIcon className="h-12 w-12 text-gray-400 mb-4" />
-          <p className="text-sm font-medium text-gray-900 mb-1">No files yet</p>
-          <p className="text-xs text-gray-500">Upload files using the sidebar</p>
+      {allFiles.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 bg-gradient-to-br from-gray-50 to-white rounded-xl border-2 border-dashed border-gray-200">
+          <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+            <FolderIcon className="h-8 w-8 text-gray-400" />
+          </div>
+          <p className="text-base font-semibold text-gray-900 mb-1">No files yet</p>
+          <p className="text-sm text-gray-500">Upload files using the sidebar</p>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="divide-y divide-gray-200">
-            {files.map((file) => {
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">
+                {allFiles.length} {allFiles.length === 1 ? 'File' : 'Files'}
+              </h2>
+            </div>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {allFiles.map((file) => {
               const FileIcon = getFileIcon(file.type)
+              const iconColor = getFileIconColor(file.type)
               return (
                 <div
                   key={file.id}
-                  className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
+                  className="px-8 py-5 hover:bg-gray-50 transition-colors group"
                 >
-                  <div className="flex items-center space-x-3 flex-1 min-w-0">
-                    <div className="flex-shrink-0">
-                      <FileIcon className="h-8 w-8 text-gray-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{file.name}</p>
-                      <div className="flex items-center space-x-3 mt-1">
-                        <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
-                        <span className="text-xs text-gray-400">•</span>
-                        <p className="text-xs text-gray-500">{formatDate(file.uploadedAt)}</p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4 flex-1 min-w-0">
+                      <div className={`flex-shrink-0 h-12 w-12 rounded-lg ${iconColor} flex items-center justify-center`}>
+                        <FileIcon className="h-6 w-6" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-900 truncate mb-1">{file.name}</p>
+                        <div className="flex items-center space-x-3">
+                          <span className="text-xs text-gray-500 font-medium">{formatFileSize(file.size)}</span>
+                          <span className="text-xs text-gray-300">•</span>
+                          <span className="text-xs text-gray-500">{formatDate(file.uploadedAt)}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="ml-4 flex items-center space-x-2">
-                    <button
-                      onClick={() => handleDownloadFile(file)}
-                      className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors flex-shrink-0"
-                      title="Download file"
-                    >
-                      <ArrowDownTrayIcon className="h-5 w-5" />
-                    </button>
-                    <button
-                      onClick={() => handleRemoveFile(file.id)}
-                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
-                      title="Remove file"
-                    >
-                      <TrashIcon className="h-5 w-5" />
-                    </button>
+                    <div className="ml-6 flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => handleDownloadFile(file)}
+                        className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                        title="Download file"
+                      >
+                        <ArrowDownTrayIcon className="h-5 w-5" />
+                      </button>
+                      <button
+                        onClick={() => handleRemoveFile(file.id)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Remove file"
+                      >
+                        <TrashIcon className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )
