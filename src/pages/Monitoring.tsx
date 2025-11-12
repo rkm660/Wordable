@@ -204,7 +204,7 @@ export default function Monitoring() {
     // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1500))
     setIsRefreshing(false)
-    toast.success('Status updated successfully')
+    toast.success('Status refreshed successfully')
   }
 
   // Group services by category
@@ -228,7 +228,7 @@ export default function Monitoring() {
         <button
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors bg-transparent border-none outline-none"
+          className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
           title="Refresh status"
         >
           <ArrowPathIcon className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />

@@ -118,7 +118,7 @@ export default function Tasks() {
         {lists.map((list) => (
           <div
             key={list.id}
-            className="w-72 bg-gray-100 rounded-lg p-4 flex flex-col flex-shrink-0"
+            className="w-96 bg-gray-100 rounded-lg p-4 flex flex-col flex-shrink-0"
           >
             <h2 className="text-sm font-semibold text-gray-900 mb-4">{list.name}</h2>
             <div className="flex-1 overflow-y-auto space-y-2">
