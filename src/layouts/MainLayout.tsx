@@ -336,6 +336,16 @@ export default function MainLayout() {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Preview Production Button */}
+          <button
+            onClick={() => window.open('https://app.lively.com', '_blank')}
+            className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+            title="Preview production"
+          >
+            <EyeIcon className="h-5 w-5" />
+            <span className="hidden sm:inline">Preview</span>
+          </button>
+          
           {/* Notifications */}
           <Menu as="div" className="relative">
             <div>

@@ -14,7 +14,7 @@ import { toast } from 'react-hot-toast'
 interface Release {
   id: string
   version: string
-  status: 'live' | 'preview' | 'draft' | 'failed'
+  status: 'live' | 'preview' | 'draft' | 'failed' | 'expired'
   releaseDate: Date
   description: string
   releaseNotes: string[]
@@ -43,7 +43,7 @@ const mockReleases: Release[] = [
   {
     id: '2',
     version: 'v2.0.5',
-    status: 'draft',
+    status: 'expired',
     releaseDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
     description: 'Bug fixes and minor improvements',
     releaseNotes: [
@@ -57,7 +57,7 @@ const mockReleases: Release[] = [
   {
     id: '3',
     version: 'v2.0.4',
-    status: 'draft',
+    status: 'expired',
     releaseDate: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
     description: 'Security updates and performance optimizations',
     releaseNotes: [
@@ -71,7 +71,7 @@ const mockReleases: Release[] = [
   {
     id: '4',
     version: 'v2.0.3',
-    status: 'draft',
+    status: 'expired',
     releaseDate: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000),
     description: 'Initial release of version 2.0',
     releaseNotes: [
@@ -86,7 +86,7 @@ const mockReleases: Release[] = [
   {
     id: '5',
     version: 'v1.9.2',
-    status: 'draft',
+    status: 'expired',
     releaseDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     description: 'Legacy version',
     releaseNotes: ['Final release of v1.x series'],
@@ -116,6 +116,8 @@ function getStatusIcon(status: Release['status']) {
       return <ClockIcon className="h-5 w-5 text-yellow-500" />
     case 'failed':
       return <XCircleIcon className="h-5 w-5 text-red-500" />
+    case 'expired':
+      return <ClockIcon className="h-5 w-5 text-gray-400" />
   }
 }
 
@@ -130,6 +132,23 @@ function getStatusBadge(status: Release['status']) {
       return `${baseClasses} bg-yellow-100 text-yellow-800`
     case 'failed':
       return `${baseClasses} bg-red-100 text-red-800`
+    case 'expired':
+      return `${baseClasses} bg-gray-100 text-gray-600`
+  }
+}
+
+function getStatusLabel(status: Release['status']) {
+  switch (status) {
+    case 'live':
+      return 'Live'
+    case 'preview':
+      return 'Preview'
+    case 'draft':
+      return 'Draft'
+    case 'failed':
+      return 'Failed'
+    case 'expired':
+      return 'Previous'
   }
 }
 
@@ -179,13 +198,6 @@ export default function Releases() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Releases</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Manage your application releases and deployments
-        </p>
-      </div>
-
       {/* Releases List */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
         <div className="p-6 border-b border-gray-200">
@@ -206,7 +218,7 @@ export default function Releases() {
                       <span className="text-lg font-mono font-semibold text-gray-900">
                         {release.version}
                       </span>
-                      <span className={getStatusBadge(release.status)}>{release.status}</span>
+                      <span className={getStatusBadge(release.status)}>{getStatusLabel(release.status)}</span>
                     </div>
                     {release.id === 'current' && (
                       <div className="flex items-center space-x-3 ml-4">
@@ -225,6 +237,17 @@ export default function Releases() {
                         >
                           <RocketLaunchIcon className="h-4 w-4" />
                           <span>{isGoingLive ? 'Deploying...' : 'Go Live'}</span>
+                        </button>
+                      </div>
+                    )}
+                    {release.status === 'live' && release.id !== 'current' && (
+                      <div className="flex items-center space-x-3 ml-4">
+                        <button
+                          onClick={() => window.open('https://app.lively.com', '_blank')}
+                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs"
+                        >
+                          <EyeIcon className="h-4 w-4" />
+                          <span>Preview</span>
                         </button>
                       </div>
                     )}
