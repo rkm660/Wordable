@@ -183,13 +183,19 @@ export default function Billing() {
                 <span className="text-base text-gray-500 font-medium">per month</span>
               </div>
             </div>
-            <div className="flex items-center space-x-3 pt-4 border-t border-gray-100">
+            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
               <div className="flex items-center space-x-2.5 text-gray-600">
                 <CalendarIcon className="h-5 w-5 text-gray-400" />
                 <span className="text-sm">
                   Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
                 </span>
               </div>
+              <button
+                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+              >
+                <CurrencyDollarIcon className="h-4 w-4" />
+                <span>Pay Now</span>
+              </button>
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
               <span className="text-sm font-medium text-gray-700">Autopay</span>
@@ -208,34 +214,6 @@ export default function Billing() {
                 />
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Make Payment */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-          <h2 className="text-xl font-semibold text-gray-900">Make Payment</h2>
-        </div>
-        <div className="p-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600 mb-1">Next invoice due</p>
-              <div className="flex items-baseline space-x-2">
-                <span className="text-2xl font-bold text-gray-900">
-                  {formatCurrency(servicePlan.amount)}
-                </span>
-                <span className="text-sm text-gray-500">
-                  on {formatDate(servicePlan.nextBillingDate)}
-                </span>
-              </div>
-            </div>
-            <button
-              className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-semibold shadow-sm flex items-center space-x-2"
-            >
-              <CurrencyDollarIcon className="h-5 w-5" />
-              <span>Pay Now</span>
-            </button>
           </div>
         </div>
       </div>
