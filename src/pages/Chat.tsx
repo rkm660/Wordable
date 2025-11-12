@@ -153,7 +153,7 @@ export default function Chat() {
                   </div>
                 )
               )}
-              {!isCurrentUser && !showAvatar && <div className="w-10 mr-2" />}
+              {!isCurrentUser && !showAvatar && <div className="w-8 mr-2 flex-shrink-0" />}
               <div className={`max-w-md ${isCurrentUser ? 'order-2' : ''}`}>
                 {showAvatar && !isCurrentUser && (
                   <p className="text-xs text-gray-500 mb-1 px-2">{message.senderName}</p>
