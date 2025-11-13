@@ -1017,6 +1017,12 @@ export default function MainLayout() {
                                 }}
                                 popperClassName="react-datepicker-popper-custom"
                                 popperPlacement="bottom-start"
+                                popperModifiers={[
+                                  {
+                                    name: 'flip',
+                                    enabled: false,
+                                  },
+                                ] as any}
                               />
                             </div>
                           </div>
