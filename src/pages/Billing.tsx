@@ -62,7 +62,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'pending',
     description: 'Engineering Services',
-    invoiceNumber: '8472',
+    invoiceNumber: 'K7M9P2X4',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
@@ -74,7 +74,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'failed',
     description: 'Engineering Services',
-    invoiceNumber: '9231',
+    invoiceNumber: 'R4N8Q1W6',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
@@ -86,7 +86,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
-    invoiceNumber: '7156',
+    invoiceNumber: 'T3Y9B5H2',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
@@ -98,7 +98,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
-    invoiceNumber: '6384',
+    invoiceNumber: 'F8J4D7L9',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
@@ -110,7 +110,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
-    invoiceNumber: '5297',
+    invoiceNumber: 'C6V3Z8A1',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
@@ -122,7 +122,7 @@ const mockInvoices: Invoice[] = [
     amount: 500.00,
     status: 'paid',
     description: 'Engineering Services',
-    invoiceNumber: '3842',
+    invoiceNumber: 'S5G7M2K4',
     lineItems: [
       { projectName: 'Project Alpha', amount: 250.00 },
       { projectName: 'Project Beta', amount: 250.00 },
