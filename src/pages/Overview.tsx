@@ -9,6 +9,8 @@ import {
   UserIcon,
   ArrowTrendingUpIcon,
   FireIcon,
+  ListBulletIcon,
+  PlayIcon,
 } from '@heroicons/react/24/outline'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
@@ -357,7 +359,7 @@ export default function Overview() {
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-600">To Do</span>
-            <ClockIcon className="h-5 w-5 text-gray-400" />
+            <ListBulletIcon className="h-5 w-5 text-gray-400" />
           </div>
           <p className="text-3xl font-bold text-gray-900">{todoTasks}</p>
           <p className="text-xs text-gray-500 mt-1">pending tasks</p>
@@ -365,7 +367,7 @@ export default function Overview() {
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-600">In Progress</span>
-            <ClockIcon className="h-5 w-5 text-blue-500" />
+            <PlayIcon className="h-5 w-5 text-blue-500" />
           </div>
           <p className="text-3xl font-bold text-gray-900">{inProgressTasks}</p>
           <p className="text-xs text-gray-500 mt-1">actively being worked on</p>
