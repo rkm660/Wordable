@@ -261,7 +261,7 @@ body {
 
 .react-datepicker-popper,
 .react-datepicker-popper-custom {
-  z-index: 9999 !important;
+  z-index: 99999 !important;
 }
 
 .react-datepicker-popper[data-placement^="bottom"],
