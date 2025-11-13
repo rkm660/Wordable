@@ -267,6 +267,11 @@ body {
   z-index: 9999 !important;
 }
 
+/* Force bottom placement positioning */
+.react-datepicker-popper[data-placement="bottom-start"],
+.react-datepicker-popper-custom[data-placement="bottom-start"],
+.react-datepicker-popper[data-placement="bottom"],
+.react-datepicker-popper-custom[data-placement="bottom"],
 .react-datepicker-popper[data-placement^="bottom"],
 .react-datepicker-popper-custom[data-placement^="bottom"] {
   padding-top: 8px !important;
@@ -284,4 +289,10 @@ body {
 .react-datepicker__input-container {
   position: relative !important;
   width: 100% !important;
+  overflow: visible !important;
+}
+
+.react-datepicker-wrapper {
+  width: 100% !important;
+  overflow: visible !important;
 }
