@@ -3,8 +3,6 @@ import {
   BellIcon,
   ShieldCheckIcon,
   EnvelopeIcon,
-  DevicePhoneMobileIcon,
-  KeyIcon,
   ClockIcon,
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
@@ -18,12 +16,6 @@ interface NotificationPreferences {
     monitoring: boolean
     billing: boolean
   }
-  push: {
-    enabled: boolean
-    releases: boolean
-    tasks: boolean
-    monitoring: boolean
-  }
   inApp: {
     enabled: boolean
     releases: boolean
@@ -33,7 +25,6 @@ interface NotificationPreferences {
 }
 
 interface SecurityPreferences {
-  twoFactorAuth: boolean
   sessionTimeout: number // minutes
 }
 
@@ -46,12 +37,6 @@ export default function Settings() {
       monitoring: true,
       billing: true,
     },
-    push: {
-      enabled: true,
-      releases: true,
-      tasks: false,
-      monitoring: true,
-    },
     inApp: {
       enabled: true,
       releases: true,
@@ -61,7 +46,6 @@ export default function Settings() {
   })
 
   const [security, setSecurity] = useState<SecurityPreferences>({
-    twoFactorAuth: false,
     sessionTimeout: 60,
   })
 
@@ -208,48 +192,6 @@ export default function Settings() {
               )}
             </div>
 
-            {/* Push Notifications */}
-            <div className="pt-4 border-t border-gray-100">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <DevicePhoneMobileIcon className="h-5 w-5 text-gray-400" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-900">Push Notifications</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Get notifications on your device</p>
-                  </div>
-                </div>
-                <ToggleSwitch
-                  enabled={notifications.push.enabled}
-                  onChange={() => toggleNotification('push')}
-                />
-              </div>
-              {notifications.push.enabled && (
-                <div className="ml-8 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">New releases</span>
-                    <ToggleSwitch
-                      enabled={notifications.push.releases}
-                      onChange={() => toggleNotification('push', 'releases')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Task updates</span>
-                    <ToggleSwitch
-                      enabled={notifications.push.tasks}
-                      onChange={() => toggleNotification('push', 'tasks')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">System status</span>
-                    <ToggleSwitch
-                      enabled={notifications.push.monitoring}
-                      onChange={() => toggleNotification('push', 'monitoring')}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* In-App Notifications */}
             <div className="pt-4 border-t border-gray-100">
               <div className="flex items-center justify-between mb-4">
@@ -305,20 +247,6 @@ export default function Settings() {
         </div>
         <div className="p-8">
           <div className="space-y-6">
-            <div className="flex items-center justify-between py-3 border-b border-gray-100">
-              <div className="flex items-center space-x-3">
-                <KeyIcon className="h-5 w-5 text-gray-400" />
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-900">Two-Factor Authentication</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Require a code from your phone to sign in</p>
-                </div>
-              </div>
-              <ToggleSwitch
-                enabled={security.twoFactorAuth}
-                onChange={() => toggleSecurity('twoFactorAuth')}
-              />
-            </div>
-
             <div className="flex items-center justify-between py-3">
               <div className="flex items-center space-x-3">
                 <ClockIcon className="h-5 w-5 text-gray-400" />
