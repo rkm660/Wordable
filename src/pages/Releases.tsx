@@ -249,7 +249,7 @@ export default function Releases() {
                         <button
                           onClick={handlePreview}
                           disabled={isPreviewing || isGoingLive}
-                          className="flex items-center space-x-2 px-3 py-1.5 bg-sky-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-sky-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
+                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
                         >
                           <EyeIcon className="h-4 w-4" />
                           <span>{isPreviewing ? 'Deploying...' : 'Preview'}</span>
@@ -268,7 +268,7 @@ export default function Releases() {
                       <div className="flex items-center space-x-3 ml-4">
                         <button
                           onClick={() => window.open('https://app.lively.com', '_blank')}
-                          className="flex items-center space-x-2 px-3 py-1.5 bg-sky-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-sky-200 transition-colors text-xs"
+                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs"
                         >
                           <EyeIcon className="h-4 w-4" />
                           <span>Preview</span>
