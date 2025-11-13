@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XMarkIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
-import { toast, Toaster } from 'react-hot-toast'
+import { toast } from 'react-hot-toast'
 
 type SupportTicketModalProps = {
   isOpen: boolean
@@ -47,17 +47,6 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
   return (
     <Transition.Root show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
-        <Toaster 
-          position="top-right"
-          toastOptions={{
-            success: {
-              iconTheme: {
-                primary: '#16a34a',
-                secondary: '#ffffff',
-              },
-            },
-          }}
-        />
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-300"
