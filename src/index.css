@@ -259,19 +259,11 @@ body {
   box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2) !important;
 }
 
-.react-datepicker-popper {
-  z-index: 9999 !important;
-}
-
+.react-datepicker-popper,
 .react-datepicker-popper-custom {
   z-index: 9999 !important;
 }
 
-/* Force bottom placement positioning */
-.react-datepicker-popper[data-placement="bottom-start"],
-.react-datepicker-popper-custom[data-placement="bottom-start"],
-.react-datepicker-popper[data-placement="bottom"],
-.react-datepicker-popper-custom[data-placement="bottom"],
 .react-datepicker-popper[data-placement^="bottom"],
 .react-datepicker-popper-custom[data-placement^="bottom"] {
   padding-top: 8px !important;

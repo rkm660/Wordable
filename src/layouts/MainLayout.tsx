@@ -994,7 +994,7 @@ export default function MainLayout() {
                             <label htmlFor="launchDeadline" className="block text-lg font-semibold text-gray-900 mb-3">
                               When is your launch deadline?
                             </label>
-                            <div className="w-full relative" style={{ overflow: 'visible' }}>
+                            <div className="w-full relative">
                               <DatePicker
                                 selected={projectFormData.launchDeadline ? new Date(projectFormData.launchDeadline) : null}
                                 onChange={(date: Date | null) => {
