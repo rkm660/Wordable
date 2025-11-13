@@ -268,7 +268,7 @@ body {
 .react-datepicker-popper-custom[data-placement^="bottom"] {
   padding-top: 60px !important;
   margin-top: 0 !important;
-  margin-left: 5px !important;
+  margin-left: -2px !important;
 }
 
 .react-datepicker-popper[data-placement^="bottom"] .react-datepicker,
