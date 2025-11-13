@@ -178,7 +178,7 @@ export default function Releases() {
     // Simulate preview deployment
     await new Promise((resolve) => setTimeout(resolve, 2000))
     setIsPreviewing(false)
-    toast.success('Preview environment deployed successfully!', {
+    toast.success('Preview environment deployed successfully', {
       duration: 5000,
       position: 'top-right',
       style: {
@@ -203,7 +203,7 @@ export default function Releases() {
     // Simulate production deployment
     await new Promise((resolve) => setTimeout(resolve, 3000))
     setIsGoingLive(false)
-    toast.success('Release deployed to production successfully!', {
+    toast.success('Release deployed to production successfully', {
       duration: 5000,
       position: 'top-right',
       style: {

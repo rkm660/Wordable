@@ -63,6 +63,14 @@ const mockMessages: Message[] = [
     timestamp: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago (today)
     isRead: false,
   },
+  {
+    id: '6',
+    text: '🔔 You have notifications enabled. You\'ll receive updates about releases, tasks, and system status.',
+    sender: 'system',
+    senderName: 'System',
+    timestamp: new Date(Date.now() - 1 * 60 * 1000), // 1 minute ago (today)
+    isRead: false,
+  },
 ]
 
 function formatMessageTime(date: Date): string {
@@ -168,8 +176,38 @@ export default function Chat() {
       <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
         {messages.map((message, index) => {
           const isCurrentUser = message.sender === 'current'
+          const isSystem = message.sender === 'system'
           const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
           const showDateSeparator = index === 0 || !isSameDay(message.timestamp, messages[index - 1].timestamp)
+
+          // System/notification messages are centered
+          if (isSystem) {
+            return (
+              <div key={message.id}>
+                {showDateSeparator && (
+                  <div className="flex items-center justify-center my-4">
+                    <div className="flex items-center space-x-2 w-full max-w-md">
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                      <span className="text-xs font-medium text-gray-500 px-2 flex-shrink-0">
+                        {formatDateSeparator(message.timestamp)}
+                      </span>
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                    </div>
+                  </div>
+                )}
+                <div className="flex justify-center my-2">
+                  <div className="max-w-md">
+                    <div className="rounded-lg px-4 py-2 bg-blue-50 border border-blue-200">
+                      <p className="text-sm text-blue-900 whitespace-pre-wrap break-words text-center">{message.text}</p>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-1 text-center">
+                      {formatMessageTime(message.timestamp)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          }
 
           return (
             <div key={message.id}>

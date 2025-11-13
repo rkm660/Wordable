@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect, useRef } from 'react'
-import { Outlet, NavLink, Link } from 'react-router-dom'
+import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
 import { toast, Toaster } from 'react-hot-toast'
@@ -63,6 +63,7 @@ const mockEngineer = {
 
 export default function MainLayout() {
   const { user, logout } = useAuth0()
+  const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
@@ -83,6 +84,30 @@ export default function MainLayout() {
   ])
   
   const unreadCount = notifications.filter(n => !n.read).length
+
+  const getNotificationRoute = (type: string): string => {
+    const routeMap: Record<string, string> = {
+      'chat': '/chat',
+      'commit': '/overview',
+      'issue': '/tasks',
+      'release': '/releases',
+      'task': '/tasks',
+      'monitoring': '/monitoring',
+      'billing': '/billing',
+    }
+    return routeMap[type] || '/overview'
+  }
+
+  const handleNotificationClick = (notification: typeof notifications[0]) => {
+    // Mark as read
+    setNotifications(notifications.map(n => 
+      n.id === notification.id ? { ...n, read: true } : n
+    ))
+    
+    // Navigate to the appropriate route
+    const route = getNotificationRoute(notification.type)
+    navigate(route)
+  }
 
   const handleMarkAllAsRead = () => {
     setNotifications(notifications.map(n => ({ ...n, read: true })))
@@ -210,7 +235,7 @@ export default function MainLayout() {
     e.preventDefault()
     // TODO: Implement project creation logic
     console.log('Project data:', projectFormData)
-    toast.success('Project created successfully!', {
+    toast.success('Project created successfully', {
       duration: 5000,
       position: 'top-right',
       style: {
@@ -390,12 +415,16 @@ export default function MainLayout() {
                   ) : (
                     notifications.map((notification) => (
                       <Menu.Item key={notification.id}>
-                        {({ active }) => (
+                        {({ active, close }) => (
                           <div
+                            onClick={() => {
+                              handleNotificationClick(notification)
+                              close()
+                            }}
                             className={classNames(
                               active ? 'bg-gray-50' : '',
                               !notification.read ? 'bg-primary-50/30' : '',
-                              'px-4 py-3 border-b border-gray-100 last:border-b-0 cursor-pointer'
+                              'px-4 py-3 border-b border-gray-100 last:border-b-0 cursor-pointer hover:bg-gray-50 transition-colors'
                             )}
                           >
                             <div className="flex items-start gap-3">
