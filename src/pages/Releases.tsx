@@ -37,7 +37,7 @@ const mockReleases: Release[] = [
       'Fixed critical bug in authentication flow',
       'Updated dependencies for security patches',
     ],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'production',
   },
   {
@@ -51,7 +51,7 @@ const mockReleases: Release[] = [
       'Improved error handling in chat',
       'Updated UI components',
     ],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'production',
   },
   {
@@ -65,7 +65,7 @@ const mockReleases: Release[] = [
       'Database query optimizations',
       'Improved caching strategy',
     ],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'production',
   },
   {
@@ -80,7 +80,7 @@ const mockReleases: Release[] = [
       'Enhanced file sharing capabilities',
       'Improved chat interface',
     ],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'production',
   },
   {
@@ -90,7 +90,7 @@ const mockReleases: Release[] = [
     releaseDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     description: 'Legacy version',
     releaseNotes: ['Final release of v1.x series'],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'production',
   },
 ]
@@ -166,7 +166,7 @@ export default function Releases() {
       'Updated UI components',
       'Bug fixes and optimizations',
     ],
-    deployedBy: 'Rahul Matta',
+    deployedBy: 'Rahul M.',
     environment: 'staging',
   })
   const [isPreviewing, setIsPreviewing] = useState(false)
