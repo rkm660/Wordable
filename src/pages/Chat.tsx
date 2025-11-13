@@ -63,14 +63,6 @@ const mockMessages: Message[] = [
     timestamp: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago (today)
     isRead: false,
   },
-  {
-    id: '6',
-    text: '🔔 You have notifications enabled. You\'ll receive updates about releases, tasks, and system status.',
-    sender: 'system',
-    senderName: 'System',
-    timestamp: new Date(Date.now() - 1 * 60 * 1000), // 1 minute ago (today)
-    isRead: false,
-  },
 ]
 
 function formatMessageTime(date: Date): string {
