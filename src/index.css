@@ -266,7 +266,7 @@ body {
 
 .react-datepicker-popper[data-placement^="bottom"],
 .react-datepicker-popper-custom[data-placement^="bottom"] {
-  padding-top: 60px !important;
+  padding-top: 55px !important;
   margin-top: 0 !important;
   margin-left: -2px !important;
 }
@@ -289,4 +289,28 @@ body {
 .react-datepicker-wrapper {
   width: 100% !important;
   overflow: visible !important;
+}
+
+/* Custom scrollbar for notifications dropdown */
+.max-h-96.overflow-y-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f9fafb;
+}
+
+.max-h-96.overflow-y-auto::-webkit-scrollbar {
+  width: 6px;
+}
+
+.max-h-96.overflow-y-auto::-webkit-scrollbar-track {
+  background: #f9fafb;
+  border-radius: 3px;
+}
+
+.max-h-96.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+.max-h-96.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
 }

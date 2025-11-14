@@ -81,6 +81,16 @@ export default function MainLayout() {
     { id: '3', type: 'issue', message: 'Issue #42 needs attention', time: '1h ago', read: true },
     { id: '4', type: 'release', message: 'New release v1.2.0 is live', time: '2h ago', read: false },
     { id: '5', type: 'task', message: 'Task "Design review" completed', time: '3h ago', read: true },
+    { id: '6', type: 'task', message: 'Task "API integration" assigned to you', time: '4h ago', read: false },
+    { id: '7', type: 'release', message: 'Preview deployment completed', time: '5h ago', read: true },
+    { id: '8', type: 'chat', message: 'Sarah M. mentioned you in a message', time: '6h ago', read: false },
+    { id: '9', type: 'issue', message: 'Issue #38 has been resolved', time: '7h ago', read: true },
+    { id: '10', type: 'task', message: 'Task "Database migration" in progress', time: '8h ago', read: true },
+    { id: '11', type: 'release', message: 'New release v1.1.9 is live', time: '1d ago', read: true },
+    { id: '12', type: 'chat', message: 'New message in project chat', time: '1d ago', read: true },
+    { id: '13', type: 'commit', message: 'New commit to Project Beta', time: '1d ago', read: true },
+    { id: '14', type: 'task', message: 'Task "UI updates" completed', time: '2d ago', read: true },
+    { id: '15', type: 'issue', message: 'Issue #35 needs review', time: '2d ago', read: true },
   ])
   
   const unreadCount = notifications.filter(n => !n.read).length
