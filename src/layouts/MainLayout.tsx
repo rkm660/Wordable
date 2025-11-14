@@ -157,7 +157,7 @@ export default function MainLayout() {
     
     if (files.length > 0) {
       setUploadedFiles(prev => [...prev, ...files])
-      toast.success(`${files.length} file(s) uploaded successfully!`, {
+      toast.success(`${files.length} file(s) uploaded!`, {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -178,7 +178,7 @@ export default function MainLayout() {
     
     if (files.length > 0) {
       setUploadedFiles(prev => [...prev, ...files])
-      toast.success(`${files.length} file(s) uploaded successfully!`, {
+      toast.success(`${files.length} file(s) uploaded!`, {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -245,7 +245,7 @@ export default function MainLayout() {
     e.preventDefault()
     // TODO: Implement project creation logic
     console.log('Project data:', projectFormData)
-    toast.success('Project created successfully', {
+    toast.success('Project created', {
       duration: 5000,
       position: 'top-right',
       style: {

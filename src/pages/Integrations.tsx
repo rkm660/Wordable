@@ -185,8 +185,8 @@ export default function Integrations() {
     const wasConnected = integration?.connected
     toast.success(
       wasConnected
-        ? `${integration?.name} updated successfully!`
-        : `${integration?.name} connected successfully!`,
+        ? `${integration?.name} updated!`
+        : `${integration?.name} connected!`,
       {
         duration: 5000,
         position: 'top-right',

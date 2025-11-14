@@ -55,7 +55,7 @@ export default function Settings() {
     setIsSaving(true)
     await new Promise((resolve) => setTimeout(resolve, 1500))
     setIsSaving(false)
-    toast.success('Settings saved successfully', {
+    toast.success('Settings saved', {
       duration: 5000,
       position: 'top-right',
       style: {

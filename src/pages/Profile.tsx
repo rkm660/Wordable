@@ -45,7 +45,7 @@ export default function Profile() {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     setIsSaving(false)
     setIsEditing(false)
-    toast.success('Profile updated successfully', {
+    toast.success('Profile updated', {
       duration: 5000,
       position: 'top-right',
       style: {

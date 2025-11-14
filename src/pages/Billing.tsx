@@ -182,7 +182,7 @@ export default function Billing() {
 
   const handleDownloadInvoice = (_invoice: Invoice) => {
     // Simulate invoice download
-    toast.success('Invoice downloaded successfully', {
+    toast.success('Invoice downloaded', {
       duration: 5000,
       position: 'top-right',
       style: {
@@ -241,7 +241,7 @@ export default function Billing() {
     })
     setIsUpdatingPayment(false)
     setShowCardForm(false)
-    toast.success('Payment method updated successfully', {
+    toast.success('Payment method updated', {
       duration: 5000,
       position: 'top-right',
       style: {

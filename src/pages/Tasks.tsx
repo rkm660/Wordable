@@ -124,7 +124,7 @@ export default function Tasks() {
     setLists(mockLists)
     
     setIsRefreshing(false)
-    toast.success('Tasks refreshed successfully', {
+    toast.success('Tasks refreshed', {
       duration: 5000,
       position: 'top-right',
       style: {
