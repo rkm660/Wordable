@@ -177,38 +177,67 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
   const range = maxUptime - minUptime || 1
   
   return (
-    <div className="h-16 w-full flex items-end space-x-0.5">
-      {dailyData.map((day, index) => {
-        const height = ((day.uptime - minUptime) / range) * 100
-        const color =
-          day.uptime >= 99.9
-            ? 'bg-green-500'
-            : day.uptime >= 99
-            ? 'bg-yellow-500'
-            : 'bg-red-500'
-        
-        const formattedDate = day.date.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
-          day: 'numeric',
-          year: 'numeric'
-        })
-        
-        return (
-          <div
-            key={index}
-            className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group`}
-            style={{ height: `${Math.max(height, 5)}%` }}
-          >
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
-              {formattedDate}
-              <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
-                <div className="border-4 border-transparent border-t-gray-900"></div>
+    <div className="w-full">
+      <div className="h-16 w-full flex items-end space-x-0.5 mb-4">
+        {dailyData.map((day, index) => {
+          const height = ((day.uptime - minUptime) / range) * 100
+          const color =
+            day.uptime >= 99.9
+              ? 'bg-green-500'
+              : day.uptime >= 99
+              ? 'bg-yellow-500'
+              : 'bg-red-500'
+          
+          const formattedDate = day.date.toLocaleDateString('en-US', { 
+            weekday: 'short', 
+            month: 'short', 
+            day: 'numeric',
+            year: 'numeric'
+          })
+          
+          const dateLabel = `${day.date.getMonth() + 1}/${day.date.getDate()}`
+          
+          // Calculate success/failed from the day's data points
+          const dayStart = new Date(day.date)
+          dayStart.setHours(0, 0, 0, 0)
+          const dayEnd = new Date(day.date)
+          dayEnd.setHours(23, 59, 59, 999)
+          
+          const dayPoints = data.filter(
+            (point) => point.timestamp >= dayStart && point.timestamp <= dayEnd
+          )
+          const success = dayPoints.filter((p) => p.status === 'operational').length
+          const failed = dayPoints.filter((p) => p.status !== 'operational').length
+          
+          return (
+            <div
+              key={index}
+              className="flex-1 flex flex-col items-center h-full"
+            >
+              <div className="flex-1 w-full flex items-end">
+                <div
+                  className={`w-full ${color} rounded-t transition-all hover:opacity-80 relative group`}
+                  style={{ height: `${Math.max(height, 5)}%` }}
+                >
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
+                    <div>{formattedDate}</div>
+                    <div className="mt-1 pt-1 border-t border-gray-700">
+                      <div>Success: {success}</div>
+                      <div>Failed: {failed}</div>
+                    </div>
+                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                      <div className="border-4 border-transparent border-t-gray-900"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-1 text-xs text-gray-500 text-center leading-tight min-h-[14px]">
+                {dateLabel}
               </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }
