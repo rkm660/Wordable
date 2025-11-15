@@ -178,7 +178,7 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
   
   return (
     <div className="w-full">
-      <div className="h-16 w-full flex items-end space-x-0.5 mb-4">
+      <div className="h-16 w-full flex items-end space-x-0.5">
         {dailyData.map((day, index) => {
           const height = ((day.uptime - minUptime) / range) * 100
           const color =
@@ -195,8 +195,6 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
             year: 'numeric'
           })
           
-          const dateLabel = `${day.date.getMonth() + 1}/${day.date.getDate()}`
-          
           // Calculate success/failed from the day's data points
           const dayStart = new Date(day.date)
           dayStart.setHours(0, 0, 0, 0)
@@ -212,27 +210,18 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
           return (
             <div
               key={index}
-              className="flex-1 flex flex-col items-center h-full"
+              className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group`}
+              style={{ height: `${Math.max(height, 5)}%` }}
             >
-              <div className="flex-1 w-full flex items-end">
-                <div
-                  className={`w-full ${color} rounded-t transition-all hover:opacity-80 relative group`}
-                  style={{ height: `${Math.max(height, 5)}%` }}
-                >
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
-                    <div>{formattedDate}</div>
-                    <div className="mt-1 pt-1 border-t border-gray-700">
-                      <div>Success: {success}</div>
-                      <div>Failed: {failed}</div>
-                    </div>
-                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
-                      <div className="border-4 border-transparent border-t-gray-900"></div>
-                    </div>
-                  </div>
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
+                <div>{formattedDate}</div>
+                <div className="mt-1 pt-1 border-t border-gray-700">
+                  <div>Success: {success}</div>
+                  <div>Failed: {failed}</div>
                 </div>
-              </div>
-              <div className="mt-1 text-xs text-gray-500 text-center leading-tight min-h-[14px]">
-                {dateLabel}
+                <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                  <div className="border-4 border-transparent border-t-gray-900"></div>
+                </div>
               </div>
             </div>
           )
