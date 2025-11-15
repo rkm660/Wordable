@@ -248,18 +248,6 @@ function getSeverityColor(severity: string) {
   }
 }
 
-function getImpactColor(impact: string) {
-  switch (impact) {
-    case 'high':
-      return 'text-red-600'
-    case 'medium':
-      return 'text-yellow-600'
-    case 'low':
-      return 'text-blue-600'
-    default:
-      return 'text-gray-600'
-  }
-}
 
 export default function Overview() {
   const [lists] = useState<List[]>(mockLists)
@@ -459,7 +447,7 @@ export default function Overview() {
             <div className="space-y-4">
               {Object.entries(tasksByCategory).map(([category, count]) => {
                 const categoryLabels: Record<string, string> = {
-                  feature: 'Features',
+                  feature: 'New Features',
                   enhancement: 'Enhancements',
                   fix: 'Fixes',
                   design: 'Design',
