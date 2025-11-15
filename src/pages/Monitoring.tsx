@@ -177,8 +177,8 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
   const range = maxUptime - minUptime || 1
   
   return (
-    <div className="w-full">
-      <div className="h-16 w-full flex items-end space-x-0.5">
+    <div className="w-full relative">
+      <div className="h-16 w-full flex items-end space-x-0.5 relative">
         {dailyData.map((day, index) => {
           const height = ((day.uptime - minUptime) / range) * 100
           const color =
@@ -210,10 +210,10 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
           return (
             <div
               key={index}
-              className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group`}
+              className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group hover:z-50`}
               style={{ height: `${Math.max(height, 5)}%` }}
             >
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-10">
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-[9999]">
                 <div>{formattedDate}</div>
                 <div className="mt-1 pt-1 border-t border-gray-700">
                   <div>Success: {success}</div>
