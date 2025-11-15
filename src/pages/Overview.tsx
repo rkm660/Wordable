@@ -542,11 +542,11 @@ export default function Overview() {
                 <div key={risk.id} className="border-l-4 border-orange-400 pl-4 py-2">
                   <div className="flex items-start justify-between mb-1">
                     <h3 className="text-sm font-semibold text-gray-900">{risk.title}</h3>
-                    <div className="flex items-center space-x-1">
-                      <span className={`text-xs font-medium ${getImpactColor(risk.impact)}`}>
-                        Impact: {risk.impact}
-                      </span>
-                    </div>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(risk.impact)}`}
+                    >
+                      {risk.impact}
+                    </span>
                   </div>
                   <p className="text-xs text-gray-600 mt-1">{risk.description}</p>
                   <p className="text-xs text-gray-500 mt-2">
