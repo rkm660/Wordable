@@ -27,6 +27,7 @@ import {
   StarIcon,
   BellIcon,
   CheckCircleIcon,
+  KeyIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 
@@ -39,6 +40,7 @@ const navigation = [
   { name: 'Monitoring', to: '/monitoring', icon: EyeIcon },
   { name: 'Integrations', to: '/integrations', icon: PuzzlePieceIcon },
   { name: 'Billing', to: '/billing', icon: CreditCardIcon },
+  { name: 'Configuration', to: '/configuration', icon: KeyIcon },
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
