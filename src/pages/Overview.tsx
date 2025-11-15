@@ -463,7 +463,7 @@ export default function Overview() {
                   enhancement: 'Enhancements',
                   fix: 'Fixes',
                   design: 'Design',
-                  content: 'Content',
+                  content: 'Data',
                 }
                 const categoryColors: Record<string, string> = {
                   feature: 'bg-blue-500',
