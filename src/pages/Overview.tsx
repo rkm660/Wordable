@@ -369,7 +369,7 @@ export default function Overview() {
             <ClockIcon className="h-5 w-5 text-blue-500" />
           </div>
           <p className="text-3xl font-bold text-gray-900">{inProgressTasks}</p>
-          <p className="text-xs text-gray-500 mt-1">actively being worked on</p>
+          <p className="text-xs text-gray-500 mt-1">actively worked on</p>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
           <div className="flex items-center justify-between mb-2">
