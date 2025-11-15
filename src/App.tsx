@@ -19,7 +19,6 @@ import Releases from './pages/Releases'
 import Monitoring from './pages/Monitoring'
 import Integrations from './pages/Integrations'
 import Billing from './pages/Billing'
-import Configuration from './pages/Configuration'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -44,7 +43,6 @@ function App() {
             <Route path="/monitoring" element={<Monitoring />} />
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/billing" element={<Billing />} />
-            <Route path="/configuration" element={<Configuration />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
