@@ -7,6 +7,7 @@ import {
   CurrencyDollarIcon,
   CheckCircleIcon,
   XCircleIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 
@@ -179,6 +180,7 @@ export default function Billing() {
     expiryMonth: 12,
     expiryYear: 2025,
   })
+  const [isRemovingCard, setIsRemovingCard] = useState(false)
 
   const handleDownloadInvoice = (_invoice: Invoice) => {
     // Simulate invoice download
@@ -276,6 +278,36 @@ export default function Billing() {
     })
   }
 
+  const handleRemoveCard = async () => {
+    if (!savedCard) return
+
+    // Confirm removal
+    if (!confirm('Are you sure you want to remove this payment method? You will need to add a new card to continue billing.')) {
+      return
+    }
+
+    setIsRemovingCard(true)
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    
+    setSavedCard(null)
+    setIsRemovingCard(false)
+    
+    toast.success('Payment method removed', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
+  }
+
   return (
     <div className="space-y-8 pb-8">
       <div>
@@ -358,12 +390,20 @@ export default function Billing() {
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-gray-900">Payment Method</h2>
-            {!showCardForm && (
+            {!showCardForm && savedCard && (
               <button
                 onClick={() => setShowCardForm(true)}
                 className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
               >
-                {savedCard ? 'Update Card' : 'Add Card'}
+                Update Card
+              </button>
+            )}
+            {!showCardForm && !savedCard && (
+              <button
+                onClick={() => setShowCardForm(true)}
+                className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+              >
+                Add Card
               </button>
             )}
           </div>
@@ -494,37 +534,49 @@ export default function Billing() {
             </div>
             </form>
           ) : savedCard ? (
-            <div className="flex justify-center">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 w-full max-w-md aspect-[1.585/1] p-6 text-white shadow-xl">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-5 rounded-full -mr-20 -mt-20"></div>
-                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white opacity-5 rounded-full -ml-16 -mb-16"></div>
-                <div className="relative h-full flex flex-col justify-between">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-12 h-9 bg-white/20 rounded flex items-center justify-center">
-                        <div className="w-8 h-6 bg-gradient-to-br from-amber-400 to-amber-600 rounded-sm"></div>
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 w-full max-w-md aspect-[1.585/1] p-6 text-white shadow-xl">
+                  <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-5 rounded-full -mr-20 -mt-20"></div>
+                  <div className="absolute bottom-0 left-0 w-32 h-32 bg-white opacity-5 rounded-full -ml-16 -mb-16"></div>
+                  <div className="relative h-full flex flex-col justify-between">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-9 bg-white/20 rounded flex items-center justify-center">
+                          <div className="w-8 h-6 bg-gradient-to-br from-amber-400 to-amber-600 rounded-sm"></div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">{savedCard.brand}</p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">{savedCard.brand}</p>
+                    <div className="mb-4">
+                      <p className="text-2xl font-mono tracking-[0.2em] font-semibold mb-1">
+                        •••• •••• •••• {savedCard.last4}
+                      </p>
                     </div>
-                  </div>
-                  <div className="mb-4">
-                    <p className="text-2xl font-mono tracking-[0.2em] font-semibold mb-1">
-                      •••• •••• •••• {savedCard.last4}
-                    </p>
-                  </div>
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Expires</p>
-                      <p className="text-base font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Cardholder</p>
-                      <p className="text-sm font-semibold">•••• ••••</p>
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Expires</p>
+                        <p className="text-base font-semibold">{String(savedCard.expiryMonth).padStart(2, '0')}/{savedCard.expiryYear}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-white/60 uppercase tracking-wider font-medium mb-1">Cardholder</p>
+                        <p className="text-sm font-semibold">•••• ••••</p>
+                      </div>
                     </div>
                   </div>
                 </div>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  onClick={handleRemoveCard}
+                  disabled={isRemovingCard}
+                  className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <TrashIcon className="h-4 w-4" />
+                  <span>{isRemovingCard ? 'Removing...' : 'Remove Card'}</span>
+                </button>
               </div>
             </div>
           ) : (
