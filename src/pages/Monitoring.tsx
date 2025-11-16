@@ -149,7 +149,7 @@ function getStatusLabel(status: Status) {
 
 // Simple time series chart component
 function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Status }> }) {
-  // Group by day and calculate uptime percentage per day
+  // Group by day and calculate success/failure counts
   const dailyData = []
   const days = 30
   const now = new Date()
@@ -166,27 +166,23 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
       (point) => point.timestamp >= date && point.timestamp <= dayEnd
     )
     
-    const operationalCount = dayPoints.filter((p) => p.status === 'operational').length
-    const uptime = dayPoints.length > 0 ? (operationalCount / dayPoints.length) * 100 : 100
+    const success = dayPoints.filter((p) => p.status === 'operational').length
+    const failed = dayPoints.filter((p) => p.status !== 'operational').length
+    const total = dayPoints.length || 1 // Avoid division by zero
     
-    dailyData.push({ date, uptime })
+    dailyData.push({ date, success, failed, total })
   }
   
-  const maxUptime = 100
-  const minUptime = Math.min(...dailyData.map((d) => d.uptime))
-  const range = maxUptime - minUptime || 1
+  // Find max total for scaling
+  const maxTotal = Math.max(...dailyData.map((d) => d.total), 1)
   
   return (
     <div className="w-full relative">
       <div className="h-16 w-full flex items-end space-x-0.5 relative">
         {dailyData.map((day, index) => {
-          const height = ((day.uptime - minUptime) / range) * 100
-          const color =
-            day.uptime >= 99.9
-              ? 'bg-green-500'
-              : day.uptime >= 99
-              ? 'bg-yellow-500'
-              : 'bg-red-500'
+          const successRatio = day.success / day.total
+          const failedRatio = day.failed / day.total
+          const barHeight = (day.total / maxTotal) * 100
           
           const formattedDate = day.date.toLocaleDateString('en-US', { 
             weekday: 'short', 
@@ -195,29 +191,37 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
             year: 'numeric'
           })
           
-          // Calculate success/failed from the day's data points
-          const dayStart = new Date(day.date)
-          dayStart.setHours(0, 0, 0, 0)
-          const dayEnd = new Date(day.date)
-          dayEnd.setHours(23, 59, 59, 999)
-          
-          const dayPoints = data.filter(
-            (point) => point.timestamp >= dayStart && point.timestamp <= dayEnd
-          )
-          const success = dayPoints.filter((p) => p.status === 'operational').length
-          const failed = dayPoints.filter((p) => p.status !== 'operational').length
-          
           return (
             <div
               key={index}
-              className={`flex-1 ${color} rounded-t transition-all hover:opacity-80 relative group hover:z-50`}
-              style={{ height: `${Math.max(height, 5)}%` }}
+              className="flex-1 flex flex-col rounded-t transition-all hover:opacity-90 relative group hover:z-50"
+              style={{ height: `${Math.max(barHeight, 5)}%` }}
             >
+              {/* Stacked bar: green for success, red for failure */}
+              <div className="flex-1 flex flex-col-reverse w-full rounded-t">
+                {/* Success portion (green) */}
+                {successRatio > 0 && (
+                  <div
+                    className="bg-green-500 w-full transition-all"
+                    style={{ height: `${successRatio * 100}%` }}
+                  />
+                )}
+                {/* Failed portion (red) */}
+                {failedRatio > 0 && (
+                  <div
+                    className="bg-red-500 w-full transition-all"
+                    style={{ height: `${failedRatio * 100}%` }}
+                  />
+                )}
+              </div>
+              
+              {/* Tooltip */}
               <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-[9999]">
                 <div>{formattedDate}</div>
                 <div className="mt-1 pt-1 border-t border-gray-700">
-                  <div>Success: {success}</div>
-                  <div>Failed: {failed}</div>
+                  <div className="text-green-400">Success: {day.success}</div>
+                  <div className="text-red-400">Failed: {day.failed}</div>
+                  <div className="text-gray-400 mt-1">Total: {day.total}</div>
                 </div>
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
                   <div className="border-4 border-transparent border-t-gray-900"></div>
