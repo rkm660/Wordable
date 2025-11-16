@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   TrashIcon,
+  PencilIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 
@@ -393,9 +394,10 @@ export default function Billing() {
             {!showCardForm && savedCard && (
               <button
                 onClick={() => setShowCardForm(true)}
-                className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+                className="flex items-center space-x-1.5 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
               >
-                Update Card
+                <PencilIcon className="h-4 w-4" />
+                <span>Update Card</span>
               </button>
             )}
             {!showCardForm && !savedCard && (
