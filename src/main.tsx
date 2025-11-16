@@ -24,6 +24,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
       authorizationParams={{
         redirect_uri: window.location.origin,
+        audience: import.meta.env.VITE_AUTH0_AUDIENCE, // Must match AUTH0_AUDIENCE in backend .env
         scope: 'openid profile email'
       }}
       onRedirectCallback={onRedirectCallback}

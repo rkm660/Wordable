@@ -7,6 +7,8 @@ type UserCreatePayload = {
   auth_zero_user_id: string
   auth_zero_email: string
   name?: string | null
+  picture?: string | null
+  email_verified?: boolean
 }
 
 export const useUser = () => {
@@ -25,11 +27,15 @@ export const useUser = () => {
       auth_zero_user_id: user.sub ?? '',
       auth_zero_email: user.email ?? '',
       name: !isAuth0DBUser && user.name ? user.name : null,
+      picture: user.picture ?? null,
+      email_verified: user.email_verified ?? false,
     }
 
     try {
-      const token = await getAccessTokenSilently({
+      // Get the access token (JWS with RS256) - must include audience to get proper access token
+      const accessToken = await getAccessTokenSilently({
         authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE, // Must match AUTH0_AUDIENCE in backend .env
           scope: 'openid profile email'
         }
       })
@@ -37,7 +43,7 @@ export const useUser = () => {
       const response = await fetch('http://localhost:8080/api/users', {
         method: 'POST',
         headers: { 
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${accessToken}`,
           'Content-Type': 'application/json' 
         },
         body: JSON.stringify(payload),
