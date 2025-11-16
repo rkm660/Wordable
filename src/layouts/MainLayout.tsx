@@ -368,8 +368,14 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/overview" className="flex items-center">
+            <Link to="/overview" className="flex items-center gap-3 group">
               <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
+              <div className="hidden lg:flex items-center gap-3">
+                <div className="h-6 w-px bg-gray-300"></div>
+                <span className="text-sm font-medium text-gray-500 group-hover:text-gray-700 transition-colors">
+                  Bring your projects to life.
+                </span>
+              </div>
             </Link>
           )}
         </div>
