@@ -373,7 +373,7 @@ export default function MainLayout() {
               <div className="hidden lg:flex items-center gap-3">
                 <div className="h-6 w-px bg-gray-300"></div>
                 <span className="text-sm font-medium italic text-gray-500 group-hover:text-gray-700 transition-colors">
-                  Bring your projects to life.
+                  Bring your ideas to life.
                 </span>
               </div>
             </Link>
