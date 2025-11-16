@@ -464,14 +464,27 @@ export default function MainLayout() {
                     ))
                   )}
                 </div>
-                {notifications.length > 0 && unreadCount > 0 && (
-                  <div className="px-4 py-2 border-t border-gray-200">
-                    <button 
-                      onClick={handleMarkAllAsRead}
-                      className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
-                    >
-                      Mark all as read
-                    </button>
+                {notifications.length > 0 && (
+                  <div className="px-4 py-2 border-t border-gray-200 space-y-2">
+                    {unreadCount > 0 && (
+                      <button 
+                        onClick={handleMarkAllAsRead}
+                        className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
+                      >
+                        Mark all as read
+                      </button>
+                    )}
+                    <Menu.Item>
+                      {({ close }) => (
+                        <Link
+                          to="/notifications"
+                          onClick={close}
+                          className="block w-full text-center text-xs font-medium text-gray-600 hover:text-gray-900"
+                        >
+                          View all
+                        </Link>
+                      )}
+                    </Menu.Item>
                   </div>
                 )}
               </Menu.Items>

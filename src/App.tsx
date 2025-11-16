@@ -19,6 +19,7 @@ import Releases from './pages/Releases'
 import Monitoring from './pages/Monitoring'
 import Integrations from './pages/Integrations'
 import Billing from './pages/Billing'
+import Notifications from './pages/Notifications'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -45,6 +46,7 @@ function App() {
             <Route path="/billing" element={<Billing />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
         </Route>
 
