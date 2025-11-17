@@ -294,17 +294,27 @@ export default function Integrations() {
                         <p className="text-sm text-gray-500 mt-1">{integration.description}</p>
                       </div>
                     </div>
-                    <div className="ml-4">
+                    <div className="ml-4 flex items-center space-x-2">
                       {integration.connected ? (
                         integration.connectionType === 'oauth' ? (
-                          <button
-                            onClick={() => handleDisconnect(integration.id)}
-                            disabled={isLoading}
-                            className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-                          >
-                            <XMarkIcon className="h-4 w-4" />
-                            <span>{isLoading ? 'Disconnecting...' : 'Disconnect'}</span>
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleConnect(integration.id)}
+                              disabled={isLoading}
+                              className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                            >
+                              <LinkIcon className="h-4 w-4" />
+                              <span>{isLoading ? 'Updating...' : 'Update'}</span>
+                            </button>
+                            <button
+                              onClick={() => handleDisconnect(integration.id)}
+                              disabled={isLoading}
+                              className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                            >
+                              <XMarkIcon className="h-4 w-4" />
+                              <span>{isLoading ? 'Disconnecting...' : 'Disconnect'}</span>
+                            </button>
+                          </>
                         ) : showApiKeyInput[integration.id] ? (
                           <form
                             onSubmit={(e) => {
@@ -330,7 +340,7 @@ export default function Integrations() {
                             <button
                               type="submit"
                               disabled={isLoading || !apiKeys[integration.id]?.trim()}
-                              className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
                             >
                               {isLoading ? 'Updating...' : 'Update'}
                             </button>
@@ -372,7 +382,7 @@ export default function Integrations() {
                         <button
                           onClick={() => handleConnect(integration.id)}
                           disabled={isLoading}
-                          className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                          className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
                         >
                           <LinkIcon className="h-4 w-4" />
                           <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
@@ -402,7 +412,7 @@ export default function Integrations() {
                           <button
                             type="submit"
                             disabled={isLoading || !apiKeys[integration.id]?.trim()}
-                            className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
                           >
                             {isLoading ? 'Connecting...' : 'Connect'}
                           </button>
@@ -425,7 +435,7 @@ export default function Integrations() {
                       ) : (
                         <button
                           onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
-                          className="flex items-center space-x-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm font-medium"
+                          className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
                         >
                           <LinkIcon className="h-4 w-4" />
                           <span>Connect</span>

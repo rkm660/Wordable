@@ -290,7 +290,7 @@ export default function Chat() {
           <button
             onClick={handleSendMessage}
             disabled={!messageInput.trim()}
-            className="px-4 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0 font-medium text-sm"
+            className="px-4 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0 font-medium text-sm"
             type="button"
             style={{ height: '40px' }}
           >
