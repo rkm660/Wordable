@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { ArrowPathIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
+import { ArrowPathIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useProject } from '../contexts/ProjectContext'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
 
@@ -50,80 +52,146 @@ interface List {
   cards: Card[]
 }
 
-// Mock data - will be replaced with Trello API data
-const mockLists: List[] = [
-  {
-    id: 'todo',
-    name: 'To Do',
-    cards: [
-      { id: '1', title: 'Implement user authentication', description: 'Set up JWT tokens and login flow', category: 'feature' },
-      { id: '2', title: 'Design database schema', description: 'Create ERD and define all tables', category: 'feature' },
-      { id: '3', title: 'Set up CI/CD pipeline', description: 'Configure GitHub Actions for automated deployments', category: 'enhancement' },
-      { id: '4', title: 'Create API documentation', description: 'Write OpenAPI specs for all endpoints', category: 'content' },
-      { id: '5', title: 'Build landing page', description: 'Design and implement homepage with hero section', category: 'design' },
-      { id: '6', title: 'Implement file upload feature', description: 'Allow users to upload images and documents', category: 'feature' },
-      { id: '7', title: 'Add email notifications', description: 'Integrate SendGrid for transactional emails', category: 'feature' },
-      { id: '8', title: 'Create admin dashboard', description: 'Build interface for managing users and content', category: 'feature' },
-      { id: '9', title: 'Implement search functionality', description: 'Add full-text search across all content', category: 'feature' },
-      { id: '10', title: 'Set up error tracking', description: 'Configure Sentry for production error monitoring', category: 'enhancement' },
-      { id: '11', title: 'Design mobile responsive layout', description: 'Ensure all pages work on mobile devices', category: 'design' },
-      { id: '12', title: 'Add user profile pages', description: 'Create profile view and edit functionality', category: 'feature' },
-      { id: '13', title: 'Implement payment integration', description: 'Set up Stripe for subscription payments', category: 'feature' },
-      { id: '14', title: 'Create onboarding flow', description: 'Build welcome tutorial for new users', category: 'design' },
-    ],
-  },
-  {
-    id: 'in-progress',
-    name: 'In Progress',
-    cards: [
-      { id: '15', title: 'Build REST API endpoints', description: 'Create CRUD operations for main resources', category: 'feature' },
-      { id: '16', title: 'Implement real-time chat', description: 'Add WebSocket support for messaging', category: 'feature' },
-      { id: '17', title: 'Create data export feature', description: 'Allow users to download their data as CSV', category: 'feature' },
-      { id: '18', title: 'Build analytics dashboard', description: 'Show usage statistics and metrics', category: 'feature' },
-      { id: '19', title: 'Implement rate limiting', description: 'Add API throttling to prevent abuse', category: 'enhancement' },
-    ],
-  },
-  {
-    id: 'testing',
-    name: 'Testing',
-    cards: [
-      { id: '20', title: 'Write unit tests', description: 'Add Jest tests for all utility functions', category: 'enhancement' },
-      { id: '21', title: 'Integration testing', description: 'Test API endpoints with real database', category: 'enhancement' },
-      { id: '22', title: 'E2E testing setup', description: 'Configure Playwright for browser testing', category: 'enhancement' },
-      { id: '23', title: 'Performance testing', description: 'Load test API endpoints under stress', category: 'enhancement' },
-      { id: '24', title: 'Security audit', description: 'Review code for vulnerabilities and best practices', category: 'fix' },
-      { id: '25', title: 'Accessibility testing', description: 'Ensure WCAG compliance for all pages', category: 'enhancement' },
-    ],
-  },
-  {
-    id: 'done',
-    name: 'Done',
-    cards: [
-      { id: '26', title: 'Project initialization', description: 'Set up repository and basic project structure', category: 'feature' },
-      { id: '27', title: 'Environment configuration', description: 'Configure dev, staging, and production environments', category: 'enhancement' },
-      { id: '28', title: 'Initial design mockups', description: 'Created wireframes for all major features', category: 'design' },
-      { id: '29', title: 'Database setup', description: 'Created initial migrations and seed data', category: 'feature' },
-      { id: '30', title: 'Deployment pipeline', description: 'Set up automated deployments to production', category: 'enhancement' },
-      { id: '31', title: 'Logo and branding', description: 'Finalized company logo and color scheme', category: 'design' },
-    ],
-  },
+interface ApiTask {
+  id: number
+  created_at: string
+  updated_at: string
+  trello_board_id: string
+  name: string
+  description: string | null
+  category: string
+  status: string
+  project_id: number
+}
+
+interface ApiTasksResponse {
+  success: boolean
+  count: number
+  tasks: ApiTask[]
+}
+
+// Map API status to list ID
+const statusToListId = (status: string): string => {
+  const normalized = status.toLowerCase().trim()
+  if (normalized === 'to do' || normalized === 'todo') return 'todo'
+  if (normalized === 'in progress' || normalized === 'in-progress') return 'in-progress'
+  if (normalized === 'testing' || normalized === 'test') return 'testing'
+  if (normalized === 'done' || normalized === 'completed' || normalized === 'complete') return 'done'
+  // Default to 'todo' if status doesn't match
+  return 'todo'
+}
+
+// Map API category to component category type
+const mapCategory = (apiCategory: string): CardCategory => {
+  const normalized = apiCategory.toLowerCase().trim()
+  if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
+  if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
+  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'content'
+  if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
+  // Default to 'feature' for everything else (backend, frontend, feature, etc.)
+  return 'feature'
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+// Initialize empty lists structure
+const emptyLists: List[] = [
+  { id: 'todo', name: 'To Do', cards: [] },
+  { id: 'in-progress', name: 'In Progress', cards: [] },
+  { id: 'testing', name: 'Testing', cards: [] },
+  { id: 'done', name: 'Done', cards: [] },
 ]
 
 export default function Tasks() {
-  const [lists, setLists] = useState<List[]>(mockLists)
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [lists, setLists] = useState<List[]>(emptyLists)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchTasks = useCallback(async () => {
+    if (!selectedProject) {
+      setLists(emptyLists)
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      setError(null)
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/tasks`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiTasksResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch tasks: ${response.statusText}`)
+      }
+
+      // Group tasks by status into lists
+      const groupedLists: List[] = [
+        { id: 'todo', name: 'To Do', cards: [] },
+        { id: 'in-progress', name: 'In Progress', cards: [] },
+        { id: 'testing', name: 'Testing', cards: [] },
+        { id: 'done', name: 'Done', cards: [] },
+      ]
+
+      data.tasks.forEach((task) => {
+        const listId = statusToListId(task.status)
+        const list = groupedLists.find((l) => l.id === listId)
+        if (list) {
+          list.cards.push({
+            id: task.id.toString(),
+            title: task.name,
+            description: task.description || undefined,
+            category: mapCategory(task.category),
+          })
+        }
+      })
+
+      setLists(groupedLists)
+    } catch (err) {
+      console.error('Error fetching tasks:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch tasks'
+      setError(errorMessage)
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsLoading(false)
+      setIsRefreshing(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchTasks()
+  }, [fetchTasks])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 800))
-    
-    // In real implementation, fetch from Trello API here
-    // For now, just reset the lists
-    setLists(mockLists)
-    
-    setIsRefreshing(false)
+    await fetchTasks()
     toast.success('Tasks refreshed', {
       duration: 5000,
       position: 'top-right',
@@ -171,42 +239,76 @@ export default function Tasks() {
         </div>
       </div>
 
-      <div className="h-[calc(100vh-3rem)]">
-        <div className="flex gap-4 h-full pb-4">
-        {lists.map((list) => (
-          <div
-            key={list.id}
-            className="flex-1 bg-gray-100 rounded-lg p-4 flex flex-col min-w-0"
-          >
-            <h2 className="text-sm font-semibold text-gray-900 mb-4">{list.name}</h2>
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {list.cards.map((card) => {
-                const colors = categoryColors[card.category]
-                return (
-                  <div
-                    key={card.id}
-                    className={`bg-white rounded-lg p-3 shadow-sm border-l-4 ${colors.border} ${colors.bg}`}
-                  >
-                    <div className="flex items-start justify-between mb-1">
-                      <h3 className="text-sm font-medium text-gray-900">{card.title}</h3>
-                      <span className="text-xs text-gray-400 font-mono ml-2 flex-shrink-0">#{card.id}</span>
-                    </div>
-                    {card.description && (
-                      <p className="text-xs text-gray-500 mt-1">{card.description}</p>
-                    )}
-                    <div className="mt-2">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colors.text} ${colors.bg}`}>
-                        {colors.label}
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center gap-2">
+            <XCircleIcon className="h-5 w-5 text-red-600" />
+            <p className="text-sm text-red-800">{error}</p>
           </div>
-        ))}
         </div>
-      </div>
+      )}
+
+      {!selectedProject && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-8 text-center">
+          <p className="text-sm text-gray-500">No project selected. Please select a project to view tasks.</p>
+        </div>
+      )}
+
+      {selectedProject && (
+        <div className="h-[calc(100vh-3rem)]">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <ArrowPathIcon className="h-8 w-8 text-gray-400 animate-spin mx-auto mb-2" />
+                <p className="text-sm text-gray-500">Loading tasks...</p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-4 h-full pb-4">
+              {lists.map((list) => (
+                <div
+                  key={list.id}
+                  className="flex-1 bg-gray-100 rounded-lg p-4 flex flex-col min-w-0"
+                >
+                  <h2 className="text-sm font-semibold text-gray-900 mb-4">
+                    {list.name} {list.cards.length > 0 && `(${list.cards.length})`}
+                  </h2>
+                  <div className="flex-1 overflow-y-auto space-y-2">
+                    {list.cards.length === 0 ? (
+                      <div className="text-center py-8">
+                        <p className="text-xs text-gray-400">No tasks</p>
+                      </div>
+                    ) : (
+                      list.cards.map((card) => {
+                        const colors = categoryColors[card.category]
+                        return (
+                          <div
+                            key={card.id}
+                            className={`bg-white rounded-lg p-3 shadow-sm border-l-4 ${colors.border} ${colors.bg}`}
+                          >
+                            <div className="flex items-start justify-between mb-1">
+                              <h3 className="text-sm font-medium text-gray-900">{card.title}</h3>
+                              <span className="text-xs text-gray-400 font-mono ml-2 flex-shrink-0">#{card.id}</span>
+                            </div>
+                            {card.description && (
+                              <p className="text-xs text-gray-500 mt-1">{card.description}</p>
+                            )}
+                            <div className="mt-2">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colors.text} ${colors.bg}`}>
+                                {colors.label}
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
