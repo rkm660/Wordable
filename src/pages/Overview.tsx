@@ -14,7 +14,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
 
-type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
+type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 
 interface Card {
   id: string
@@ -64,7 +64,7 @@ const mapCategory = (apiCategory: string): CardCategory => {
   const normalized = apiCategory.toLowerCase().trim()
   if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
   if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
-  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'content'
+  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'data'
   if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
   return 'feature'
 }
@@ -535,11 +535,11 @@ export default function Overview() {
                 <div className="space-y-4">
                   {Object.entries(tasksByCategory).map(([category, count]) => {
                     const categoryLabels: Record<string, string> = {
-                      feature: 'New Features',
+                      feature: 'Features',
                       enhancement: 'Enhancements',
                       fix: 'Fixes',
                       design: 'Design',
-                      content: 'Data',
+                      data: 'Data',
                     }
                     const categoryColors: Record<string, string> = {
                       feature: 'bg-blue-500',

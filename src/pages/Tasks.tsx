@@ -4,7 +4,7 @@ import { ArrowPathIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 
-type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
+type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 
 interface Card {
   id: string
@@ -18,7 +18,7 @@ const categoryColors: Record<CardCategory, { bg: string; border: string; text: s
     bg: 'bg-blue-50',
     border: 'border-blue-200',
     text: 'text-blue-700',
-    label: 'New Feature'
+    label: 'Feature'
   },
   enhancement: {
     bg: 'bg-purple-50',
@@ -38,7 +38,7 @@ const categoryColors: Record<CardCategory, { bg: string; border: string; text: s
     text: 'text-pink-700',
     label: 'Design'
   },
-  content: {
+  data: {
     bg: 'bg-emerald-50',
     border: 'border-emerald-200',
     text: 'text-emerald-700',
@@ -86,7 +86,7 @@ const mapCategory = (apiCategory: string): CardCategory => {
   const normalized = apiCategory.toLowerCase().trim()
   if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
   if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
-  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'content'
+  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'data'
   if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
   // Default to 'feature' for everything else (backend, frontend, feature, etc.)
   return 'feature'
