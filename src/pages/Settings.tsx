@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import {
   BellIcon,
@@ -9,9 +9,12 @@ import {
   XCircleIcon,
   KeyIcon,
   ExclamationTriangleIcon,
+  PencilIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
 
 interface NotificationPreferences {
   email: {
@@ -58,6 +61,15 @@ export default function Settings() {
   const [projectNameInput, setProjectNameInput] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  
+  // Project edit form state
+  const [projectEditForm, setProjectEditForm] = useState({
+    name: '',
+    description: '',
+    launchDeadline: '',
+  })
+  const [isUpdatingProject, setIsUpdatingProject] = useState(false)
+  const [launchDateError, setLaunchDateError] = useState('')
 
   const [notifications, setNotifications] = useState<NotificationPreferences>({
     email: {
@@ -89,6 +101,115 @@ export default function Settings() {
 
   // Check if project name matches exactly
   const projectNameMatches = selectedProject ? projectNameInput.trim() === selectedProject.name : false
+
+  // Initialize project edit form when selectedProject changes
+  useEffect(() => {
+    if (selectedProject) {
+      // Format launch_date from ISO string to YYYY-MM-DD for DatePicker
+      let launchDateFormatted = ''
+      if (selectedProject.launch_date) {
+        const date = new Date(selectedProject.launch_date)
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        launchDateFormatted = `${year}-${month}-${day}`
+      }
+      
+      setProjectEditForm({
+        name: selectedProject.name || '',
+        description: selectedProject.description || '',
+        launchDeadline: launchDateFormatted,
+      })
+    }
+  }, [selectedProject])
+
+  // Handle project update
+  const handleUpdateProject = async () => {
+    if (!selectedProject) return
+
+    // Validate launch date is required
+    if (!projectEditForm.launchDeadline || projectEditForm.launchDeadline.trim() === '') {
+      setLaunchDateError('Launch deadline is required')
+      return
+    }
+
+    setLaunchDateError('')
+    setIsUpdatingProject(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      // Format launch_date to ISO string
+      let launchDate: string | undefined
+      if (projectEditForm.launchDeadline) {
+        const [year, month, day] = projectEditForm.launchDeadline.split('-').map(Number)
+        const date = new Date(Date.UTC(year, month - 1, day))
+        launchDate = date.toISOString()
+      }
+
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: projectEditForm.name,
+          description: projectEditForm.description,
+          launch_date: launchDate,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || data.detail || 'Failed to update project')
+      }
+
+      toast.success('Project updated successfully', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+
+      // Refresh projects list
+      if (refreshProjects) {
+        await refreshProjects()
+      }
+    } catch (error) {
+      console.error('Error updating project:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update project. Please try again.'
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsUpdatingProject(false)
+    }
+  }
 
   // Delete project
   const handleDeleteProject = async () => {
@@ -215,11 +336,12 @@ export default function Settings() {
   ) => {
     setNotifications((prev) => {
       if (subcategory) {
+        const categoryData = prev[category]
         return {
           ...prev,
           [category]: {
-            ...prev[category],
-            [subcategory]: !prev[category][subcategory],
+            ...categoryData,
+            [subcategory]: !(categoryData as any)[subcategory],
           },
         }
       }
@@ -392,7 +514,7 @@ export default function Settings() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Settings</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Manage your preferences and account security
+          Manage project settings, notifications, and app configuration
         </p>
       </div>
 
@@ -499,6 +621,114 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      {/* Project Details */}
+      {selectedProject ? (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <div className="flex items-center space-x-3">
+              <PencilIcon className="h-6 w-6 text-gray-400" />
+              <h2 className="text-xl font-semibold text-gray-900">Project Details</h2>
+            </div>
+          </div>
+          <div className="p-8">
+            <div className="space-y-6">
+              {/* Project Name */}
+              <div>
+                <label htmlFor="project-name" className="block text-sm font-medium text-gray-700 mb-2">
+                  Project Name
+                </label>
+                <input
+                  id="project-name"
+                  type="text"
+                  value={projectEditForm.name}
+                  onChange={(e) => setProjectEditForm(prev => ({ ...prev, name: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="Enter project name"
+                />
+              </div>
+
+              {/* Project Description */}
+              <div>
+                <label htmlFor="project-description" className="block text-sm font-medium text-gray-700 mb-2">
+                  Description
+                </label>
+                <textarea
+                  id="project-description"
+                  rows={4}
+                  value={projectEditForm.description}
+                  onChange={(e) => setProjectEditForm(prev => ({ ...prev, description: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                  placeholder="Enter project description"
+                />
+              </div>
+
+              {/* Launch Deadline */}
+              <div>
+                <label htmlFor="project-launch-deadline" className="block text-sm font-medium text-gray-700 mb-2">
+                  Launch Deadline
+                </label>
+                <DatePicker
+                  selected={projectEditForm.launchDeadline ? (() => {
+                    const [year, month, day] = projectEditForm.launchDeadline.split('-').map(Number)
+                    return new Date(year, month - 1, day)
+                  })() : null}
+                  onChange={(date: Date | null) => {
+                    if (date) {
+                      const year = date.getFullYear()
+                      const month = String(date.getMonth() + 1).padStart(2, '0')
+                      const day = String(date.getDate()).padStart(2, '0')
+                      const formattedDate = `${year}-${month}-${day}`
+                      setProjectEditForm(prev => ({ ...prev, launchDeadline: formattedDate }))
+                      setLaunchDateError('')
+                    } else {
+                      setProjectEditForm(prev => ({ ...prev, launchDeadline: '' }))
+                    }
+                  }}
+                  minDate={new Date()}
+                  dateFormat="MMMM d, yyyy"
+                  placeholderText="Select launch deadline"
+                  className={`w-full px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
+                    launchDateError
+                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
+                      : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
+                  }`}
+                  wrapperClassName="w-full"
+                />
+                {launchDateError && (
+                  <p className="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                    <XCircleIcon className="h-4 w-4 flex-shrink-0" />
+                    <span>{launchDateError}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Update Button */}
+              <div className="flex justify-end pt-4 border-t border-gray-200">
+                <button
+                  onClick={handleUpdateProject}
+                  disabled={isUpdatingProject}
+                  className="px-6 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-semibold shadow-sm"
+                >
+                  {isUpdatingProject ? 'Updating...' : 'Update Project'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <div className="flex items-center space-x-3">
+              <PencilIcon className="h-6 w-6 text-gray-400" />
+              <h2 className="text-xl font-semibold text-gray-900">Project Details</h2>
+            </div>
+          </div>
+          <div className="p-8">
+            <p className="text-sm text-gray-500">No project selected</p>
+          </div>
+        </div>
+      )}
 
       {/* App Configuration */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
