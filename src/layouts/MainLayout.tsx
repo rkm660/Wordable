@@ -152,7 +152,7 @@ export default function MainLayout() {
   const totalSteps = 5
   
   // Fetch projects from API
-  const fetchProjects = useCallback(async () => {
+  const fetchProjects = useCallback(async (activeProjectId?: number | null) => {
     if (!user) return
 
     setProjectsLoading(true)
@@ -184,12 +184,13 @@ export default function MainLayout() {
       if (data.success && data.projects) {
         setProjects(data.projects)
         
-        // Set selected project based on user's active_project_id or first project
+        // Set selected project based on active_project_id parameter or userData or first project
         setSelectedProject(prev => {
-          // If user has an active_project_id, try to find and select it
-          const currentUserData = userData
-          if (currentUserData?.active_project_id) {
-            const activeProject = data.projects.find(p => p.id === currentUserData.active_project_id)
+          // Use activeProjectId parameter if provided, otherwise fall back to userData
+          const projectIdToUse = activeProjectId !== undefined ? activeProjectId : userData?.active_project_id
+          
+          if (projectIdToUse) {
+            const activeProject = data.projects.find(p => p.id === projectIdToUse)
             if (activeProject) {
               return activeProject
             }
@@ -231,7 +232,7 @@ export default function MainLayout() {
       setProjectsLoading(false)
     }
   }, [user, getAccessTokenSilently, userData])
-
+  
   // Update selected project when switching
   const handleProjectChange = async (project: Project) => {
     setSelectedProject(project)
@@ -410,29 +411,29 @@ export default function MainLayout() {
       const createdProjectName = projectFormData.projectName
 
       toast.success('Project created successfully', {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
 
-      // Reset all state
-      setIsNewProjectOpen(false)
-      setCurrentStep(1)
-      setProjectFormData({
-        projectName: '',
-        projectDescription: '',
-        requirements: '',
-        halfBakedProjectLink: '',
-        launchDeadline: '',
-      })
+    // Reset all state
+    setIsNewProjectOpen(false)
+    setCurrentStep(1)
+    setProjectFormData({
+      projectName: '',
+      projectDescription: '',
+      requirements: '',
+      halfBakedProjectLink: '',
+      launchDeadline: '',
+    })
 
       // Refresh projects list and user data
       hasCheckedForProjects.current = false
@@ -573,19 +574,30 @@ export default function MainLayout() {
     return () => window.removeEventListener('keydown', handleEscape)
   }, [isNewProjectOpen, handleProjectCancel, projects.length, projectsLoading])
 
-  // Fetch user data when authenticated
-  useEffect(() => {
-    if (user) {
-      fetchUser()
-    }
-  }, [user, fetchUser])
+  // Track if initial data has been loaded for current user
+  const hasLoadedInitialData = useRef(false)
+  const lastUserId = useRef<string | undefined>(undefined)
 
-  // Fetch projects when user is authenticated and userData is loaded
+  // Fetch user data when authenticated, then fetch projects
   useEffect(() => {
-    if (user && userData !== undefined) {
-      fetchProjects()
+    // Reset if user changed
+    if (lastUserId.current !== user?.sub) {
+      hasLoadedInitialData.current = false
+      lastUserId.current = user?.sub
     }
-  }, [user, userData, fetchProjects])
+
+    const loadData = async () => {
+      if (user && !hasLoadedInitialData.current) {
+        hasLoadedInitialData.current = true
+        const fetchedUserData = await fetchUser()
+        // Fetch projects after user data is loaded, passing active_project_id directly
+        await fetchProjects(fetchedUserData?.active_project_id ?? null)
+      }
+    }
+    loadData()
+    // Only run when user changes, not when functions change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
 
   return (
     <div className="min-h-screen">
@@ -719,12 +731,12 @@ export default function MainLayout() {
                 {notifications.length > 0 && (
                   <div className="px-4 py-2 border-t border-gray-200 space-y-2">
                     {unreadCount > 0 && (
-                      <button 
-                        onClick={handleMarkAllAsRead}
-                        className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
-                      >
-                        Mark all as read
-                      </button>
+                    <button 
+                      onClick={handleMarkAllAsRead}
+                      className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
+                    >
+                      Mark all as read
+                    </button>
                     )}
                     <Menu.Item>
                       {({ close }) => (
@@ -878,26 +890,26 @@ export default function MainLayout() {
                   <div className="px-3 py-2 text-sm text-gray-500">No projects yet</div>
                 ) : (
                   projects.map((project) => (
-                    <Menu.Item key={project.id}>
-                      {({ active }) => (
-                        <button
-                          onClick={() => {
-                            handleProjectChange(project)
-                          }}
-                          className={classNames(
-                            active ? 'bg-gray-100' : '',
+                  <Menu.Item key={project.id}>
+                    {({ active }) => (
+                      <button
+                        onClick={() => {
+                          handleProjectChange(project)
+                        }}
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
                             selectedProject?.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
-                            'flex w-full items-center gap-2 px-3 py-2 text-sm'
-                          )}
-                        >
-                          <SparklesIcon className="h-4 w-4" />
-                          <span className="flex-1 text-left">{project.name}</span>
+                          'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                        )}
+                      >
+                        <SparklesIcon className="h-4 w-4" />
+                        <span className="flex-1 text-left">{project.name}</span>
                           {selectedProject?.id === project.id && (
-                            <span className="text-primary-600">✓</span>
-                          )}
-                        </button>
-                      )}
-                    </Menu.Item>
+                          <span className="text-primary-600">✓</span>
+                        )}
+                      </button>
+                    )}
+                  </Menu.Item>
                   ))
                 )}
                 <div className="border-t border-gray-200 mt-1 pt-1">
@@ -1095,15 +1107,15 @@ export default function MainLayout() {
               <div className="mx-auto max-w-4xl w-full h-full flex flex-col">
                 {/* Close Button - Hidden when no projects exist (hard redirect) */}
                 {projects.length > 0 && (
-                  <div className="flex justify-end pb-4 flex-shrink-0">
-                    <button
-                      onClick={handleProjectCancel}
-                      className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-lg"
-                      aria-label="Close"
-                    >
-                      <XMarkIcon className="h-6 w-6" />
-                    </button>
-                  </div>
+                <div className="flex justify-end pb-4 flex-shrink-0">
+                  <button
+                    onClick={handleProjectCancel}
+                    className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-lg"
+                    aria-label="Close"
+                  >
+                    <XMarkIcon className="h-6 w-6" />
+                  </button>
+                </div>
                 )}
                 
                 {/* Project Name Title */}
@@ -1347,13 +1359,13 @@ export default function MainLayout() {
                   {/* Navigation Buttons */}
                   <div className="flex items-center justify-between gap-4 pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
                     {projects.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={currentStep === 1 ? handleProjectCancel : handleBack}
-                        className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
-                      >
-                        {currentStep === 1 ? 'Cancel' : 'Back'}
-                      </button>
+                    <button
+                      type="button"
+                      onClick={currentStep === 1 ? handleProjectCancel : handleBack}
+                      className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
+                    >
+                      {currentStep === 1 ? 'Cancel' : 'Back'}
+                    </button>
                     )}
                     <button
                       type="submit"
@@ -1371,7 +1383,7 @@ export default function MainLayout() {
               refreshUser={fetchUser}
               updateActiveProject={updateActiveProject}
             >
-              <Outlet />
+            <Outlet />
             </ProjectProvider>
             )}
           </div>
