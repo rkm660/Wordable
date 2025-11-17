@@ -55,7 +55,8 @@ interface Project {
   description: string
   requirements: string
   existing_link: string | null
-  launch_date: string | null
+  specified_launch_date: string | null
+  estimated_launch_date: string | null
   status: string | null
   created_at: string
 }

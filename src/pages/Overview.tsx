@@ -45,6 +45,7 @@ interface ApiTasksResponse {
   success: boolean
   count: number
   tasks: ApiTask[]
+  detail?: string
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
@@ -348,7 +349,11 @@ export default function Overview() {
 
   // Project status from database, fallback to calculated status if not available
   const projectStatus = selectedProject?.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
-  const estimatedCompletion = new Date(Date.now() + (totalTasks - completedTasks) * 2 * 24 * 60 * 60 * 1000) // Rough estimate: 2 days per task
+  
+  // Use estimated_launch_date from database
+  const estimatedCompletion = selectedProject?.estimated_launch_date 
+    ? new Date(selectedProject.estimated_launch_date)
+    : null
 
   return (
     <div className="space-y-6 pb-8">
@@ -380,10 +385,25 @@ export default function Overview() {
                 <CalendarIcon className="h-4 w-4 text-gray-400" />
                 <span className="text-sm font-medium text-gray-700">Estimated Completion</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
-              <p className="text-xs text-gray-500 mt-1">
-                {Math.ceil((estimatedCompletion.getTime() - Date.now()) / (1000 * 60 * 60 * 24))} days remaining
-              </p>
+              {estimatedCompletion ? (
+                <>
+                  <p className="text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {(() => {
+                      const daysRemaining = Math.ceil((estimatedCompletion.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+                      if (daysRemaining < 0) {
+                        return `${Math.abs(daysRemaining)} days overdue`
+                      } else if (daysRemaining === 0) {
+                        return 'Due today'
+                      } else {
+                        return `${daysRemaining} days remaining`
+                      }
+                    })()}
+                  </p>
+                </>
+              ) : (
+                <p className="text-2xl font-bold text-gray-400">TBD</p>
+              )}
             </div>
             <div>
               <div className="flex items-center space-x-2 mb-3">
