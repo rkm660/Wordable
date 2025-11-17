@@ -1,7 +1,7 @@
 // Script to seed mock tasks from Tasks.tsx into the database for project ID 8
 
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
-const PROJECT_ID = 8;
+const PROJECT_ID = 12;
 const TRELLO_BOARD_ID = 'trello_board_123';
 const AUTH_TOKEN = process.env.AUTH0_TOKEN || '';
 
