@@ -59,7 +59,7 @@ echo "Processing To Do list..."
 create_task "Implement user authentication" "Set up JWT tokens and login flow" "Feature" "To Do" && ((success_count++)) || ((error_count++))
 create_task "Design database schema" "Create ERD and define all tables" "Feature" "To Do" && ((success_count++)) || ((error_count++))
 create_task "Set up CI/CD pipeline" "Configure GitHub Actions for automated deployments" "Enhancement" "To Do" && ((success_count++)) || ((error_count++))
-create_task "Create API documentation" "Write OpenAPI specs for all endpoints" "Content" "To Do" && ((success_count++)) || ((error_count++))
+create_task "Create API documentation" "Write OpenAPI specs for all endpoints" "Data" "To Do" && ((success_count++)) || ((error_count++))
 create_task "Build landing page" "Design and implement homepage with hero section" "Design" "To Do" && ((success_count++)) || ((error_count++))
 create_task "Implement file upload feature" "Allow users to upload images and documents" "Feature" "To Do" && ((success_count++)) || ((error_count++))
 create_task "Add email notifications" "Integrate SendGrid for transactional emails" "Feature" "To Do" && ((success_count++)) || ((error_count++))

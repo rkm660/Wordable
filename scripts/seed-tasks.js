@@ -78,7 +78,7 @@ const categoryMap = {
   'enhancement': 'Enhancement',
   'fix': 'Fix',
   'design': 'Design',
-  'content': 'Content'
+  'content': 'Data'
 };
 
 async function createTask(task, listId) {
