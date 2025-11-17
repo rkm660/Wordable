@@ -37,7 +37,7 @@ interface ConfigEntry {
 
 export default function Settings() {
   const { getAccessTokenSilently } = useAuth0()
-  const { selectedProject } = useProject()
+  const { selectedProject, refreshProjects } = useProject()
   const [projectNameInput, setProjectNameInput] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -96,27 +96,36 @@ export default function Settings() {
         },
       })
 
+      const data = await response.json()
+
       if (!response.ok) {
-        const data = await response.json()
         throw new Error(data.message || data.detail || 'Failed to delete project')
       }
 
-      toast.success('Project deleted successfully', {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
+      // Handle successful deletion response
+      if (data.success) {
+        toast.success(data.message || 'Project deleted successfully', {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+        })
 
-      setShowDeleteDialog(false)
-      setProjectNameInput('')
+        setShowDeleteDialog(false)
+        setProjectNameInput('')
+
+        // Refresh projects list to reflect the deletion
+        if (refreshProjects) {
+          await refreshProjects()
+        }
+      }
     } catch (error) {
       console.error('Error deleting project:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to delete project. Please try again.'

@@ -1269,7 +1269,7 @@ export default function MainLayout() {
                 </form>
               </div>
             ) : (
-            <ProjectProvider selectedProject={selectedProject}>
+            <ProjectProvider selectedProject={selectedProject} refreshProjects={fetchProjects}>
               <Outlet />
             </ProjectProvider>
             )}
