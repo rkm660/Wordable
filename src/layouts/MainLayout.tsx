@@ -1372,7 +1372,7 @@ export default function MainLayout() {
 
                   {/* Navigation Buttons */}
                   <div className="flex items-center justify-between gap-4 pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
-                    {projects.length > 0 && (
+                    {(projects.length > 0 || currentStep > 1) && (
                     <button
                       type="button"
                       onClick={currentStep === 1 ? handleProjectCancel : handleBack}
@@ -1383,7 +1383,7 @@ export default function MainLayout() {
                     )}
                     <button
                       type="submit"
-                      className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                      className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ml-auto"
                     >
                       {currentStep === totalSteps ? 'Create Project' : 'Next'}
                     </button>
