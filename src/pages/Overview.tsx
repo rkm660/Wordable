@@ -231,6 +231,29 @@ function getSeverityColor(severity: string) {
   }
 }
 
+function getStatusColor(status: string): string {
+  const normalized = status.toLowerCase()
+  switch (normalized) {
+    case 'on-track':
+    case 'ahead':
+    case 'ahead-of-schedule':
+    case 'completed':
+      return 'bg-green-500'
+    case 'at-risk':
+      return 'bg-yellow-500'
+    case 'behind':
+    case 'delayed':
+    case 'critical':
+    case 'blocked':
+      return 'bg-red-500'
+    case 'on-hold':
+    case 'cancelled':
+      return 'bg-gray-500'
+    default:
+      return 'bg-gray-500'
+  }
+}
+
 
 export default function Overview() {
   const { getAccessTokenSilently } = useAuth0()
@@ -323,8 +346,8 @@ export default function Overview() {
     return acc
   }, {} as Record<string, number>)
 
-  // Project status and ETA
-  const projectStatus = completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind'
+  // Project status from database, fallback to calculated status if not available
+  const projectStatus = selectedProject?.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
   const estimatedCompletion = new Date(Date.now() + (totalTasks - completedTasks) * 2 * 24 * 60 * 60 * 1000) // Rough estimate: 2 days per task
 
   return (
@@ -346,17 +369,11 @@ export default function Overview() {
             <div>
               <div className="flex items-center space-x-3 mb-3">
                 <div
-                  className={`h-3 w-3 rounded-full ${
-                    projectStatus === 'on-track'
-                      ? 'bg-green-500'
-                      : projectStatus === 'at-risk'
-                      ? 'bg-yellow-500'
-                      : 'bg-red-500'
-                  }`}
+                  className={`h-3 w-3 rounded-full ${getStatusColor(projectStatus)}`}
                 />
                 <span className="text-sm font-medium text-gray-700">Status</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace('-', ' ')}</p>
+              <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
             </div>
             <div>
               <div className="flex items-center space-x-2 mb-3">
@@ -376,13 +393,7 @@ export default function Overview() {
               <p className="text-2xl font-bold text-gray-900">{completionPercentage}%</p>
               <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-500 ${
-                    projectStatus === 'on-track'
-                      ? 'bg-green-500'
-                      : projectStatus === 'at-risk'
-                      ? 'bg-yellow-500'
-                      : 'bg-red-500'
-                  }`}
+                  className={`h-full transition-all duration-500 ${getStatusColor(projectStatus)}`}
                   style={{ width: `${completionPercentage}%` }}
                 />
               </div>
