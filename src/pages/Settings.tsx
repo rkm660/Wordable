@@ -653,24 +653,15 @@ export default function Settings() {
           <div className="px-8 py-6 border-b border-red-100 bg-gradient-to-r from-red-50 to-white">
             <div className="flex items-center space-x-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-red-500" />
-              <h2 className="text-xl font-semibold text-gray-900">Danger Zone</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Delete Project</h2>
             </div>
           </div>
           <div className="p-8">
             <div className="space-y-4">
+              <p className="text-sm text-gray-600">
+                This action cannot be undone. Type <span className="font-semibold text-gray-900">{selectedProject.name}</span> to confirm.
+              </p>
               <div>
-                <h3 className="text-base font-semibold text-gray-900 mb-1">Delete Current Project</h3>
-                <p className="text-sm text-gray-600 mb-4">
-                  Once you delete a project, there is no going back. All project data, tasks, files, and history will be permanently removed.
-                </p>
-              </div>
-              <div>
-                <label htmlFor="project-name-input" className="block text-sm font-medium text-gray-700 mb-2">
-                  Type the project name to confirm deletion
-                </label>
-                <p className="text-xs text-gray-500 mb-2">
-                  Current project: <span className="font-semibold text-gray-900">{selectedProject.name}</span>
-                </p>
                 <input
                   id="project-name-input"
                   type="text"
@@ -686,10 +677,7 @@ export default function Settings() {
                   }`}
                 />
                 {projectNameInput && !projectNameMatches && (
-                  <p className="mt-1 text-xs text-red-600">Project name does not match. Please enter the exact project name.</p>
-                )}
-                {projectNameMatches && (
-                  <p className="mt-1 text-xs text-green-600">Project name matches. You can proceed with deletion.</p>
+                  <p className="mt-1 text-xs text-red-600">Name does not match</p>
                 )}
               </div>
               <button
@@ -708,15 +696,15 @@ export default function Settings() {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <div className="flex items-center space-x-3">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="flex items-center space-x-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-gray-400" />
-              <h2 className="text-xl font-semibold text-gray-900">Danger Zone</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Delete Project</h2>
             </div>
           </div>
           <div className="p-8">
-            <p className="text-sm text-gray-500">No project is currently selected. Please select a project to delete it.</p>
+            <p className="text-sm text-gray-500">No project selected</p>
           </div>
         </div>
       )}
@@ -745,19 +733,12 @@ export default function Settings() {
                   </div>
                   <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-1">
                     <h3 className="text-lg leading-6 font-medium text-gray-900">
-                      Are you absolutely sure?
+                      Delete this project?
                     </h3>
                     <div className="mt-2">
                       <p className="text-sm text-gray-500">
-                        This will permanently delete <span className="font-semibold text-gray-900">{selectedProject?.name}</span>. This action cannot be undone and will immediately remove all project data, including:
+                        This will permanently delete <span className="font-semibold text-gray-900">{selectedProject?.name}</span> and all its data. This cannot be undone.
                       </p>
-                      <ul className="mt-2 text-sm text-gray-500 list-disc list-inside space-y-1">
-                        <li>All tasks and task history</li>
-                        <li>All files and documents</li>
-                        <li>All chat messages and conversations</li>
-                        <li>All releases and deployment history</li>
-                        <li>All monitoring data and logs</li>
-                      </ul>
                     </div>
                   </div>
                 </div>
@@ -769,7 +750,7 @@ export default function Settings() {
                   disabled={isDeleting}
                   className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isDeleting ? 'Deleting...' : 'Yes, delete this project'}
+                  {isDeleting ? 'Deleting...' : 'Delete'}
                 </button>
                 <button
                   type="button"
