@@ -13,8 +13,6 @@ import {
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
-import DatePicker from 'react-datepicker'
-import 'react-datepicker/dist/react-datepicker.css'
 
 interface NotificationPreferences {
   email: {
@@ -66,10 +64,8 @@ export default function Settings() {
   const [projectEditForm, setProjectEditForm] = useState({
     name: '',
     description: '',
-    launchDeadline: '',
   })
   const [isUpdatingProject, setIsUpdatingProject] = useState(false)
-  const [launchDateError, setLaunchDateError] = useState('')
 
   const [notifications, setNotifications] = useState<NotificationPreferences>({
     email: {
@@ -105,20 +101,9 @@ export default function Settings() {
   // Initialize project edit form when selectedProject changes
   useEffect(() => {
     if (selectedProject) {
-      // Format launch_date from ISO string to YYYY-MM-DD for DatePicker
-      let launchDateFormatted = ''
-      if (selectedProject.launch_date) {
-        const date = new Date(selectedProject.launch_date)
-        const year = date.getFullYear()
-        const month = String(date.getMonth() + 1).padStart(2, '0')
-        const day = String(date.getDate()).padStart(2, '0')
-        launchDateFormatted = `${year}-${month}-${day}`
-      }
-      
       setProjectEditForm({
         name: selectedProject.name || '',
         description: selectedProject.description || '',
-        launchDeadline: launchDateFormatted,
       })
     }
   }, [selectedProject])
@@ -127,13 +112,6 @@ export default function Settings() {
   const handleUpdateProject = async () => {
     if (!selectedProject) return
 
-    // Validate launch date is required
-    if (!projectEditForm.launchDeadline || projectEditForm.launchDeadline.trim() === '') {
-      setLaunchDateError('Launch deadline is required')
-      return
-    }
-
-    setLaunchDateError('')
     setIsUpdatingProject(true)
 
     try {
@@ -143,14 +121,6 @@ export default function Settings() {
           scope: 'openid profile email',
         },
       })
-
-      // Format launch_date to ISO string
-      let launchDate: string | undefined
-      if (projectEditForm.launchDeadline) {
-        const [year, month, day] = projectEditForm.launchDeadline.split('-').map(Number)
-        const date = new Date(Date.UTC(year, month - 1, day))
-        launchDate = date.toISOString()
-      }
 
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
@@ -162,7 +132,6 @@ export default function Settings() {
         body: JSON.stringify({
           name: projectEditForm.name,
           description: projectEditForm.description,
-          launch_date: launchDate,
         }),
       })
 
@@ -558,46 +527,6 @@ export default function Settings() {
                   placeholder="Enter project description"
                     />
                   </div>
-
-              {/* Launch Deadline */}
-              <div>
-                <label htmlFor="project-launch-deadline" className="block text-sm font-medium text-gray-700 mb-2">
-                  Launch Deadline
-                </label>
-                <DatePicker
-                  selected={projectEditForm.launchDeadline ? (() => {
-                    const [year, month, day] = projectEditForm.launchDeadline.split('-').map(Number)
-                    return new Date(year, month - 1, day)
-                  })() : null}
-                  onChange={(date: Date | null) => {
-                    if (date) {
-                      const year = date.getFullYear()
-                      const month = String(date.getMonth() + 1).padStart(2, '0')
-                      const day = String(date.getDate()).padStart(2, '0')
-                      const formattedDate = `${year}-${month}-${day}`
-                      setProjectEditForm(prev => ({ ...prev, launchDeadline: formattedDate }))
-                      setLaunchDateError('')
-                    } else {
-                      setProjectEditForm(prev => ({ ...prev, launchDeadline: '' }))
-                    }
-                  }}
-                  minDate={new Date()}
-                  dateFormat="MMMM d, yyyy"
-                  placeholderText="Select launch deadline"
-                  className={`w-full px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
-                    launchDateError
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                      : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                  }`}
-                  wrapperClassName="w-full"
-                />
-                {launchDateError && (
-                  <p className="mt-2 text-sm text-red-600 flex items-center gap-1.5">
-                    <XCircleIcon className="h-4 w-4 flex-shrink-0" />
-                    <span>{launchDateError}</span>
-                  </p>
-              )}
-            </div>
 
               {/* Update Button */}
               <div className="flex justify-end pt-4 border-t border-gray-200">
