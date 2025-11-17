@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef, useCallback } from 'react'
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
@@ -46,12 +46,22 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ')
 }
 
-// Mock projects data - replace with actual API call
-const mockProjects = [
-  { id: '1', name: 'Project Alpha' },
-  { id: '2', name: 'Project Beta' },
-  { id: '3', name: 'Project Gamma' },
-]
+interface Project {
+  id: number
+  owner_id: string
+  name: string
+  description: string
+  requirements: string
+  existing_link: string | null
+  launch_date: string | null
+  created_at: string
+}
+
+interface ProjectsResponse {
+  success: boolean
+  count: number
+  projects: Project[]
+}
 
 // Mock engineer data - replace with actual API call
 const mockEngineer = {
@@ -67,11 +77,15 @@ export default function MainLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
-  const [selectedProject, setSelectedProject] = useState(mockProjects[0])
+  const [projects, setProjects] = useState<Project[]>([])
+  const [projectsLoading, setProjectsLoading] = useState(false)
+  const [projectsError, setProjectsError] = useState<string | null>(null)
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
   const [isDragOver, setIsDragOver] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
+  const hasCheckedForProjects = useRef(false)
   const [currentStep, setCurrentStep] = useState(1)
   
   // Mock notifications - replace with actual API call
@@ -133,8 +147,77 @@ export default function MainLayout() {
 
   const totalSteps = 5
   
+  // Fetch projects from API
+  const fetchProjects = useCallback(async () => {
+    if (!user) return
+
+    setProjectsLoading(true)
+    setProjectsError(null)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+      const response = await fetch(`${API_BASE_URL}/api/projects`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const data: ProjectsResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.projects ? 'Failed to fetch projects' : (data as any).message || (data as any).detail || 'Failed to fetch projects')
+      }
+
+      if (data.success && data.projects) {
+        setProjects(data.projects)
+        // Set first project as selected if none is selected
+        setSelectedProject(prev => {
+          if (!prev && data.projects.length > 0) {
+            return data.projects[0]
+          }
+          return prev
+        })
+        
+        // If no projects exist, automatically open create project flow
+        if (data.projects.length === 0 && !hasCheckedForProjects.current) {
+          hasCheckedForProjects.current = true
+          setIsNewProjectOpen(true)
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching projects:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch projects. Please try again.'
+      setProjectsError(errorMessage)
+      
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setProjectsLoading(false)
+    }
+  }, [user, getAccessTokenSilently])
+
   // Update selected project when switching
-  const handleProjectChange = (project: typeof mockProjects[0]) => {
+  const handleProjectChange = (project: Project) => {
     setSelectedProject(project)
   }
 
@@ -314,6 +397,10 @@ export default function MainLayout() {
         halfBakedProjectLink: '',
         launchDeadline: '',
       })
+
+      // Refresh projects list
+      hasCheckedForProjects.current = false
+      await fetchProjects()
     } catch (error) {
       console.error('Error creating project:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to create project. Please try again.'
@@ -335,6 +422,11 @@ export default function MainLayout() {
   }
 
   const handleProjectCancel = () => {
+    // Prevent closing if no projects exist (hard redirect requirement)
+    if (projects.length === 0 && !projectsLoading) {
+      return
+    }
+    
     setIsNewProjectOpen(false)
     setCurrentStep(1)
     // Reset form
@@ -391,13 +483,24 @@ export default function MainLayout() {
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Prevent closing if no projects exist (hard redirect requirement)
+        if (projects.length === 0 && !projectsLoading) {
+          return
+        }
         handleProjectCancel()
       }
     }
 
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
-  }, [isNewProjectOpen, handleProjectCancel])
+  }, [isNewProjectOpen, handleProjectCancel, projects.length, projectsLoading])
+
+  // Fetch projects when user is authenticated
+  useEffect(() => {
+    if (user) {
+      fetchProjects()
+    }
+  }, [user, fetchProjects])
 
   return (
     <div className="min-h-screen">
@@ -663,7 +766,9 @@ export default function MainLayout() {
                 className="flex w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
               >
                 <SparklesIcon className="h-4 w-4 text-gray-500" />
-                <span className="flex-1 truncate text-left">{selectedProject.name}</span>
+                <span className="flex-1 truncate text-left">
+                  {selectedProject ? selectedProject.name : projectsLoading ? 'Loading...' : 'No projects'}
+                </span>
                 <ChevronDownIcon className="h-4 w-4 text-gray-500" />
               </Menu.Button>
             </div>
@@ -680,28 +785,36 @@ export default function MainLayout() {
                 <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
                   Projects
                 </div>
-                {mockProjects.map((project) => (
-                  <Menu.Item key={project.id}>
-                    {({ active }) => (
-                      <button
-                        onClick={() => {
-                          handleProjectChange(project)
-                        }}
-                        className={classNames(
-                          active ? 'bg-gray-100' : '',
-                          selectedProject.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
-                          'flex w-full items-center gap-2 px-3 py-2 text-sm'
-                        )}
-                      >
-                        <SparklesIcon className="h-4 w-4" />
-                        <span className="flex-1 text-left">{project.name}</span>
-                        {selectedProject.id === project.id && (
-                          <span className="text-primary-600">✓</span>
-                        )}
-                      </button>
-                    )}
-                  </Menu.Item>
-                ))}
+                {projectsLoading ? (
+                  <div className="px-3 py-2 text-sm text-gray-500">Loading projects...</div>
+                ) : projectsError ? (
+                  <div className="px-3 py-2 text-sm text-red-600">{projectsError}</div>
+                ) : projects.length === 0 ? (
+                  <div className="px-3 py-2 text-sm text-gray-500">No projects yet</div>
+                ) : (
+                  projects.map((project) => (
+                    <Menu.Item key={project.id}>
+                      {({ active }) => (
+                        <button
+                          onClick={() => {
+                            handleProjectChange(project)
+                          }}
+                          className={classNames(
+                            active ? 'bg-gray-100' : '',
+                            selectedProject?.id === project.id ? 'bg-primary-50 text-primary-600' : 'text-gray-700',
+                            'flex w-full items-center gap-2 px-3 py-2 text-sm'
+                          )}
+                        >
+                          <SparklesIcon className="h-4 w-4" />
+                          <span className="flex-1 text-left">{project.name}</span>
+                          {selectedProject?.id === project.id && (
+                            <span className="text-primary-600">✓</span>
+                          )}
+                        </button>
+                      )}
+                    </Menu.Item>
+                  ))
+                )}
                 <div className="border-t border-gray-200 mt-1 pt-1">
                   <Menu.Item>
                     {({ active }) => (
@@ -895,16 +1008,18 @@ export default function MainLayout() {
           )}>
             {isNewProjectOpen ? (
               <div className="mx-auto max-w-4xl w-full h-full flex flex-col">
-                {/* Close Button */}
-                <div className="flex justify-end pb-4 flex-shrink-0">
-                  <button
-                    onClick={handleProjectCancel}
-                    className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-lg"
-                    aria-label="Close"
-                  >
-                    <XMarkIcon className="h-6 w-6" />
-                  </button>
-                </div>
+                {/* Close Button - Hidden when no projects exist (hard redirect) */}
+                {projects.length > 0 && (
+                  <div className="flex justify-end pb-4 flex-shrink-0">
+                    <button
+                      onClick={handleProjectCancel}
+                      className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-lg"
+                      aria-label="Close"
+                    >
+                      <XMarkIcon className="h-6 w-6" />
+                    </button>
+                  </div>
+                )}
                 
                 {/* Project Name Title */}
                 {projectFormData.projectName && (
@@ -1134,13 +1249,15 @@ export default function MainLayout() {
 
                   {/* Navigation Buttons */}
                   <div className="flex items-center justify-between gap-4 pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
-                    <button
-                      type="button"
-                      onClick={currentStep === 1 ? handleProjectCancel : handleBack}
-                      className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
-                    >
-                      {currentStep === 1 ? 'Cancel' : 'Back'}
-                    </button>
+                    {projects.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={currentStep === 1 ? handleProjectCancel : handleBack}
+                        className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
+                      >
+                        {currentStep === 1 ? 'Cancel' : 'Back'}
+                      </button>
+                    )}
                     <button
                       type="submit"
                       className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
