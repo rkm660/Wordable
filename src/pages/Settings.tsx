@@ -37,7 +37,7 @@ interface ConfigEntry {
 
 export default function Settings() {
   const { getAccessTokenSilently } = useAuth0()
-  const { selectedProject, refreshProjects } = useProject()
+  const { selectedProject, refreshProjects, updateActiveProject } = useProject()
   const [projectNameInput, setProjectNameInput] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -121,6 +121,11 @@ export default function Settings() {
         setShowDeleteDialog(false)
         setProjectNameInput('')
 
+        // Clear active_project_id if the deleted project was the active one
+        if (updateActiveProject) {
+          await updateActiveProject(null)
+        }
+        
         // Refresh projects list to reflect the deletion
         if (refreshProjects) {
           await refreshProjects()

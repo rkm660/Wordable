@@ -6,6 +6,7 @@ import { toast, Toaster } from 'react-hot-toast'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
 import { ProjectProvider } from '../contexts/ProjectContext'
+import { useUser } from '../hooks/useUser'
 import {
   Cog6ToothIcon,
   UserCircleIcon,
@@ -74,6 +75,7 @@ const mockEngineer = {
 
 export default function MainLayout() {
   const { user, logout, getAccessTokenSilently } = useAuth0()
+  const { fetchUser, updateActiveProject, userData } = useUser()
   const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
@@ -180,11 +182,23 @@ export default function MainLayout() {
 
       if (data.success && data.projects) {
         setProjects(data.projects)
-        // Set first project as selected if none is selected
+        
+        // Set selected project based on user's active_project_id or first project
         setSelectedProject(prev => {
+          // If user has an active_project_id, try to find and select it
+          const currentUserData = userData
+          if (currentUserData?.active_project_id) {
+            const activeProject = data.projects.find(p => p.id === currentUserData.active_project_id)
+            if (activeProject) {
+              return activeProject
+            }
+          }
+          
+          // If no project is selected, select the first one
           if (!prev && data.projects.length > 0) {
             return data.projects[0]
           }
+          
           return prev
         })
         
@@ -215,11 +229,18 @@ export default function MainLayout() {
     } finally {
       setProjectsLoading(false)
     }
-  }, [user, getAccessTokenSilently])
+  }, [user, getAccessTokenSilently, userData])
 
   // Update selected project when switching
-  const handleProjectChange = (project: Project) => {
+  const handleProjectChange = async (project: Project) => {
     setSelectedProject(project)
+    // Update active_project_id in user data
+    try {
+      await updateActiveProject(project.id)
+    } catch (error) {
+      console.error('Failed to update active project:', error)
+      // Don't show error toast as it's already shown in updateActiveProject
+    }
   }
 
   // Unified upload handlers
@@ -374,6 +395,10 @@ export default function MainLayout() {
         throw new Error(data.message || data.detail || 'Failed to create project')
       }
 
+      // Get the created project ID from response and store project name before reset
+      const createdProjectId = data.project?.id || data.id
+      const createdProjectName = projectFormData.projectName
+
       toast.success('Project created successfully', {
         duration: 5000,
         position: 'top-right',
@@ -399,9 +424,51 @@ export default function MainLayout() {
         launchDeadline: '',
       })
 
-      // Refresh projects list
+      // Refresh projects list and user data
       hasCheckedForProjects.current = false
-      await fetchProjects()
+      
+      // Fetch projects to get the newly created project
+      const projectsResponse = await fetch(`${API_BASE_URL}/api/projects`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const projectsData: ProjectsResponse = await projectsResponse.json()
+
+      if (projectsResponse.ok && projectsData.success && projectsData.projects) {
+        setProjects(projectsData.projects)
+        
+        // Find the newly created project
+        const newProject = createdProjectId 
+          ? projectsData.projects.find(p => p.id === createdProjectId)
+          : projectsData.projects.find(p => p.name === createdProjectName)
+        
+        if (newProject) {
+          setSelectedProject(newProject)
+          // Update active_project_id to the newly created project
+          try {
+            await updateActiveProject(newProject.id)
+            await fetchUser()
+          } catch (error) {
+            console.error('Failed to update active project after creation:', error)
+          }
+        } else if (projectsData.projects.length > 0) {
+          // If not found, select first project
+          setSelectedProject(projectsData.projects[0])
+          try {
+            await updateActiveProject(projectsData.projects[0].id)
+            await fetchUser()
+          } catch (error) {
+            console.error('Failed to update active project after creation:', error)
+          }
+        }
+      } else {
+        // Fallback to regular fetchProjects
+        await fetchProjects()
+      }
     } catch (error) {
       console.error('Error creating project:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to create project. Please try again.'
@@ -496,12 +563,19 @@ export default function MainLayout() {
     return () => window.removeEventListener('keydown', handleEscape)
   }, [isNewProjectOpen, handleProjectCancel, projects.length, projectsLoading])
 
-  // Fetch projects when user is authenticated
+  // Fetch user data when authenticated
   useEffect(() => {
     if (user) {
+      fetchUser()
+    }
+  }, [user, fetchUser])
+
+  // Fetch projects when user is authenticated and userData is loaded
+  useEffect(() => {
+    if (user && userData !== undefined) {
       fetchProjects()
     }
-  }, [user, fetchProjects])
+  }, [user, userData, fetchProjects])
 
   return (
     <div className="min-h-screen">
@@ -1269,7 +1343,12 @@ export default function MainLayout() {
                 </form>
               </div>
             ) : (
-            <ProjectProvider selectedProject={selectedProject} refreshProjects={fetchProjects}>
+            <ProjectProvider 
+              selectedProject={selectedProject} 
+              refreshProjects={fetchProjects}
+              refreshUser={fetchUser}
+              updateActiveProject={updateActiveProject}
+            >
               <Outlet />
             </ProjectProvider>
             )}
