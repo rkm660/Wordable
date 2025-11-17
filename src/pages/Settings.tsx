@@ -35,6 +35,23 @@ interface ConfigEntry {
   value: string
 }
 
+interface Project {
+  id: number
+  owner_id: string
+  name: string
+  description: string
+  requirements: string
+  existing_link: string | null
+  launch_date: string | null
+  created_at: string
+}
+
+interface ProjectsResponse {
+  success: boolean
+  count: number
+  projects: Project[]
+}
+
 export default function Settings() {
   const { getAccessTokenSilently } = useAuth0()
   const { selectedProject, refreshProjects, updateActiveProject } = useProject()
@@ -121,14 +138,31 @@ export default function Settings() {
         setShowDeleteDialog(false)
         setProjectNameInput('')
 
-        // Clear active_project_id if the deleted project was the active one
-        if (updateActiveProject) {
-          await updateActiveProject(null)
-        }
-        
-        // Refresh projects list to reflect the deletion
+        // Refresh projects list first to see what projects remain
         if (refreshProjects) {
           await refreshProjects()
+        }
+        
+        // Fetch updated projects list to determine new active project
+        const projectsResponse = await fetch(`${API_BASE_URL}/api/projects`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        })
+
+        const projectsData: ProjectsResponse = await projectsResponse.json()
+
+        // Update active_project_id to first project if any remain, otherwise null
+        if (updateActiveProject) {
+          if (projectsData.success && projectsData.projects && projectsData.projects.length > 0) {
+            // Set to first remaining project
+            await updateActiveProject(projectsData.projects[0].id)
+          } else {
+            // No projects remaining, set to null
+            await updateActiveProject(null)
+          }
         }
       }
     } catch (error) {
