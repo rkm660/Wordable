@@ -147,6 +147,7 @@ export default function MainLayout() {
     launchDeadline: '',
   })
   const [urlError, setUrlError] = useState('')
+  const [launchDateError, setLaunchDateError] = useState('')
 
   const totalSteps = 5
   
@@ -348,6 +349,15 @@ export default function MainLayout() {
 
   const handleProjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validate launch date is required
+    if (!projectFormData.launchDeadline || projectFormData.launchDeadline.trim() === '') {
+      setLaunchDateError('Launch deadline is required')
+      return
+    }
+
+    // Clear launch date error if validation passes
+    setLaunchDateError('')
 
     // Validate URL if provided
     if (projectFormData.halfBakedProjectLink && !validateUrl(projectFormData.halfBakedProjectLink)) {
@@ -1294,12 +1304,18 @@ export default function MainLayout() {
                                     handleProjectFormChange({
                                       target: { name: 'launchDeadline', value: formattedDate }
                                     } as React.ChangeEvent<HTMLInputElement>)
+                                    // Clear error when date is selected
+                                    setLaunchDateError('')
                                   }
                                 }}
                                 minDate={new Date()}
                                 dateFormat="MMMM d, yyyy"
                                 placeholderText="Select a date"
-                                className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                                className={`block w-full rounded-xl shadow-sm transition-all focus:ring-2 text-lg px-6 py-4 border bg-white hover:border-gray-400 ${
+                                  launchDateError
+                                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
+                                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
+                                }`}
                                 wrapperClassName="w-full"
                                 autoFocus
                                 calendarClassName="!rounded-xl !border-gray-200 !shadow-xl"
@@ -1315,6 +1331,12 @@ export default function MainLayout() {
                                   },
                                 ] as any}
                               />
+                              {launchDateError && (
+                                <p className="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                                  <XMarkIcon className="h-4 w-4 flex-shrink-0" />
+                                  <span>{launchDateError}</span>
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>
