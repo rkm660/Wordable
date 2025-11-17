@@ -8,7 +8,6 @@ interface UserCreatePayload {
   auth_zero_email: string
   name?: string | null
   picture?: string | null
-  email_verified?: boolean
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
@@ -29,7 +28,6 @@ export const useUser = () => {
       auth_zero_email: user.email ?? '',
       name: !isAuth0DBUser && user.name ? user.name : null,
       picture: user.picture ?? null,
-      email_verified: user.email_verified ?? false,
     }
 
     try {

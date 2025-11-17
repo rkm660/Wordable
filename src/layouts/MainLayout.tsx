@@ -62,7 +62,7 @@ const mockEngineer = {
 }
 
 export default function MainLayout() {
-  const { user, logout } = useAuth0()
+  const { user, logout, getAccessTokenSilently } = useAuth0()
   const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
@@ -241,33 +241,97 @@ export default function MainLayout() {
     }
   }
 
-  const handleProjectSubmit = (e: React.FormEvent) => {
+  const handleProjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // TODO: Implement project creation logic
-    console.log('Project data:', projectFormData)
-    toast.success('Project created', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-    // Reset all state
-    setIsNewProjectOpen(false)
-    setCurrentStep(1)
-    setProjectFormData({
-      projectName: '',
-      projectDescription: '',
-      requirements: '',
-      halfBakedProjectLink: '',
-      launchDeadline: '',
-    })
+
+    // Validate URL if provided
+    if (projectFormData.halfBakedProjectLink && !validateUrl(projectFormData.halfBakedProjectLink)) {
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      // Format launch_date to ISO string if provided
+      let launchDate: string | undefined
+      if (projectFormData.launchDeadline) {
+        const [year, month, day] = projectFormData.launchDeadline.split('-').map(Number)
+        // Create date in UTC to avoid timezone issues
+        const date = new Date(Date.UTC(year, month - 1, day))
+        launchDate = date.toISOString()
+      }
+
+      const payload = {
+        name: projectFormData.projectName,
+        description: projectFormData.projectDescription,
+        requirements: projectFormData.requirements,
+        existing_link: projectFormData.halfBakedProjectLink || undefined,
+        launch_date: launchDate,
+      }
+
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+      const response = await fetch(`${API_BASE_URL}/api/projects`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || data.detail || 'Failed to create project')
+      }
+
+      toast.success('Project created successfully', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+
+      // Reset all state
+      setIsNewProjectOpen(false)
+      setCurrentStep(1)
+      setProjectFormData({
+        projectName: '',
+        projectDescription: '',
+        requirements: '',
+        halfBakedProjectLink: '',
+        launchDeadline: '',
+      })
+    } catch (error) {
+      console.error('Error creating project:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create project. Please try again.'
+      
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
   }
 
   const handleProjectCancel = () => {
