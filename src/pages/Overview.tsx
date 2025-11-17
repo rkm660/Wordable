@@ -236,21 +236,15 @@ function getStatusColor(status: string): string {
   const normalized = status.toLowerCase()
   switch (normalized) {
     case 'on-track':
-    case 'ahead':
-    case 'ahead-of-schedule':
     case 'completed':
       return 'bg-green-500'
     case 'at-risk':
       return 'bg-yellow-500'
-    case 'behind':
-    case 'delayed':
-    case 'critical':
     case 'blocked':
       return 'bg-red-500'
-    case 'on-hold':
-    case 'cancelled':
+    case 'not-started':
       return 'bg-gray-500'
-    default:
+      default:
       return 'bg-gray-500'
   }
 }

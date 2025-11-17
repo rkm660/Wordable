@@ -388,7 +388,7 @@ export default function MainLayout() {
         },
       })
 
-      // Format launch_date to ISO string if provided
+      // Format specified_launch_date to ISO string if provided
       let launchDate: string | undefined
       if (projectFormData.launchDeadline) {
         const [year, month, day] = projectFormData.launchDeadline.split('-').map(Number)
@@ -402,7 +402,7 @@ export default function MainLayout() {
         description: projectFormData.projectDescription,
         requirements: projectFormData.requirements,
         existing_link: projectFormData.halfBakedProjectLink || undefined,
-        launch_date: launchDate,
+        specified_launch_date: launchDate,
       }
 
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
