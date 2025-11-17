@@ -14,8 +14,8 @@ interface Project {
 interface ProjectContextType {
   selectedProject: Project | null
   refreshProjects?: (activeProjectId?: number | null) => Promise<void>
-  refreshUser?: () => Promise<void>
-  updateActiveProject?: (projectId: number | null) => Promise<void>
+  refreshUser?: () => Promise<any>
+  updateActiveProject?: (projectId: number | null) => Promise<any>
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined)
