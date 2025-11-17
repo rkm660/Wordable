@@ -1,16 +1,17 @@
 import { useState } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import {
   BellIcon,
-  ShieldCheckIcon,
   EnvelopeIcon,
-  ClockIcon,
   CheckCircleIcon,
   PlusIcon,
   TrashIcon,
   XCircleIcon,
   KeyIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useProject } from '../contexts/ProjectContext'
 
 interface NotificationPreferences {
   email: {
@@ -28,10 +29,6 @@ interface NotificationPreferences {
   }
 }
 
-interface SecurityPreferences {
-  sessionTimeout: number // minutes
-}
-
 interface ConfigEntry {
   id: string
   key: string
@@ -39,6 +36,12 @@ interface ConfigEntry {
 }
 
 export default function Settings() {
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [projectNameInput, setProjectNameInput] = useState('')
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
   const [notifications, setNotifications] = useState<NotificationPreferences>({
     email: {
       enabled: true,
@@ -55,10 +58,6 @@ export default function Settings() {
     },
   })
 
-  const [security, setSecurity] = useState<SecurityPreferences>({
-    sessionTimeout: 60,
-  })
-
   const [configs, setConfigs] = useState<ConfigEntry[]>([
     { id: '1', key: 'API_URL', value: 'https://api.example.com' },
     { id: '2', key: 'ENVIRONMENT', value: 'production' },
@@ -70,6 +69,74 @@ export default function Settings() {
   const [isAdding, setIsAdding] = useState(false)
 
   const [isSaving, setIsSaving] = useState(false)
+
+  // Check if project name matches exactly
+  const projectNameMatches = selectedProject ? projectNameInput.trim() === selectedProject.name : false
+
+  // Delete project
+  const handleDeleteProject = async () => {
+    if (!selectedProject || !projectNameMatches) return
+
+    setIsDeleting(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.message || data.detail || 'Failed to delete project')
+      }
+
+      toast.success('Project deleted successfully', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+
+      setShowDeleteDialog(false)
+      setProjectNameInput('')
+    } catch (error) {
+      console.error('Error deleting project:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete project. Please try again.'
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
 
   const handleSave = async () => {
     setIsSaving(true)
@@ -112,13 +179,6 @@ export default function Settings() {
         },
       }
     })
-  }
-
-  const toggleSecurity = (field: keyof SecurityPreferences) => {
-    setSecurity((prev) => ({
-      ...prev,
-      [field]: typeof prev[field] === 'boolean' ? !prev[field] : prev[field],
-    }))
   }
 
   const handleAddConfig = () => {
@@ -587,45 +647,146 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Security & Privacy */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-          <div className="flex items-center space-x-3">
-            <ShieldCheckIcon className="h-6 w-6 text-gray-400" />
-            <h2 className="text-xl font-semibold text-gray-900">Security & Privacy</h2>
+      {/* Delete Project */}
+      {selectedProject ? (
+        <div className="bg-white rounded-xl border border-red-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-red-100 bg-gradient-to-r from-red-50 to-white">
+            <div className="flex items-center space-x-3">
+              <ExclamationTriangleIcon className="h-6 w-6 text-red-500" />
+              <h2 className="text-xl font-semibold text-gray-900">Danger Zone</h2>
+            </div>
           </div>
-        </div>
-        <div className="p-8">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between py-3">
-              <div className="flex items-center space-x-3">
-                <ClockIcon className="h-5 w-5 text-gray-400" />
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-900">Auto Sign Out</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Automatically sign out after inactivity</p>
-                </div>
+          <div className="p-8">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold text-gray-900 mb-1">Delete Current Project</h3>
+                <p className="text-sm text-gray-600 mb-4">
+                  Once you delete a project, there is no going back. All project data, tasks, files, and history will be permanently removed.
+                </p>
               </div>
-              <select
-                value={security.sessionTimeout}
-                onChange={(e) =>
-                  setSecurity((prev) => ({
-                    ...prev,
-                    sessionTimeout: parseInt(e.target.value),
-                  }))
-                }
-                className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
+              <div>
+                <label htmlFor="project-name-input" className="block text-sm font-medium text-gray-700 mb-2">
+                  Type the project name to confirm deletion
+                </label>
+                <p className="text-xs text-gray-500 mb-2">
+                  Current project: <span className="font-semibold text-gray-900">{selectedProject.name}</span>
+                </p>
+                <input
+                  id="project-name-input"
+                  type="text"
+                  value={projectNameInput}
+                  onChange={(e) => setProjectNameInput(e.target.value)}
+                  placeholder="Enter project name"
+                  className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 transition-colors bg-white ${
+                    projectNameInput && !projectNameMatches
+                      ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
+                      : projectNameMatches
+                      ? 'border-green-300 focus:ring-green-500 focus:border-green-500'
+                      : 'border-gray-300 focus:ring-red-500 focus:border-red-500'
+                  }`}
+                />
+                {projectNameInput && !projectNameMatches && (
+                  <p className="mt-1 text-xs text-red-600">Project name does not match. Please enter the exact project name.</p>
+                )}
+                {projectNameMatches && (
+                  <p className="mt-1 text-xs text-green-600">Project name matches. You can proceed with deletion.</p>
+                )}
+              </div>
+              <button
+                onClick={() => {
+                  if (projectNameMatches) {
+                    setShowDeleteDialog(true)
+                  }
+                }}
+                disabled={!projectNameMatches || isDeleting}
+                className="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <option value={15}>15 minutes</option>
-                <option value={30}>30 minutes</option>
-                <option value={60}>1 hour</option>
-                <option value={120}>2 hours</option>
-                <option value={480}>8 hours</option>
-                <option value={0}>Never</option>
-              </select>
+                <TrashIcon className="h-5 w-5 mr-2" />
+                Delete Project
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <div className="flex items-center space-x-3">
+              <ExclamationTriangleIcon className="h-6 w-6 text-gray-400" />
+              <h2 className="text-xl font-semibold text-gray-900">Danger Zone</h2>
+            </div>
+          </div>
+          <div className="p-8">
+            <p className="text-sm text-gray-500">No project is currently selected. Please select a project to delete it.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteDialog && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            {/* Background overlay */}
+            <div
+              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
+              onClick={() => {
+                if (!isDeleting) {
+                  setShowDeleteDialog(false)
+                  setProjectNameInput('')
+                }
+              }}
+            />
+
+            {/* Dialog panel */}
+            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+              <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div className="sm:flex sm:items-start">
+                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                    <ExclamationTriangleIcon className="h-6 w-6 text-red-600" />
+                  </div>
+                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-1">
+                    <h3 className="text-lg leading-6 font-medium text-gray-900">
+                      Are you absolutely sure?
+                    </h3>
+                    <div className="mt-2">
+                      <p className="text-sm text-gray-500">
+                        This will permanently delete <span className="font-semibold text-gray-900">{selectedProject?.name}</span>. This action cannot be undone and will immediately remove all project data, including:
+                      </p>
+                      <ul className="mt-2 text-sm text-gray-500 list-disc list-inside space-y-1">
+                        <li>All tasks and task history</li>
+                        <li>All files and documents</li>
+                        <li>All chat messages and conversations</li>
+                        <li>All releases and deployment history</li>
+                        <li>All monitoring data and logs</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button
+                  type="button"
+                  onClick={handleDeleteProject}
+                  disabled={isDeleting}
+                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isDeleting ? 'Deleting...' : 'Yes, delete this project'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDeleteDialog(false)
+                    setProjectNameInput('')
+                  }}
+                  disabled={isDeleting}
+                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Save Button */}
       <div className="flex justify-end">

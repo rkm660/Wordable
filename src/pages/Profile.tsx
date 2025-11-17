@@ -10,6 +10,8 @@ import {
   CheckIcon,
   CheckCircleIcon,
   XMarkIcon,
+  ShieldCheckIcon,
+  ClockIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 
@@ -20,6 +22,10 @@ interface UserProfile {
   phone: string
   website: string
   bio: string
+}
+
+interface SecurityPreferences {
+  sessionTimeout: number // minutes
 }
 
 export default function Profile() {
@@ -33,6 +39,10 @@ export default function Profile() {
     phone: '+1 (555) 123-4567',
     website: 'https://acmecorp.com',
     bio: 'Product manager and entrepreneur passionate about building great software.',
+  })
+
+  const [security, setSecurity] = useState<SecurityPreferences>({
+    sessionTimeout: 60,
   })
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
@@ -335,6 +345,46 @@ export default function Profile() {
               >
                 {user?.email_verified ? 'Verified' : 'Not Verified'}
               </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Security & Privacy */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="flex items-center space-x-3">
+            <ShieldCheckIcon className="h-6 w-6 text-gray-400" />
+            <h2 className="text-xl font-semibold text-gray-900">Security & Privacy</h2>
+          </div>
+        </div>
+        <div className="p-8">
+          <div className="space-y-6">
+            <div className="flex items-center justify-between py-3">
+              <div className="flex items-center space-x-3">
+                <ClockIcon className="h-5 w-5 text-gray-400" />
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900">Auto Sign Out</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">Automatically sign out after inactivity</p>
+                </div>
+              </div>
+              <select
+                value={security.sessionTimeout}
+                onChange={(e) =>
+                  setSecurity((prev) => ({
+                    ...prev,
+                    sessionTimeout: parseInt(e.target.value),
+                  }))
+                }
+                className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
+              >
+                <option value={15}>15 minutes</option>
+                <option value={30}>30 minutes</option>
+                <option value={60}>1 hour</option>
+                <option value={120}>2 hours</option>
+                <option value={480}>8 hours</option>
+                <option value={0}>Never</option>
+              </select>
             </div>
           </div>
         </div>

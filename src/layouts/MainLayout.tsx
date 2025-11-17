@@ -5,6 +5,7 @@ import { Menu, Transition } from '@headlessui/react'
 import { toast, Toaster } from 'react-hot-toast'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
+import { ProjectProvider } from '../contexts/ProjectContext'
 import {
   Cog6ToothIcon,
   UserCircleIcon,
@@ -1268,7 +1269,9 @@ export default function MainLayout() {
                 </form>
               </div>
             ) : (
-            <Outlet />
+            <ProjectProvider selectedProject={selectedProject}>
+              <Outlet />
+            </ProjectProvider>
             )}
           </div>
         </main>
