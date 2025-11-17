@@ -518,123 +518,19 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* Notification Preferences */}
+      {/* Project Details */}
+      {selectedProject ? (
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center space-x-3">
-            <BellIcon className="h-6 w-6 text-gray-400" />
-            <h2 className="text-xl font-semibold text-gray-900">Notifications</h2>
+              <PencilIcon className="h-6 w-6 text-gray-400" />
+              <h2 className="text-xl font-semibold text-gray-900">Project Details</h2>
           </div>
         </div>
         <div className="p-8">
-          <div className="space-y-8">
-            {/* Email Notifications */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-900">Email</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Get updates sent to your email</p>
-                  </div>
-                </div>
-                <ToggleSwitch
-                  enabled={notifications.email.enabled}
-                  onChange={() => toggleNotification('email')}
-                />
-              </div>
-              {notifications.email.enabled && (
-                <div className="ml-8 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">New releases</span>
-                    <ToggleSwitch
-                      enabled={notifications.email.releases}
-                      onChange={() => toggleNotification('email', 'releases')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Task updates</span>
-                    <ToggleSwitch
-                      enabled={notifications.email.tasks}
-                      onChange={() => toggleNotification('email', 'tasks')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">System status</span>
-                    <ToggleSwitch
-                      enabled={notifications.email.monitoring}
-                      onChange={() => toggleNotification('email', 'monitoring')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Billing updates</span>
-                    <ToggleSwitch
-                      enabled={notifications.email.billing}
-                      onChange={() => toggleNotification('email', 'billing')}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* In-App Notifications */}
-            <div className="pt-4 border-t border-gray-100">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <BellIcon className="h-5 w-5 text-gray-400" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-900">In-App</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Show notifications while you're using the app</p>
-                  </div>
-                </div>
-                <ToggleSwitch
-                  enabled={notifications.inApp.enabled}
-                  onChange={() => toggleNotification('inApp')}
-                />
-              </div>
-              {notifications.inApp.enabled && (
-                <div className="ml-8 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">New releases</span>
-                    <ToggleSwitch
-                      enabled={notifications.inApp.releases}
-                      onChange={() => toggleNotification('inApp', 'releases')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Task updates</span>
-                    <ToggleSwitch
-                      enabled={notifications.inApp.tasks}
-                      onChange={() => toggleNotification('inApp', 'tasks')}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">System status</span>
-                    <ToggleSwitch
-                      enabled={notifications.inApp.monitoring}
-                      onChange={() => toggleNotification('inApp', 'monitoring')}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Project Details */}
-      {selectedProject ? (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <div className="flex items-center space-x-3">
-              <PencilIcon className="h-6 w-6 text-gray-400" />
-              <h2 className="text-xl font-semibold text-gray-900">Project Details</h2>
-            </div>
-          </div>
-          <div className="p-8">
             <div className="space-y-6">
               {/* Project Name */}
-              <div>
+            <div>
                 <label htmlFor="project-name" className="block text-sm font-medium text-gray-700 mb-2">
                   Project Name
                 </label>
@@ -660,8 +556,8 @@ export default function Settings() {
                   onChange={(e) => setProjectEditForm(prev => ({ ...prev, description: e.target.value }))}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
                   placeholder="Enter project description"
-                />
-              </div>
+                    />
+                  </div>
 
               {/* Launch Deadline */}
               <div>
@@ -700,8 +596,8 @@ export default function Settings() {
                     <XCircleIcon className="h-4 w-4 flex-shrink-0" />
                     <span>{launchDateError}</span>
                   </p>
-                )}
-              </div>
+              )}
+            </div>
 
               {/* Update Button */}
               <div className="flex justify-end pt-4 border-t border-gray-200">
@@ -712,22 +608,22 @@ export default function Settings() {
                 >
                   {isUpdatingProject ? 'Updating...' : 'Update Project'}
                 </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
+                  </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <div className="flex items-center space-x-3">
               <PencilIcon className="h-6 w-6 text-gray-400" />
               <h2 className="text-xl font-semibold text-gray-900">Project Details</h2>
-            </div>
-          </div>
+                  </div>
+                  </div>
           <div className="p-8">
             <p className="text-sm text-gray-500">No project selected</p>
-          </div>
-        </div>
+                </div>
+            </div>
       )}
 
       {/* App Configuration */}
@@ -825,7 +721,8 @@ export default function Settings() {
             {/* Configuration Entries */}
             {configs.length === 0 ? (
               <div className="py-12 text-center">
-                <p className="text-sm text-gray-500">No configuration entries yet</p>
+                <KeyIcon className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-4 text-sm font-medium text-gray-900">No configuration entries</h3>
                 <p className="text-xs text-gray-400 mt-1">Click "Add Entry" to create your first configuration</p>
               </div>
             ) : (
@@ -895,17 +792,13 @@ export default function Settings() {
                     </div>
                   ) : (
                     <div className="flex items-center justify-between">
-                      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-xs font-medium text-gray-500 mb-1">Setting Name</p>
-                          <p className="text-sm font-semibold text-gray-900 font-mono">{config.key}</p>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center space-x-3">
+                          <span className="text-sm font-medium text-gray-900">{config.key}</span>
+                          <span className="text-sm text-gray-500">{config.value}</span>
                         </div>
-                        <div>
-                          <p className="text-xs font-medium text-gray-500 mb-1">Setting Value</p>
-                          <p className="text-sm text-gray-700 font-mono break-all">{config.value}</p>
                         </div>
-                      </div>
-                      <div className="ml-6 flex items-center space-x-2">
+                      <div className="flex items-center space-x-2 ml-4">
                         <button
                           onClick={() => setEditingId(config.id)}
                           className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
@@ -915,9 +808,8 @@ export default function Settings() {
                         <button
                           onClick={() => handleDeleteConfig(config.id)}
                           className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete"
                         >
-                          <TrashIcon className="h-5 w-5" />
+                          <TrashIcon className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -925,6 +817,110 @@ export default function Settings() {
             </div>
               ))
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Notification Preferences */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="flex items-center space-x-3">
+            <BellIcon className="h-6 w-6 text-gray-400" />
+            <h2 className="text-xl font-semibold text-gray-900">Notifications</h2>
+          </div>
+        </div>
+        <div className="p-8">
+          <div className="space-y-8">
+            {/* Email Notifications */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                  <EnvelopeIcon className="h-5 w-5 text-gray-400" />
+                <div>
+                    <h3 className="text-sm font-semibold text-gray-900">Email</h3>
+                    <p className="text-xs text-gray-500 mt-0.5">Get updates sent to your email</p>
+                </div>
+              </div>
+                <ToggleSwitch
+                  enabled={notifications.email.enabled}
+                  onChange={() => toggleNotification('email')}
+                />
+              </div>
+              {notifications.email.enabled && (
+                <div className="ml-8 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">New releases</span>
+                    <ToggleSwitch
+                      enabled={notifications.email.releases}
+                      onChange={() => toggleNotification('email', 'releases')}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Task updates</span>
+                    <ToggleSwitch
+                      enabled={notifications.email.tasks}
+                      onChange={() => toggleNotification('email', 'tasks')}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">System status</span>
+                    <ToggleSwitch
+                      enabled={notifications.email.monitoring}
+                      onChange={() => toggleNotification('email', 'monitoring')}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Billing updates</span>
+                    <ToggleSwitch
+                      enabled={notifications.email.billing}
+                      onChange={() => toggleNotification('email', 'billing')}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* In-App Notifications */}
+            <div className="pt-4 border-t border-gray-100">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-3">
+                  <BellIcon className="h-5 w-5 text-gray-400" />
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">In-App</h3>
+                    <p className="text-xs text-gray-500 mt-0.5">Show notifications while you're using the app</p>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  enabled={notifications.inApp.enabled}
+                  onChange={() => toggleNotification('inApp')}
+                />
+              </div>
+              {notifications.inApp.enabled && (
+                <div className="ml-8 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">New releases</span>
+                    <ToggleSwitch
+                      enabled={notifications.inApp.releases}
+                      onChange={() => toggleNotification('inApp', 'releases')}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Task updates</span>
+                    <ToggleSwitch
+                      enabled={notifications.inApp.tasks}
+                      onChange={() => toggleNotification('inApp', 'tasks')}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">System status</span>
+                    <ToggleSwitch
+                      enabled={notifications.inApp.monitoring}
+                      onChange={() => toggleNotification('inApp', 'monitoring')}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -983,12 +979,12 @@ export default function Settings() {
           <div className="flex items-center space-x-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-gray-400" />
               <h2 className="text-xl font-semibold text-gray-900">Delete Project</h2>
-            </div>
-          </div>
-          <div className="p-8">
-            <p className="text-sm text-gray-500">No project selected</p>
-          </div>
+      </div>
         </div>
+        <div className="p-8">
+            <p className="text-sm text-gray-500">No project selected</p>
+                </div>
+              </div>
       )}
 
       {/* Delete Confirmation Dialog */}
@@ -1045,10 +1041,10 @@ export default function Settings() {
                 >
                   Cancel
                 </button>
-              </div>
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* Save Button */}
