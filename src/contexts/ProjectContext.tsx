@@ -13,14 +13,14 @@ interface Project {
 
 interface ProjectContextType {
   selectedProject: Project | null
-  refreshProjects?: () => Promise<void>
+  refreshProjects?: (activeProjectId?: number | null) => Promise<void>
   refreshUser?: () => Promise<void>
   updateActiveProject?: (projectId: number | null) => Promise<void>
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined)
 
-export function ProjectProvider({ children, selectedProject, refreshProjects, refreshUser, updateActiveProject }: { children: ReactNode; selectedProject: Project | null; refreshProjects?: () => Promise<void>; refreshUser?: () => Promise<void>; updateActiveProject?: (projectId: number | null) => Promise<void> }) {
+export function ProjectProvider({ children, selectedProject, refreshProjects, refreshUser, updateActiveProject }: { children: ReactNode; selectedProject: Project | null; refreshProjects?: (activeProjectId?: number | null) => Promise<void>; refreshUser?: () => Promise<void>; updateActiveProject?: (projectId: number | null) => Promise<void> }) {
   return (
     <ProjectContext.Provider value={{ selectedProject, refreshProjects, refreshUser, updateActiveProject }}>
       {children}

@@ -54,7 +54,7 @@ interface ProjectsResponse {
 
 export default function Settings() {
   const { getAccessTokenSilently } = useAuth0()
-  const { selectedProject, refreshProjects, updateActiveProject } = useProject()
+  const { selectedProject, refreshProjects, refreshUser, updateActiveProject } = useProject()
   const [projectNameInput, setProjectNameInput] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -138,11 +138,6 @@ export default function Settings() {
         setShowDeleteDialog(false)
         setProjectNameInput('')
 
-        // Refresh projects list first to see what projects remain
-        if (refreshProjects) {
-          await refreshProjects()
-        }
-        
         // Fetch updated projects list to determine new active project
         const projectsResponse = await fetch(`${API_BASE_URL}/api/projects`, {
           method: 'GET',
@@ -155,14 +150,23 @@ export default function Settings() {
         const projectsData: ProjectsResponse = await projectsResponse.json()
 
         // Update active_project_id to first project if any remain, otherwise null
+        let newActiveProjectId: number | null = null
+        if (projectsData.success && projectsData.projects && projectsData.projects.length > 0) {
+          newActiveProjectId = projectsData.projects[0].id
+        }
+
         if (updateActiveProject) {
-          if (projectsData.success && projectsData.projects && projectsData.projects.length > 0) {
-            // Set to first remaining project
-            await updateActiveProject(projectsData.projects[0].id)
-          } else {
-            // No projects remaining, set to null
-            await updateActiveProject(null)
-          }
+          await updateActiveProject(newActiveProjectId)
+        }
+
+        // Refresh user data to get updated active_project_id
+        if (refreshUser) {
+          await refreshUser()
+        }
+
+        // Refresh projects list with the updated active project ID
+        if (refreshProjects) {
+          await refreshProjects(newActiveProjectId)
         }
       }
     } catch (error) {
