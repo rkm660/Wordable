@@ -557,13 +557,13 @@ export default function Settings() {
             </div>
       )}
 
-      {/* App Configuration */}
+      {/* Project Configuration */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
               <KeyIcon className="h-6 w-6 text-gray-400" />
-              <h2 className="text-xl font-semibold text-gray-900">App Configuration</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Project Configuration</h2>
             </div>
             {!isAdding && (
               <button
