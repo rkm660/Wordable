@@ -4,7 +4,7 @@
 # Usage: ./scripts/seed-tasks.sh <AUTH0_TOKEN>
 
 API_BASE_URL="${API_BASE_URL:-http://localhost:8080}"
-PROJECT_ID=12
+PROJECT_ID=13
 TRELLO_BOARD_ID="trello_board_123"
 AUTH_TOKEN="${1:-${AUTH0_TOKEN}}"
 
