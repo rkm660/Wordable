@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -11,6 +12,7 @@ import {
   FireIcon,
   ListBulletIcon,
 } from '@heroicons/react/24/outline'
+import { useProject } from '../contexts/ProjectContext'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'content'
 
@@ -27,64 +29,45 @@ interface List {
   cards: Card[]
 }
 
-// Mock data - in real app, this would come from the same source as Tasks
-const mockLists: List[] = [
-  {
-    id: 'todo',
-    name: 'To Do',
-    cards: [
-      { id: '1', title: 'Implement user authentication', description: 'Set up JWT tokens and login flow', category: 'feature' },
-      { id: '2', title: 'Design database schema', description: 'Create ERD and define all tables', category: 'feature' },
-      { id: '3', title: 'Set up CI/CD pipeline', description: 'Configure GitHub Actions for automated deployments', category: 'enhancement' },
-      { id: '4', title: 'Create API documentation', description: 'Write OpenAPI specs for all endpoints', category: 'content' },
-      { id: '5', title: 'Build landing page', description: 'Design and implement homepage with hero section', category: 'design' },
-      { id: '6', title: 'Implement file upload feature', description: 'Allow users to upload images and documents', category: 'feature' },
-      { id: '7', title: 'Add email notifications', description: 'Integrate SendGrid for transactional emails', category: 'feature' },
-      { id: '8', title: 'Create admin dashboard', description: 'Build interface for managing users and content', category: 'feature' },
-      { id: '9', title: 'Implement search functionality', description: 'Add full-text search across all content', category: 'feature' },
-      { id: '10', title: 'Set up error tracking', description: 'Configure Sentry for production error monitoring', category: 'enhancement' },
-      { id: '11', title: 'Design mobile responsive layout', description: 'Ensure all pages work on mobile devices', category: 'design' },
-      { id: '12', title: 'Add user profile pages', description: 'Create profile view and edit functionality', category: 'feature' },
-      { id: '13', title: 'Implement payment integration', description: 'Set up Stripe for subscription payments', category: 'feature' },
-      { id: '14', title: 'Create onboarding flow', description: 'Build welcome tutorial for new users', category: 'design' },
-    ],
-  },
-  {
-    id: 'in-progress',
-    name: 'In Progress',
-    cards: [
-      { id: '15', title: 'Build REST API endpoints', description: 'Create CRUD operations for main resources', category: 'feature' },
-      { id: '16', title: 'Implement real-time chat', description: 'Add WebSocket support for messaging', category: 'feature' },
-      { id: '17', title: 'Create data export feature', description: 'Allow users to download their data as CSV', category: 'feature' },
-      { id: '18', title: 'Build analytics dashboard', description: 'Show usage statistics and metrics', category: 'feature' },
-      { id: '19', title: 'Implement rate limiting', description: 'Add API throttling to prevent abuse', category: 'enhancement' },
-    ],
-  },
-  {
-    id: 'testing',
-    name: 'Testing',
-    cards: [
-      { id: '20', title: 'Write unit tests', description: 'Add Jest tests for all utility functions', category: 'enhancement' },
-      { id: '21', title: 'Integration testing', description: 'Test API endpoints with real database', category: 'enhancement' },
-      { id: '22', title: 'E2E testing setup', description: 'Configure Playwright for browser testing', category: 'enhancement' },
-      { id: '23', title: 'Performance testing', description: 'Load test API endpoints under stress', category: 'enhancement' },
-      { id: '24', title: 'Security audit', description: 'Review code for vulnerabilities and best practices', category: 'fix' },
-      { id: '25', title: 'Accessibility testing', description: 'Ensure WCAG compliance for all pages', category: 'enhancement' },
-    ],
-  },
-  {
-    id: 'done',
-    name: 'Done',
-    cards: [
-      { id: '26', title: 'Project initialization', description: 'Set up repository and basic project structure', category: 'feature' },
-      { id: '27', title: 'Environment configuration', description: 'Configure dev, staging, and production environments', category: 'enhancement' },
-      { id: '28', title: 'Initial design mockups', description: 'Created wireframes for all major features', category: 'design' },
-      { id: '29', title: 'Database setup', description: 'Created initial migrations and seed data', category: 'feature' },
-      { id: '30', title: 'Deployment pipeline', description: 'Set up automated deployments to production', category: 'enhancement' },
-      { id: '31', title: 'Logo and branding', description: 'Finalized company logo and color scheme', category: 'design' },
-    ],
-  },
-]
+interface ApiTask {
+  id: number
+  created_at: string
+  updated_at: string
+  trello_board_id: string
+  name: string
+  description: string | null
+  category: string
+  status: string
+  project_id: number
+}
+
+interface ApiTasksResponse {
+  success: boolean
+  count: number
+  tasks: ApiTask[]
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+// Map API status to list ID
+const statusToListId = (status: string): string => {
+  const normalized = status.toLowerCase().trim()
+  if (normalized === 'to do' || normalized === 'todo') return 'todo'
+  if (normalized === 'in progress' || normalized === 'in-progress') return 'in-progress'
+  if (normalized === 'testing' || normalized === 'test') return 'testing'
+  if (normalized === 'done' || normalized === 'completed' || normalized === 'complete') return 'done'
+  return 'todo'
+}
+
+// Map API category to component category type
+const mapCategory = (apiCategory: string): CardCategory => {
+  const normalized = apiCategory.toLowerCase().trim()
+  if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
+  if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
+  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'content'
+  if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
+  return 'feature'
+}
 
 interface Blocker {
   id: string
@@ -250,20 +233,87 @@ function getSeverityColor(severity: string) {
 
 
 export default function Overview() {
-  const [lists] = useState<List[]>(mockLists)
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [lists, setLists] = useState<List[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [blockers] = useState<Blocker[]>(mockBlockers)
   const [risks] = useState<Risk[]>(mockRisks)
   const [notes] = useState<Note[]>(mockNotes)
   const [activity] = useState<Activity[]>(mockActivity)
 
-  // Calculate statistics
+  const fetchTasks = useCallback(async () => {
+    if (!selectedProject) {
+      setLists([])
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/tasks`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiTasksResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch tasks: ${response.statusText}`)
+      }
+
+      // Group tasks by status into lists
+      const groupedLists: List[] = [
+        { id: 'todo', name: 'To Do', cards: [] },
+        { id: 'in-progress', name: 'In Progress', cards: [] },
+        { id: 'testing', name: 'Testing', cards: [] },
+        { id: 'done', name: 'Done', cards: [] },
+      ]
+
+      data.tasks.forEach((task) => {
+        const listId = statusToListId(task.status)
+        const list = groupedLists.find((l) => l.id === listId)
+        if (list) {
+          list.cards.push({
+            id: task.id.toString(),
+            title: task.name,
+            description: task.description || undefined,
+            category: mapCategory(task.category),
+          })
+        }
+      })
+
+      setLists(groupedLists)
+    } catch (err) {
+      console.error('Error fetching tasks:', err)
+      setLists([])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchTasks()
+  }, [fetchTasks])
+
+  // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
   const completedTasks = lists.find((list) => list.id === 'done')?.cards.length || 0
   const inProgressTasks = lists.find((list) => list.id === 'in-progress')?.cards.length || 0
   const todoTasks = lists.find((list) => list.id === 'todo')?.cards.length || 0
   const testingTasks = lists.find((list) => list.id === 'testing')?.cards.length || 0
-  // Mock completion percentage to show "on track" status
-  const completionPercentage = 85
+  
+  // Calculate completion percentage
+  const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 
   // Calculate tasks by category
   const tasksByCategory = lists.reduce((acc, list) => {
@@ -342,143 +392,183 @@ export default function Overview() {
       </div>
 
       {/* Task Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-600">To Do</span>
-            <ListBulletIcon className="h-5 w-5 text-gray-400" />
-          </div>
-          <p className="text-3xl font-bold text-gray-900">{todoTasks}</p>
-          <p className="text-xs text-gray-500 mt-1">pending tasks</p>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-white rounded-lg border border-gray-200 shadow-sm p-5 animate-pulse">
+              <div className="h-4 bg-gray-200 rounded w-20 mb-2"></div>
+              <div className="h-8 bg-gray-200 rounded w-16 mb-1"></div>
+              <div className="h-3 bg-gray-200 rounded w-24"></div>
+            </div>
+          ))}
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-600">In Progress</span>
-            <ClockIcon className="h-5 w-5 text-blue-500" />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-600">To Do</span>
+              <ListBulletIcon className="h-5 w-5 text-gray-400" />
+            </div>
+            <p className="text-3xl font-bold text-gray-900">{todoTasks}</p>
+            <p className="text-xs text-gray-500 mt-1">pending tasks</p>
           </div>
-          <p className="text-3xl font-bold text-gray-900">{inProgressTasks}</p>
-          <p className="text-xs text-gray-500 mt-1">actively worked on</p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-600">In Testing</span>
-            <ChartBarIcon className="h-5 w-5 text-purple-500" />
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-600">In Progress</span>
+              <ClockIcon className="h-5 w-5 text-blue-500" />
+            </div>
+            <p className="text-3xl font-bold text-gray-900">{inProgressTasks}</p>
+            <p className="text-xs text-gray-500 mt-1">actively worked on</p>
           </div>
-          <p className="text-3xl font-bold text-gray-900">{testingTasks}</p>
-          <p className="text-xs text-gray-500 mt-1">awaiting validation</p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-600">Completed</span>
-            <CheckCircleIcon className="h-5 w-5 text-green-500" />
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-600">In Testing</span>
+              <ChartBarIcon className="h-5 w-5 text-purple-500" />
+            </div>
+            <p className="text-3xl font-bold text-gray-900">{testingTasks}</p>
+            <p className="text-xs text-gray-500 mt-1">awaiting validation</p>
           </div>
-          <p className="text-3xl font-bold text-gray-900">{completedTasks}</p>
-          <p className="text-xs text-gray-500 mt-1">of {totalTasks} total tasks</p>
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-600">Completed</span>
+              <CheckCircleIcon className="h-5 w-5 text-green-500" />
+            </div>
+            <p className="text-3xl font-bold text-gray-900">{completedTasks}</p>
+            <p className="text-xs text-gray-500 mt-1">of {totalTasks} total tasks</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Progress Visualizations */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Progress Chart */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <h2 className="text-lg font-semibold text-gray-900">Progress Breakdown</h2>
-          </div>
-          <div className="p-6">
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-gray-700">To Do</span>
-                  <span className="text-sm font-semibold text-gray-900">{todoTasks}</span>
-                </div>
-                <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gray-400 transition-all duration-500"
-                    style={{ width: `${(todoTasks / totalTasks) * 100}%` }}
-                  />
-                </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[1, 2].map((i) => (
+            <div key={i} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-pulse">
+              <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <div className="h-5 bg-gray-200 rounded w-40"></div>
               </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-gray-700">In Progress</span>
-                  <span className="text-sm font-semibold text-gray-900">{inProgressTasks}</span>
-                </div>
-                <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-blue-500 transition-all duration-500"
-                    style={{ width: `${(inProgressTasks / totalTasks) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-gray-700">Testing</span>
-                  <span className="text-sm font-semibold text-gray-900">{testingTasks}</span>
-                </div>
-                <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-purple-500 transition-all duration-500"
-                    style={{ width: `${(testingTasks / totalTasks) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-gray-700">Done</span>
-                  <span className="text-sm font-semibold text-gray-900">{completedTasks}</span>
-                </div>
-                <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-green-500 transition-all duration-500"
-                    style={{ width: `${(completedTasks / totalTasks) * 100}%` }}
-                  />
-                </div>
+              <div className="p-6 space-y-4">
+                {[1, 2, 3, 4].map((j) => (
+                  <div key={j}>
+                    <div className="h-4 bg-gray-200 rounded w-32 mb-2"></div>
+                    <div className="h-3 bg-gray-200 rounded-full"></div>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
+          ))}
         </div>
-
-        {/* Tasks by Category */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <h2 className="text-lg font-semibold text-gray-900">Tasks by Category</h2>
-          </div>
-          <div className="p-6">
-            <div className="space-y-4">
-              {Object.entries(tasksByCategory).map(([category, count]) => {
-                const categoryLabels: Record<string, string> = {
-                  feature: 'New Features',
-                  enhancement: 'Enhancements',
-                  fix: 'Fixes',
-                  design: 'Design',
-                  content: 'Data',
-                }
-                const categoryColors: Record<string, string> = {
-                  feature: 'bg-blue-500',
-                  enhancement: 'bg-purple-500',
-                  fix: 'bg-amber-500',
-                  design: 'bg-pink-500',
-                  content: 'bg-emerald-500',
-                }
-                return (
-                  <div key={category}>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Progress Chart */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+              <h2 className="text-lg font-semibold text-gray-900">Progress Breakdown</h2>
+            </div>
+            <div className="p-6">
+              {totalTasks === 0 ? (
+                <p className="text-sm text-gray-500 text-center py-4">No tasks available</p>
+              ) : (
+                <div className="space-y-4">
+                  <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">{categoryLabels[category] || category}</span>
-                      <span className="text-sm font-semibold text-gray-900">{count}</span>
+                      <span className="text-sm font-medium text-gray-700">To Do</span>
+                      <span className="text-sm font-semibold text-gray-900">{todoTasks}</span>
                     </div>
                     <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${categoryColors[category] || 'bg-gray-500'} transition-all duration-500`}
-                        style={{ width: `${(count / totalTasks) * 100}%` }}
+                        className="h-full bg-gray-400 transition-all duration-500"
+                        style={{ width: `${totalTasks > 0 ? (todoTasks / totalTasks) * 100 : 0}%` }}
                       />
                     </div>
                   </div>
-                )
-              })}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">In Progress</span>
+                      <span className="text-sm font-semibold text-gray-900">{inProgressTasks}</span>
+                    </div>
+                    <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-500 transition-all duration-500"
+                        style={{ width: `${totalTasks > 0 ? (inProgressTasks / totalTasks) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">Testing</span>
+                      <span className="text-sm font-semibold text-gray-900">{testingTasks}</span>
+                    </div>
+                    <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-purple-500 transition-all duration-500"
+                        style={{ width: `${totalTasks > 0 ? (testingTasks / totalTasks) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">Done</span>
+                      <span className="text-sm font-semibold text-gray-900">{completedTasks}</span>
+                    </div>
+                    <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-green-500 transition-all duration-500"
+                        style={{ width: `${totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Tasks by Category */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+              <h2 className="text-lg font-semibold text-gray-900">Tasks by Category</h2>
+            </div>
+            <div className="p-6">
+              {Object.keys(tasksByCategory).length === 0 ? (
+                <p className="text-sm text-gray-500 text-center py-4">No tasks by category</p>
+              ) : (
+                <div className="space-y-4">
+                  {Object.entries(tasksByCategory).map(([category, count]) => {
+                    const categoryLabels: Record<string, string> = {
+                      feature: 'New Features',
+                      enhancement: 'Enhancements',
+                      fix: 'Fixes',
+                      design: 'Design',
+                      content: 'Data',
+                    }
+                    const categoryColors: Record<string, string> = {
+                      feature: 'bg-blue-500',
+                      enhancement: 'bg-purple-500',
+                      fix: 'bg-amber-500',
+                      design: 'bg-pink-500',
+                      content: 'bg-emerald-500',
+                    }
+                    return (
+                      <div key={category}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-gray-700">{categoryLabels[category] || category}</span>
+                          <span className="text-sm font-semibold text-gray-900">{count}</span>
+                        </div>
+                        <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full ${categoryColors[category] || 'bg-gray-500'} transition-all duration-500`}
+                            style={{ width: `${totalTasks > 0 ? (count / totalTasks) * 100 : 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Blockers, Risks, and Notes */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
