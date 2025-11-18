@@ -19,10 +19,10 @@ interface ApiMessage {
   id: number
   created_at: string
   updated_at: string | null
-  engineer_id: number
   message: string
-  project_id: number | null
-  client_id: string | null
+  project_id: number
+  sender_id: string
+  recipient_id: string
 }
 
 // Mock engineer data - replace with actual API call
@@ -31,7 +31,7 @@ const mockEngineer = {
   avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
 }
 
-const ENGINEER_ID = 20714
+const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 function formatMessageTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -79,8 +79,13 @@ export default function Chat() {
   }, [messages])
 
   // Convert API message to UI message
+  // Determines sender by checking sender_id:
+  // - If sender_id === currentUserId: message is from the client (current user)
+  // - If sender_id !== currentUserId: message is from the engineer
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
-    const isFromClient = apiMessage.client_id === currentUserId
+    // Check if message is from client by comparing sender_id with current user's Auth0 ID
+    const isFromClient = apiMessage.sender_id === currentUserId
+    
     return {
       id: apiMessage.id.toString(),
       text: apiMessage.message,
@@ -93,6 +98,7 @@ export default function Chat() {
   }, [user?.name])
 
   // Load messages from Supabase
+  // Load messages where the current user is either sender or recipient
   const loadMessages = useCallback(async () => {
     if (!selectedProject?.id || !user?.sub) {
       setIsLoading(false)
@@ -104,6 +110,7 @@ export default function Chat() {
         .from('Message')
         .select('*')
         .eq('project_id', selectedProject.id)
+        .or(`sender_id.eq.${user.sub},recipient_id.eq.${user.sub}`)
         .order('created_at', { ascending: true })
 
       if (error) throw error
@@ -119,11 +126,16 @@ export default function Chat() {
   }, [selectedProject?.id, user?.sub, formatMessage])
 
   // Subscribe to real-time changes
+  // Listen for messages where current user is sender or recipient
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
     const channel = supabase
-      .channel(`messages:${selectedProject.id}`)
+      .channel(`messages:${selectedProject.id}`, {
+        config: {
+          broadcast: { self: true },
+        },
+      })
       .on(
         'postgres_changes',
         {
@@ -133,12 +145,29 @@ export default function Chat() {
           filter: `project_id=eq.${selectedProject.id}`,
         },
         (payload) => {
+          console.log('Received new message via subscription:', payload)
           const newMessage = payload.new as ApiMessage
+          // Only process messages where current user is sender or recipient
+          if (newMessage.sender_id !== user.sub && newMessage.recipient_id !== user.sub) {
+            return
+          }
           const formattedMessage = formatMessage(newMessage, user.sub)
-          setMessages((prev) => [...prev, formattedMessage])
+          setMessages((prev) => {
+            // Check if message already exists to avoid duplicates
+            const exists = prev.some((msg) => msg.id === formattedMessage.id)
+            if (exists) return prev
+            return [...prev, formattedMessage]
+          })
         }
       )
-      .subscribe()
+      .subscribe((status) => {
+        console.log('Subscription status:', status)
+        if (status === 'SUBSCRIBED') {
+          console.log('Successfully subscribed to messages')
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('Channel error in subscription')
+        }
+      })
 
     return () => {
       supabase.removeChannel(channel)
@@ -156,22 +185,56 @@ export default function Chat() {
     const messageText = messageInput.trim()
     setMessageInput('')
 
+    // Optimistic update - add message immediately
+    const tempId = `temp-${Date.now()}`
+    const optimisticMessage: Message = {
+      id: tempId,
+      text: messageText,
+      sender: 'current',
+      senderName: user?.name || 'You',
+      timestamp: new Date(),
+      isRead: true,
+    }
+    setMessages((prev) => [...prev, optimisticMessage])
+
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('Message')
         .insert({
           message: messageText,
           project_id: selectedProject.id,
-          client_id: user.sub,
-          engineer_id: ENGINEER_ID,
+          sender_id: user.sub,
+          recipient_id: ENGINEER_RECIPIENT_ID,
         })
+        .select()
+        .single()
 
       if (error) throw error
+
+      // Replace optimistic message with real message from server
+      if (data) {
+        const realMessage = formatMessage(data as ApiMessage, user.sub)
+        setMessages((prev) => {
+          // Remove optimistic message and add real one
+          const filtered = prev.filter((msg) => msg.id !== tempId)
+          // Check if message already exists (from subscription)
+          const exists = filtered.some((msg) => msg.id === realMessage.id)
+          if (exists) return filtered
+          return [...filtered, realMessage]
+        })
+      } else {
+        // If no data returned, reload messages to ensure we have the latest
+        setTimeout(() => {
+          loadMessages()
+        }, 500)
+      }
 
       inputRef.current?.focus()
     } catch (err) {
       console.error('Error sending message:', err)
       toast.error('Failed to send message')
+      // Remove optimistic message on error
+      setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
       // Restore message input on error
       setMessageInput(messageText)
     }
