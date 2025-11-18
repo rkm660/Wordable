@@ -120,12 +120,27 @@ interface Risk {
   probability: string
 }
 
+interface ApiNote {
+  id: number
+  name: string
+  author: string
+  project_id: number
+  created_at: string
+  updated_at: string
+}
+
+interface ApiNotesResponse {
+  success: boolean
+  count: number
+  notes: ApiNote[]
+  detail?: string
+}
+
 interface Note {
   id: string
-  content: string
+  name: string
   author: string
-  timestamp: Date
-  type: 'info' | 'warning' | 'success'
+  created_at: string
 }
 
 interface Activity {
@@ -146,29 +161,6 @@ const mapImpactToSeverity = (impact: string): 'high' | 'medium' | 'low' => {
 }
 
 
-const mockNotes: Note[] = [
-  {
-    id: '1',
-    content: 'Consider adding two-factor authentication in Phase 2',
-    author: 'Sarah M.',
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    type: 'info',
-  },
-  {
-    id: '2',
-    content: 'Performance testing revealed some bottlenecks in API endpoints',
-    author: 'Michael T.',
-    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    type: 'warning',
-  },
-  {
-    id: '3',
-    content: 'Successfully completed initial deployment to staging environment',
-    author: 'David K.',
-    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000),
-    type: 'success',
-  },
-]
 
 const mockActivity: Activity[] = [
   {
@@ -267,7 +259,8 @@ export default function Overview() {
   const [blockersLoading, setBlockersLoading] = useState(true)
   const [risks, setRisks] = useState<Risk[]>([])
   const [risksLoading, setRisksLoading] = useState(true)
-  const [notes] = useState<Note[]>(mockNotes)
+  const [notes, setNotes] = useState<Note[]>([])
+  const [notesLoading, setNotesLoading] = useState(true)
   const [activity] = useState<Activity[]>(mockActivity)
 
   const fetchTasks = useCallback(async () => {
@@ -428,9 +421,58 @@ export default function Overview() {
     fetchBlockers()
   }, [fetchBlockers])
 
+  const fetchNotes = useCallback(async () => {
+    if (!selectedProject) {
+      setNotes([])
+      setNotesLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/notes`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiNotesResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch notes: ${response.statusText}`)
+      }
+
+      const formattedNotes: Note[] = data.notes.map((note) => ({
+        id: note.id.toString(),
+        name: note.name,
+        author: note.author,
+        created_at: note.created_at,
+      }))
+
+      setNotes(formattedNotes)
+    } catch (err) {
+      console.error('Error fetching notes:', err)
+      setNotes([])
+    } finally {
+      setNotesLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
   useEffect(() => {
     fetchRisks()
   }, [fetchRisks])
+
+  useEffect(() => {
+    fetchNotes()
+  }, [fetchNotes])
 
   // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
@@ -786,24 +828,23 @@ export default function Overview() {
             </div>
           </div>
           <div className="p-6 space-y-4 max-h-96 overflow-y-auto">
-            {notes.length === 0 ? (
+            {notesLoading ? (
+              <div className="text-center py-4">
+                <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+                <p className="text-sm text-gray-500 mt-2">Loading notes...</p>
+              </div>
+            ) : notes.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-4">No notes yet</p>
             ) : (
               notes.map((note) => (
                 <div
                   key={note.id}
-                  className={`border-l-4 pl-4 py-2 ${
-                    note.type === 'warning'
-                      ? 'border-yellow-400'
-                      : note.type === 'success'
-                      ? 'border-green-400'
-                      : 'border-blue-400'
-                  }`}
+                  className="border-l-4 border-blue-400 pl-4 py-2"
                 >
-                  <p className="text-xs text-gray-900">{note.content}</p>
+                  <p className="text-xs text-gray-900">{note.name}</p>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-xs text-gray-500">{note.author}</span>
-                    <span className="text-xs text-gray-400">{formatTimeAgo(note.timestamp)}</span>
+                    <span className="text-xs text-gray-400">{formatTimeAgo(new Date(note.created_at))}</span>
                   </div>
                 </div>
               ))
