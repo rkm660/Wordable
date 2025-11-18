@@ -78,12 +78,7 @@ export default function Chat() {
     scrollToBottom()
   }, [messages])
 
-  // Convert API message to UI message
-  // Determines sender by checking sender_id:
-  // - If sender_id === currentUserId: message is from the client (current user)
-  // - If sender_id !== currentUserId: message is from the engineer
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
-    // Check if message is from client by comparing sender_id with current user's Auth0 ID
     const isFromClient = apiMessage.sender_id === currentUserId
     
     return {
@@ -93,12 +88,10 @@ export default function Chat() {
       senderName: isFromClient ? (user?.name || 'You') : mockEngineer.name,
       senderAvatar: isFromClient ? undefined : mockEngineer.avatar,
       timestamp: new Date(apiMessage.created_at),
-      isRead: true, // Messages are always read in chat
+      isRead: true,
     }
   }, [user?.name])
 
-  // Load messages from Supabase
-  // Load messages where the current user is either sender or recipient
   const loadMessages = useCallback(async () => {
     if (!selectedProject?.id || !user?.sub) {
       setIsLoading(false)
@@ -125,17 +118,13 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
-  // Subscribe to real-time changes
-  // Listen for messages where current user is sender or recipient
+  // Real-time subscription for new messages
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
+    const channelName = `messages:${selectedProject.id}:${user.sub}`
     const channel = supabase
-      .channel(`messages:${selectedProject.id}`, {
-        config: {
-          broadcast: { self: true },
-        },
-      })
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
@@ -145,36 +134,29 @@ export default function Chat() {
           filter: `project_id=eq.${selectedProject.id}`,
         },
         (payload) => {
-          console.log('Received new message via subscription:', payload)
           const newMessage = payload.new as ApiMessage
+          
           // Only process messages where current user is sender or recipient
           if (newMessage.sender_id !== user.sub && newMessage.recipient_id !== user.sub) {
             return
           }
+
           const formattedMessage = formatMessage(newMessage, user.sub)
           setMessages((prev) => {
-            // Check if message already exists to avoid duplicates
+            // Avoid duplicates
             const exists = prev.some((msg) => msg.id === formattedMessage.id)
             if (exists) return prev
             return [...prev, formattedMessage]
           })
         }
       )
-      .subscribe((status) => {
-        console.log('Subscription status:', status)
-        if (status === 'SUBSCRIBED') {
-          console.log('Successfully subscribed to messages')
-        } else if (status === 'CHANNEL_ERROR') {
-          console.error('Channel error in subscription')
-        }
-      })
+      .subscribe()
 
     return () => {
       supabase.removeChannel(channel)
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
-  // Load messages when project or user changes
   useEffect(() => {
     loadMessages()
   }, [loadMessages])
@@ -215,18 +197,11 @@ export default function Chat() {
       if (data) {
         const realMessage = formatMessage(data as ApiMessage, user.sub)
         setMessages((prev) => {
-          // Remove optimistic message and add real one
           const filtered = prev.filter((msg) => msg.id !== tempId)
-          // Check if message already exists (from subscription)
           const exists = filtered.some((msg) => msg.id === realMessage.id)
           if (exists) return filtered
           return [...filtered, realMessage]
         })
-      } else {
-        // If no data returned, reload messages to ensure we have the latest
-        setTimeout(() => {
-          loadMessages()
-        }, 500)
       }
 
       inputRef.current?.focus()
