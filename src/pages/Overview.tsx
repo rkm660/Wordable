@@ -8,7 +8,6 @@ import {
   ChartBarIcon,
   CalendarIcon,
   UserIcon,
-  ArrowTrendingUpIcon,
   FireIcon,
   ListBulletIcon,
 } from '@heroicons/react/24/outline'

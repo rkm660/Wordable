@@ -93,24 +93,150 @@ export default function MainLayout() {
   const hasCheckedForProjects = useRef(false)
   const [currentStep, setCurrentStep] = useState(1)
   
-  // Mock notifications - replace with actual API call
-  const [notifications, setNotifications] = useState([
-    { id: '1', type: 'chat', message: 'New message in project chat', time: '2m ago', read: false },
-    { id: '2', type: 'commit', message: 'New commit to Project Alpha', time: '15m ago', read: false },
-    { id: '3', type: 'issue', message: 'Issue #42 needs attention', time: '1h ago', read: true },
-    { id: '4', type: 'release', message: 'New release v1.2.0 is live', time: '2h ago', read: false },
-    { id: '5', type: 'task', message: 'Task "Design review" completed', time: '3h ago', read: true },
-    { id: '6', type: 'task', message: 'Task "API integration" assigned to you', time: '4h ago', read: false },
-    { id: '7', type: 'release', message: 'Preview deployment completed', time: '5h ago', read: true },
-    { id: '8', type: 'chat', message: 'Sarah M. mentioned you in a message', time: '6h ago', read: false },
-    { id: '9', type: 'issue', message: 'Issue #38 has been resolved', time: '7h ago', read: true },
-    { id: '10', type: 'task', message: 'Task "Database migration" in progress', time: '8h ago', read: true },
-    { id: '11', type: 'release', message: 'New release v1.1.9 is live', time: '1d ago', read: true },
-    { id: '12', type: 'chat', message: 'New message in project chat', time: '1d ago', read: true },
-    { id: '13', type: 'commit', message: 'New commit to Project Beta', time: '1d ago', read: true },
-    { id: '14', type: 'task', message: 'Task "UI updates" completed', time: '2d ago', read: true },
-    { id: '15', type: 'issue', message: 'Issue #35 needs review', time: '2d ago', read: true },
-  ])
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+  interface ApiNotification {
+    id: number
+    message: string
+    project_id: number
+    read: boolean
+    created_at: string
+    updated_at: string
+  }
+
+  interface ApiNotificationsResponse {
+    success: boolean
+    count: number
+    notifications: ApiNotification[]
+    detail?: string
+  }
+
+  interface Notification {
+    id: string
+    type: string
+    message: string
+    time: string
+    read: boolean
+    created_at: string // Store original timestamp for sorting
+  }
+
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  
+  const formatTimeAgo = (date: Date): string => {
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
+    if (seconds < 60) return 'just now'
+    const minutes = Math.floor(seconds / 60)
+    if (minutes < 60) return `${minutes}m ago`
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours}h ago`
+    const days = Math.floor(hours / 24)
+    return `${days}d ago`
+  }
+
+  const fetchNotifications = useCallback(async () => {
+    if (!selectedProject) {
+      setNotifications([])
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/notifications?limit=10`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiNotificationsResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch notifications: ${response.statusText}`)
+      }
+
+      // Infer type from message content
+      const inferType = (message: string): string => {
+        const lowerMessage = message.toLowerCase()
+        if (lowerMessage.includes('task')) return 'task'
+        if (lowerMessage.includes('commit')) return 'commit'
+        if (lowerMessage.includes('issue')) return 'issue'
+        if (lowerMessage.includes('release')) return 'release'
+        if (lowerMessage.includes('chat') || lowerMessage.includes('message')) return 'chat'
+        if (lowerMessage.includes('monitoring')) return 'monitoring'
+        if (lowerMessage.includes('billing')) return 'billing'
+        return 'task' // default
+      }
+
+      const formattedNotifications: Notification[] = data.notifications.map((notification) => ({
+        id: notification.id.toString(),
+        type: inferType(notification.message),
+        message: notification.message,
+        time: formatTimeAgo(new Date(notification.created_at)),
+        read: notification.read,
+        created_at: notification.created_at,
+      }))
+
+      setNotifications(formattedNotifications)
+    } catch (err) {
+      console.error('Error fetching notifications:', err)
+      setNotifications([])
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
+  const markAsRead = useCallback(async (notificationIds: number[]) => {
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/notifications/mark-read`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          notification_ids: notificationIds,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.detail || `Failed to mark notifications as read: ${response.statusText}`)
+      }
+
+      // Refresh notifications after marking as read
+      await fetchNotifications()
+    } catch (err) {
+      console.error('Error marking notifications as read:', err)
+    }
+  }, [getAccessTokenSilently, fetchNotifications])
+
+  // Fetch notifications on mount and when project changes
+  useEffect(() => {
+    fetchNotifications()
+  }, [fetchNotifications])
+
+  // Poll for new notifications every 10 seconds
+  useEffect(() => {
+    if (!selectedProject) return
+
+    const interval = setInterval(() => {
+      fetchNotifications()
+    }, 10000) // Poll every 10 seconds
+
+    return () => clearInterval(interval)
+  }, [fetchNotifications, selectedProject])
   
   const unreadCount = notifications.filter(n => !n.read).length
 
@@ -127,19 +253,22 @@ export default function MainLayout() {
     return routeMap[type] || '/overview'
   }
 
-  const handleNotificationClick = (notification: typeof notifications[0]) => {
-    // Mark as read
-    setNotifications(notifications.map(n => 
-      n.id === notification.id ? { ...n, read: true } : n
-    ))
+  const handleNotificationClick = async (notification: Notification) => {
+    // Mark as read if not already read
+    if (!notification.read) {
+      await markAsRead([parseInt(notification.id)])
+    }
     
     // Navigate to the appropriate route
     const route = getNotificationRoute(notification.type)
     navigate(route)
   }
 
-  const handleMarkAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })))
+  const handleMarkAllAsRead = async () => {
+    const unreadIds = notifications.filter(n => !n.read).map(n => parseInt(n.id))
+    if (unreadIds.length > 0) {
+      await markAsRead(unreadIds)
+    }
   }
   const [projectFormData, setProjectFormData] = useState({
     projectName: '',
