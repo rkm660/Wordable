@@ -1,6 +1,9 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { CalendarIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
+import { supabase } from '../lib/supabaseClient'
+import { useProject } from '../contexts/ProjectContext'
+import toast from 'react-hot-toast'
 
 interface Message {
   id: string
@@ -12,58 +15,23 @@ interface Message {
   isRead: boolean
 }
 
+interface ApiMessage {
+  id: number
+  created_at: string
+  updated_at: string | null
+  engineer_id: number
+  message: string
+  project_id: number | null
+  client_id: string | null
+}
+
 // Mock engineer data - replace with actual API call
 const mockEngineer = {
   name: 'Rahul Matta',
   avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
 }
 
-// Mock messages - only between user and engineer
-const mockMessages: Message[] = [
-  {
-    id: '1',
-    text: 'Hey! I just pushed the latest changes to the repo. Let me know what you think.',
-    sender: 'current',
-    senderName: 'You',
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-    isRead: true,
-  },
-  {
-    id: '2',
-    text: 'Thanks! I\'ll review them shortly and get back to you.',
-    sender: 'engineer',
-    senderName: 'Rahul Matta',
-    senderAvatar: mockEngineer.avatar,
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 1000), // 2 days ago, 5 min later
-    isRead: true,
-  },
-  {
-    id: '3',
-    text: 'I\'ve completed the review. Everything looks good!',
-    sender: 'engineer',
-    senderName: 'Rahul Matta',
-    senderAvatar: mockEngineer.avatar,
-    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // Yesterday
-    isRead: true,
-  },
-  {
-    id: '4',
-    text: 'Great! What should we work on next?',
-    sender: 'current',
-    senderName: 'You',
-    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000 + 10 * 60 * 1000), // Yesterday, 10 min later
-    isRead: true,
-  },
-  {
-    id: '5',
-    text: 'Great work on the latest feature! I\'ll review it shortly.',
-    sender: 'engineer',
-    senderName: 'Rahul Matta',
-    senderAvatar: mockEngineer.avatar,
-    timestamp: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago (today)
-    isRead: false,
-  },
-]
+const ENGINEER_ID = 20714
 
 function formatMessageTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -95,8 +63,10 @@ function isSameDay(date1: Date, date2: Date): boolean {
 
 export default function Chat() {
   const { user } = useAuth0()
-  const [messages, setMessages] = useState<Message[]>(mockMessages)
+  const { selectedProject } = useProject()
+  const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -108,21 +78,103 @@ export default function Chat() {
     scrollToBottom()
   }, [messages])
 
-  const handleSendMessage = () => {
-    if (!messageInput.trim()) return
+  // Convert API message to UI message
+  const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
+    const isFromClient = apiMessage.client_id === currentUserId
+    return {
+      id: apiMessage.id.toString(),
+      text: apiMessage.message,
+      sender: isFromClient ? 'current' : 'engineer',
+      senderName: isFromClient ? (user?.name || 'You') : mockEngineer.name,
+      senderAvatar: isFromClient ? undefined : mockEngineer.avatar,
+      timestamp: new Date(apiMessage.created_at),
+      isRead: true, // Messages are always read in chat
+    }
+  }, [user?.name])
 
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: messageInput,
-      sender: 'current',
-      senderName: user?.name || 'You',
-      timestamp: new Date(),
-      isRead: false,
+  // Load messages from Supabase
+  const loadMessages = useCallback(async () => {
+    if (!selectedProject?.id || !user?.sub) {
+      setIsLoading(false)
+      return
     }
 
-    setMessages([...messages, newMessage])
+    try {
+      const { data, error } = await supabase
+        .from('Message')
+        .select('*')
+        .eq('project_id', selectedProject.id)
+        .order('created_at', { ascending: true })
+
+      if (error) throw error
+
+      const formattedMessages: Message[] = (data || []).map((msg: ApiMessage) => formatMessage(msg, user.sub))
+      setMessages(formattedMessages)
+    } catch (err) {
+      console.error('Error loading messages:', err)
+      toast.error('Failed to load messages')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject?.id, user?.sub, formatMessage])
+
+  // Subscribe to real-time changes
+  useEffect(() => {
+    if (!selectedProject?.id || !user?.sub) return
+
+    const channel = supabase
+      .channel(`messages:${selectedProject.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'Message',
+          filter: `project_id=eq.${selectedProject.id}`,
+        },
+        (payload) => {
+          const newMessage = payload.new as ApiMessage
+          const formattedMessage = formatMessage(newMessage, user.sub)
+          setMessages((prev) => [...prev, formattedMessage])
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [selectedProject?.id, user?.sub, formatMessage])
+
+  // Load messages when project or user changes
+  useEffect(() => {
+    loadMessages()
+  }, [loadMessages])
+
+  const handleSendMessage = async () => {
+    if (!messageInput.trim() || !selectedProject?.id || !user?.sub) return
+
+    const messageText = messageInput.trim()
     setMessageInput('')
-    inputRef.current?.focus()
+
+    try {
+      const { error } = await supabase
+        .from('Message')
+        .insert({
+          message: messageText,
+          project_id: selectedProject.id,
+          client_id: user.sub,
+          engineer_id: ENGINEER_ID,
+        })
+
+      if (error) throw error
+
+      inputRef.current?.focus()
+    } catch (err) {
+      console.error('Error sending message:', err)
+      toast.error('Failed to send message')
+      // Restore message input on error
+      setMessageInput(messageText)
+    }
   }
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -175,7 +227,16 @@ export default function Chat() {
 
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-        {messages.map((message, index) => {
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-gray-500">Loading messages...</p>
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-gray-500">No messages yet. Start the conversation!</p>
+          </div>
+        ) : (
+          messages.map((message, index) => {
           const isCurrentUser = message.sender === 'current'
           const isSystem = message.sender === 'system'
           const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
@@ -263,7 +324,8 @@ export default function Chat() {
               </div>
             </div>
           )
-        })}
+          })
+        )}
         <div ref={messagesEndRef} />
       </div>
 
@@ -289,7 +351,7 @@ export default function Chat() {
           </div>
           <button
             onClick={handleSendMessage}
-            disabled={!messageInput.trim()}
+            disabled={!messageInput.trim() || !selectedProject?.id || !user?.sub}
             className="px-4 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0 font-medium text-sm"
             type="button"
             style={{ height: '40px' }}
