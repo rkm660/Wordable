@@ -143,13 +143,27 @@ interface Note {
   created_at: string
 }
 
+interface ApiActivity {
+  id: number
+  name: string
+  author: string
+  project_id: number
+  created_at: string
+  updated_at: string
+}
+
+interface ApiActivitiesResponse {
+  success: boolean
+  count: number
+  activities: ApiActivity[]
+  detail?: string
+}
+
 interface Activity {
   id: string
-  action: string
-  task?: string
-  user: string
-  timestamp: Date
-  type: 'task_completed' | 'task_created' | 'task_updated' | 'blocker_added' | 'note_added'
+  name: string
+  author: string
+  created_at: string
 }
 
 // Map impact to severity for color coding
@@ -162,47 +176,6 @@ const mapImpactToSeverity = (impact: string): 'high' | 'medium' | 'low' => {
 
 
 
-const mockActivity: Activity[] = [
-  {
-    id: '1',
-    action: 'Completed task: Database setup',
-    task: '29',
-    user: 'Sarah M.',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    type: 'task_completed',
-  },
-  {
-    id: '2',
-    action: 'Created task: Implement payment integration',
-    task: '13',
-    user: 'Jennifer L.',
-    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000),
-    type: 'task_created',
-  },
-  {
-    id: '3',
-    action: 'Updated task: Build REST API endpoints',
-    task: '15',
-    user: 'Michael T.',
-    timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000),
-    type: 'task_updated',
-  },
-  {
-    id: '4',
-    action: 'Added blocker: Third-party API rate limits',
-    user: 'David K.',
-    timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000),
-    type: 'blocker_added',
-  },
-  {
-    id: '5',
-    action: 'Completed task: Deployment pipeline',
-    task: '30',
-    user: 'Sarah M.',
-    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    type: 'task_completed',
-  },
-]
 
 function formatTimeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
@@ -274,7 +247,8 @@ export default function Overview() {
   const [risksLoading, setRisksLoading] = useState(true)
   const [notes, setNotes] = useState<Note[]>([])
   const [notesLoading, setNotesLoading] = useState(true)
-  const [activity] = useState<Activity[]>(mockActivity)
+  const [activity, setActivity] = useState<Activity[]>([])
+  const [activityLoading, setActivityLoading] = useState(true)
 
   const fetchTasks = useCallback(async () => {
     if (!selectedProject) {
@@ -483,9 +457,58 @@ export default function Overview() {
     fetchRisks()
   }, [fetchRisks])
 
+  const fetchActivities = useCallback(async () => {
+    if (!selectedProject) {
+      setActivity([])
+      setActivityLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/activities`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiActivitiesResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch activities: ${response.statusText}`)
+      }
+
+      const formattedActivities: Activity[] = data.activities.map((activity) => ({
+        id: activity.id.toString(),
+        name: activity.name,
+        author: activity.author,
+        created_at: activity.created_at,
+      }))
+
+      setActivity(formattedActivities)
+    } catch (err) {
+      console.error('Error fetching activities:', err)
+      setActivity([])
+    } finally {
+      setActivityLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
   useEffect(() => {
     fetchNotes()
   }, [fetchNotes])
+
+  useEffect(() => {
+    fetchActivities()
+  }, [fetchActivities])
 
   // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
@@ -878,45 +901,34 @@ export default function Overview() {
           <h2 className="text-lg font-semibold text-gray-900">Recent Activity</h2>
         </div>
         <div className="divide-y divide-gray-100">
-          {activity.length === 0 ? (
+          {activityLoading ? (
+            <div className="p-12 text-center">
+              <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+              <p className="text-sm text-gray-500 mt-2">Loading activities...</p>
+            </div>
+          ) : activity.length === 0 ? (
             <div className="p-12 text-center">
               <p className="text-sm text-gray-500">No recent activity</p>
             </div>
           ) : (
-            activity.map((item) => {
-              const getActivityIcon = () => {
-                switch (item.type) {
-                  case 'task_completed':
-                    return <CheckCircleIcon className="h-5 w-5 text-green-500" />
-                  case 'task_created':
-                    return <ClockIcon className="h-5 w-5 text-blue-500" />
-                  case 'task_updated':
-                    return <ArrowTrendingUpIcon className="h-5 w-5 text-purple-500" />
-                  case 'blocker_added':
-                    return <ExclamationTriangleIcon className="h-5 w-5 text-red-500" />
-                  case 'note_added':
-                    return <InformationCircleIcon className="h-5 w-5 text-gray-500" />
-                  default:
-                    return <ClockIcon className="h-5 w-5 text-gray-400" />
-                }
-              }
-              return (
-                <div key={item.id} className="px-6 py-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 mt-0.5">{getActivityIcon()}</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-900">{item.action}</p>
-                      <div className="flex items-center space-x-2 mt-1">
-                        <UserIcon className="h-3 w-3 text-gray-400" />
-                        <span className="text-xs text-gray-500">{item.user}</span>
-                        <span className="text-xs text-gray-400">•</span>
-                        <span className="text-xs text-gray-500">{formatTimeAgo(item.timestamp)}</span>
-                      </div>
+            activity.map((item) => (
+              <div key={item.id} className="px-6 py-4 hover:bg-gray-50 transition-colors">
+                <div className="flex items-start space-x-3">
+                  <div className="flex-shrink-0 mt-0.5">
+                    <ClockIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-gray-900">{item.name}</p>
+                    <div className="flex items-center space-x-2 mt-1">
+                      <UserIcon className="h-3 w-3 text-gray-400" />
+                      <span className="text-xs text-gray-500">{item.author}</span>
+                      <span className="text-xs text-gray-400">•</span>
+                      <span className="text-xs text-gray-500">{formatTimeAgo(new Date(item.created_at))}</span>
                     </div>
                   </div>
                 </div>
-              )
-            })
+              </div>
+            ))
           )}
         </div>
       </div>
