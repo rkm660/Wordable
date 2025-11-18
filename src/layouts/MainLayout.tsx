@@ -806,7 +806,7 @@ export default function MainLayout() {
                 <span className="sr-only">View notifications</span>
                 <BellIcon className="h-6 w-6 text-gray-600" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">
+                  <span className={`absolute top-0 right-0 flex items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white ${unreadCount > 9 ? 'h-5 w-5 px-0.5' : 'h-4 w-4'}`}>
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
