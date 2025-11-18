@@ -25,7 +25,6 @@ interface ApiMessage {
   recipient_id: string
 }
 
-// Mock engineer data - replace with actual API call
 const mockEngineer = {
   name: 'Rahul Matta',
   avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
@@ -121,7 +120,6 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
-  // Real-time subscription with automatic reconnection and periodic refresh
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
@@ -131,13 +129,11 @@ export default function Chat() {
     const setupSubscription = () => {
       if (!isMounted) return
 
-      // Clean up existing channel if any
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current)
         channelRef.current = null
       }
 
-      // Clear any pending reconnection
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
         reconnectTimeoutRef.current = null
@@ -157,7 +153,6 @@ export default function Chat() {
             if (!isMounted) return
             const newMessage = payload.new as ApiMessage
             
-            // Only process messages where current user is sender or recipient
             if (newMessage.sender_id !== user.sub && newMessage.recipient_id !== user.sub) {
               return
             }
@@ -192,7 +187,6 @@ export default function Chat() {
 
     setupSubscription()
 
-    // Periodic refresh as fallback (every 5 seconds)
     const refreshInterval = setInterval(() => {
       if (isMounted) {
         loadMessages()
@@ -219,19 +213,16 @@ export default function Chat() {
     loadMessages()
   }, [loadMessages])
 
-  // Reload messages when page becomes visible or network comes back online
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        // Reload messages when tab becomes visible
         loadMessages()
       }
     }
 
     const handleOnline = () => {
-      // Reload messages when network comes back online
       loadMessages()
     }
 
@@ -250,7 +241,6 @@ export default function Chat() {
     const messageText = messageInput.trim()
     setMessageInput('')
 
-    // Optimistic update - add message immediately
     const tempId = `temp-${Date.now()}`
     const optimisticMessage: Message = {
       id: tempId,
@@ -276,7 +266,6 @@ export default function Chat() {
 
       if (error) throw error
 
-      // Replace optimistic message with real message from server
       if (data) {
         const realMessage = formatMessage(data as ApiMessage, user.sub)
         setMessages((prev) => {
@@ -291,9 +280,7 @@ export default function Chat() {
     } catch (err) {
       console.error('Error sending message:', err)
       toast.error('Failed to send message')
-      // Remove optimistic message on error
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
-      // Restore message input on error
       setMessageInput(messageText)
     }
   }
@@ -307,7 +294,6 @@ export default function Chat() {
 
   return (
     <div className="flex fixed top-14 left-0 md:left-56 right-0 bottom-0 m-6 rounded-lg border border-gray-200 bg-white shadow-sm z-10 flex-col">
-      {/* Chat Header */}
       <div className="p-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center space-x-3">
           {mockEngineer.avatar ? (
@@ -346,7 +332,6 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
@@ -363,7 +348,6 @@ export default function Chat() {
           const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
           const showDateSeparator = index === 0 || !isSameDay(message.timestamp, messages[index - 1].timestamp)
 
-          // System/notification messages are centered
           if (isSystem) {
             return (
               <div key={message.id}>
@@ -450,7 +434,6 @@ export default function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Message Input */}
       <div className="p-4 border-t border-gray-200 bg-white flex-shrink-0">
         <div className="flex items-stretch space-x-3">
           <div className="flex-1">
