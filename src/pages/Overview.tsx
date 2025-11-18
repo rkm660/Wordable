@@ -70,12 +70,28 @@ const mapCategory = (apiCategory: string): CardCategory => {
   return 'feature'
 }
 
+interface ApiBlocker {
+  id: number
+  name: string
+  description: string
+  impact: string
+  project_id: number
+  created_at: string
+  updated_at: string
+}
+
+interface ApiBlockersResponse {
+  success: boolean
+  count: number
+  blockers: ApiBlocker[]
+  detail?: string
+}
+
 interface Blocker {
   id: string
-  title: string
+  name: string
   description: string
-  severity: 'high' | 'medium' | 'low'
-  relatedTask?: string
+  impact: string
 }
 
 interface Risk {
@@ -103,23 +119,13 @@ interface Activity {
   type: 'task_completed' | 'task_created' | 'task_updated' | 'blocker_added' | 'note_added'
 }
 
-// Mock data
-const mockBlockers: Blocker[] = [
-  {
-    id: '1',
-    title: 'Third-party API rate limits',
-    description: 'Stripe API has strict rate limits that may impact payment processing during peak times',
-    severity: 'medium',
-    relatedTask: '13',
-  },
-  {
-    id: '2',
-    title: 'Database migration complexity',
-    description: 'Complex schema changes require careful migration strategy to avoid downtime',
-    severity: 'high',
-    relatedTask: '2',
-  },
-]
+// Map impact to severity for color coding
+const mapImpactToSeverity = (impact: string): 'high' | 'medium' | 'low' => {
+  const normalized = impact.toLowerCase().trim()
+  if (normalized.includes('high') || normalized.includes('critical')) return 'high'
+  if (normalized.includes('medium') || normalized.includes('moderate')) return 'medium'
+  return 'low'
+}
 
 const mockRisks: Risk[] = [
   {
@@ -255,7 +261,8 @@ export default function Overview() {
   const { selectedProject } = useProject()
   const [lists, setLists] = useState<List[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [blockers] = useState<Blocker[]>(mockBlockers)
+  const [blockers, setBlockers] = useState<Blocker[]>([])
+  const [blockersLoading, setBlockersLoading] = useState(true)
   const [risks] = useState<Risk[]>(mockRisks)
   const [notes] = useState<Note[]>(mockNotes)
   const [activity] = useState<Activity[]>(mockActivity)
@@ -319,9 +326,58 @@ export default function Overview() {
     }
   }, [selectedProject, getAccessTokenSilently])
 
+  const fetchBlockers = useCallback(async () => {
+    if (!selectedProject) {
+      setBlockers([])
+      setBlockersLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/blockers`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiBlockersResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch blockers: ${response.statusText}`)
+      }
+
+      const formattedBlockers: Blocker[] = data.blockers.map((blocker) => ({
+        id: blocker.id.toString(),
+        name: blocker.name,
+        description: blocker.description,
+        impact: blocker.impact,
+      }))
+
+      setBlockers(formattedBlockers)
+    } catch (err) {
+      console.error('Error fetching blockers:', err)
+      setBlockers([])
+    } finally {
+      setBlockersLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
   useEffect(() => {
     fetchTasks()
   }, [fetchTasks])
+
+  useEffect(() => {
+    fetchBlockers()
+  }, [fetchBlockers])
 
   // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
@@ -606,23 +662,25 @@ export default function Overview() {
             </div>
           </div>
           <div className="p-6 space-y-4">
-            {blockers.length === 0 ? (
+            {blockersLoading ? (
+              <div className="text-center py-4">
+                <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+                <p className="text-sm text-gray-500 mt-2">Loading blockers...</p>
+              </div>
+            ) : blockers.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-4">No blockers at this time</p>
             ) : (
               blockers.map((blocker) => (
                 <div key={blocker.id} className="border-l-4 border-red-400 pl-4 py-2">
                   <div className="flex items-start justify-between mb-1">
-                    <h3 className="text-sm font-semibold text-gray-900">{blocker.title}</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">{blocker.name}</h3>
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(blocker.severity)}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(mapImpactToSeverity(blocker.impact))}`}
                     >
-                      {blocker.severity}
+                      {blocker.impact}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 mt-1">{blocker.description}</p>
-                  {blocker.relatedTask && (
-                    <p className="text-xs text-gray-500 mt-2">Related to task #{blocker.relatedTask}</p>
-                  )}
                 </div>
               ))
             )}
