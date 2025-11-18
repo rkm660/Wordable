@@ -247,6 +247,18 @@ export default function MainLayout() {
   useEffect(() => {
     fetchNotifications()
   }, [fetchNotifications])
+
+  // Listen for notifications updated event from Notifications page
+  useEffect(() => {
+    const handleNotificationsUpdated = () => {
+      fetchNotifications()
+    }
+
+    window.addEventListener('notifications-updated', handleNotificationsUpdated)
+    return () => {
+      window.removeEventListener('notifications-updated', handleNotificationsUpdated)
+    }
+  }, [fetchNotifications])
   
   const unreadCount = notifications.filter(n => !n.read).length
 

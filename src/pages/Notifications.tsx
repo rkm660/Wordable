@@ -173,6 +173,9 @@ export default function Notifications() {
         // Fallback: refresh from server if response doesn't include notifications
         await fetchNotifications()
       }
+
+      // Dispatch event to notify MainLayout to refetch notifications
+      window.dispatchEvent(new CustomEvent('notifications-updated'))
     } catch (err) {
       console.error('Error marking notifications as read:', err)
       toast.error('Failed to mark notifications as read')
@@ -207,6 +210,7 @@ export default function Notifications() {
     const unreadIds = notifications.filter(n => !n.read).map(n => parseInt(n.id))
     if (unreadIds.length > 0) {
       await markAsRead(unreadIds)
+      
       toast.success('All notifications marked as read', {
         duration: 3000,
         position: 'top-right',
