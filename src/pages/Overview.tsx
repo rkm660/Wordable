@@ -769,7 +769,7 @@ export default function Overview() {
               <h2 className="text-lg font-semibold text-gray-900">Blockers</h2>
             </div>
           </div>
-          <div className="p-6 space-y-4">
+          <div className="p-6 space-y-4 max-h-96 overflow-y-auto">
             {blockersLoading ? (
               <div className="text-center py-4">
                 <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
@@ -806,7 +806,7 @@ export default function Overview() {
               <h2 className="text-lg font-semibold text-gray-900">Risks</h2>
             </div>
           </div>
-          <div className="p-6 space-y-4">
+          <div className="p-6 space-y-4 max-h-96 overflow-y-auto">
             {risksLoading ? (
               <div className="text-center py-4">
                 <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
