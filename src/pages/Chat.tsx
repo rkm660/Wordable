@@ -69,6 +69,9 @@ export default function Chat() {
   const [isLoading, setIsLoading] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const reconnectAttemptsRef = useRef(0)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -118,48 +121,128 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
-  // Real-time subscription for new messages
+  // Real-time subscription with automatic reconnection and periodic refresh
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
+    let isMounted = true
     const channelName = `messages:${selectedProject.id}:${user.sub}`
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'Message',
-          filter: `project_id=eq.${selectedProject.id}`,
-        },
-        (payload) => {
-          const newMessage = payload.new as ApiMessage
-          
-          // Only process messages where current user is sender or recipient
-          if (newMessage.sender_id !== user.sub && newMessage.recipient_id !== user.sub) {
-            return
-          }
+    
+    const setupSubscription = () => {
+      if (!isMounted) return
 
-          const formattedMessage = formatMessage(newMessage, user.sub)
-          setMessages((prev) => {
-            // Avoid duplicates
-            const exists = prev.some((msg) => msg.id === formattedMessage.id)
-            if (exists) return prev
-            return [...prev, formattedMessage]
-          })
-        }
-      )
-      .subscribe()
+      // Clean up existing channel if any
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current)
+        channelRef.current = null
+      }
+
+      // Clear any pending reconnection
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
+      }
+
+      const channel = supabase
+        .channel(channelName)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'Message',
+            filter: `project_id=eq.${selectedProject.id}`,
+          },
+          (payload) => {
+            if (!isMounted) return
+            const newMessage = payload.new as ApiMessage
+            
+            // Only process messages where current user is sender or recipient
+            if (newMessage.sender_id !== user.sub && newMessage.recipient_id !== user.sub) {
+              return
+            }
+
+            const formattedMessage = formatMessage(newMessage, user.sub)
+            setMessages((prev) => {
+              const exists = prev.some((msg) => msg.id === formattedMessage.id)
+              if (exists) return prev
+              return [...prev, formattedMessage]
+            })
+          }
+        )
+        .subscribe((status) => {
+          if (!isMounted) return
+          
+          if (status === 'SUBSCRIBED') {
+            reconnectAttemptsRef.current = 0
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            reconnectAttemptsRef.current += 1
+            const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current - 1), 10000)
+            
+            reconnectTimeoutRef.current = setTimeout(() => {
+              if (isMounted) {
+                setupSubscription()
+              }
+            }, delay)
+          }
+        })
+
+      channelRef.current = channel
+    }
+
+    setupSubscription()
+
+    // Periodic refresh as fallback (every 5 seconds)
+    const refreshInterval = setInterval(() => {
+      if (isMounted) {
+        loadMessages()
+      }
+    }, 5000)
 
     return () => {
-      supabase.removeChannel(channel)
+      isMounted = false
+      clearInterval(refreshInterval)
+      
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current)
+        channelRef.current = null
+      }
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
+      }
+      reconnectAttemptsRef.current = 0
     }
-  }, [selectedProject?.id, user?.sub, formatMessage])
+  }, [selectedProject?.id, user?.sub, formatMessage, loadMessages])
 
   useEffect(() => {
     loadMessages()
   }, [loadMessages])
+
+  // Reload messages when page becomes visible or network comes back online
+  useEffect(() => {
+    if (!selectedProject?.id || !user?.sub) return
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Reload messages when tab becomes visible
+        loadMessages()
+      }
+    }
+
+    const handleOnline = () => {
+      // Reload messages when network comes back online
+      loadMessages()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('online', handleOnline)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('online', handleOnline)
+    }
+  }, [selectedProject?.id, user?.sub, loadMessages])
 
   const handleSendMessage = async () => {
     if (!messageInput.trim() || !selectedProject?.id || !user?.sub) return
