@@ -11,7 +11,7 @@ interface ApiNotification {
   id: number
   message: string
   project_id: number
-  read: boolean
+  marked_read: string | null
   created_at: string
   updated_at: string
 }
@@ -21,6 +21,12 @@ interface ApiNotificationsResponse {
   count: number
   notifications: ApiNotification[]
   detail?: string
+}
+
+interface MarkReadResponse {
+  success: boolean
+  message: string
+  notifications: ApiNotification[]
 }
 
 interface Notification {
@@ -92,27 +98,16 @@ export default function Notifications() {
         throw new Error(data.detail || `Failed to fetch notifications: ${response.statusText}`)
       }
 
-      // Infer type from message content
-      const inferType = (message: string): string => {
-        const lowerMessage = message.toLowerCase()
-        if (lowerMessage.includes('task')) return 'task'
-        if (lowerMessage.includes('commit')) return 'commit'
-        if (lowerMessage.includes('issue')) return 'issue'
-        if (lowerMessage.includes('release')) return 'release'
-        if (lowerMessage.includes('chat') || lowerMessage.includes('message')) return 'chat'
-        if (lowerMessage.includes('monitoring')) return 'monitoring'
-        if (lowerMessage.includes('billing')) return 'billing'
-        return 'task' // default
-      }
-
-      const formattedNotifications: Notification[] = data.notifications.map((notification) => ({
+      const formatNotification = (notification: ApiNotification): Notification => ({
         id: notification.id.toString(),
-        type: inferType(notification.message),
+        type: 'task', // Default type
         message: notification.message,
         time: formatTimeAgo(new Date(notification.created_at)),
-        read: notification.read,
+        read: notification.marked_read !== null,
         created_at: notification.created_at,
-      }))
+      })
+
+      const formattedNotifications: Notification[] = data.notifications.map(formatNotification)
 
       setNotifications(formattedNotifications)
     } catch (err) {
@@ -124,13 +119,6 @@ export default function Notifications() {
   }, [selectedProject, getAccessTokenSilently])
 
   const markAsRead = useCallback(async (notificationIds: number[]) => {
-    // Optimistically update the UI immediately
-    setNotifications(prevNotifications =>
-      prevNotifications.map(n =>
-        notificationIds.includes(parseInt(n.id)) ? { ...n, read: true } : n
-      )
-    )
-
     try {
       const accessToken = await getAccessTokenSilently({
         authorizationParams: {
@@ -155,13 +143,39 @@ export default function Notifications() {
         throw new Error(errorData.detail || `Failed to mark notifications as read: ${response.statusText}`)
       }
 
-      // Refresh notifications after marking as read to ensure consistency
-      await fetchNotifications()
+      // Get the updated notifications from the response
+      const markReadData: MarkReadResponse = await response.json()
+      
+      // Update UI with the notifications from the mark-read response
+      if (markReadData.notifications && markReadData.notifications.length > 0) {
+        setNotifications(prevNotifications => {
+          const updatedMap = new Map(
+            markReadData.notifications.map(n => [
+              n.id.toString(),
+              {
+                id: n.id.toString(),
+                type: 'task', // Default type
+                message: n.message,
+                time: formatTimeAgo(new Date(n.created_at)),
+                read: n.marked_read !== null,
+                created_at: n.created_at,
+              }
+            ])
+          )
+          
+          // Merge with existing notifications, updating the ones that were marked as read
+          return prevNotifications.map(n => {
+            const updated = updatedMap.get(n.id)
+            return updated || n
+          })
+        })
+      } else {
+        // Fallback: refresh from server if response doesn't include notifications
+        await fetchNotifications()
+      }
     } catch (err) {
       console.error('Error marking notifications as read:', err)
       toast.error('Failed to mark notifications as read')
-      // Revert optimistic update on error
-      await fetchNotifications()
     }
   }, [getAccessTokenSilently, fetchNotifications])
 
@@ -169,17 +183,6 @@ export default function Notifications() {
   useEffect(() => {
     fetchNotifications()
   }, [fetchNotifications])
-
-  // Poll for new notifications every 10 seconds
-  useEffect(() => {
-    if (!selectedProject) return
-
-    const interval = setInterval(() => {
-      fetchNotifications()
-    }, 10000) // Poll every 10 seconds
-
-    return () => clearInterval(interval)
-  }, [fetchNotifications, selectedProject])
 
   // Sort notifications in reverse chronological order (newest first)
   const sortedNotifications = [...notifications].sort((a, b) => {
