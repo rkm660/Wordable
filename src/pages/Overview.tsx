@@ -94,12 +94,30 @@ interface Blocker {
   impact: string
 }
 
+interface ApiRisk {
+  id: number
+  name: string
+  description: string
+  impact: string
+  probability: string
+  project_id: number
+  created_at: string
+  updated_at: string
+}
+
+interface ApiRisksResponse {
+  success: boolean
+  count: number
+  risks: ApiRisk[]
+  detail?: string
+}
+
 interface Risk {
   id: string
-  title: string
+  name: string
   description: string
-  impact: 'high' | 'medium' | 'low'
-  probability: 'high' | 'medium' | 'low'
+  impact: string
+  probability: string
 }
 
 interface Note {
@@ -127,22 +145,6 @@ const mapImpactToSeverity = (impact: string): 'high' | 'medium' | 'low' => {
   return 'low'
 }
 
-const mockRisks: Risk[] = [
-  {
-    id: '1',
-    title: 'Scope creep in authentication',
-    description: 'Additional security requirements may extend timeline',
-    impact: 'medium',
-    probability: 'medium',
-  },
-  {
-    id: '2',
-    title: 'Third-party service dependencies',
-    description: 'Delays in external service integrations could impact delivery',
-    impact: 'high',
-    probability: 'low',
-  },
-]
 
 const mockNotes: Note[] = [
   {
@@ -263,7 +265,8 @@ export default function Overview() {
   const [isLoading, setIsLoading] = useState(true)
   const [blockers, setBlockers] = useState<Blocker[]>([])
   const [blockersLoading, setBlockersLoading] = useState(true)
-  const [risks] = useState<Risk[]>(mockRisks)
+  const [risks, setRisks] = useState<Risk[]>([])
+  const [risksLoading, setRisksLoading] = useState(true)
   const [notes] = useState<Note[]>(mockNotes)
   const [activity] = useState<Activity[]>(mockActivity)
 
@@ -375,9 +378,59 @@ export default function Overview() {
     fetchTasks()
   }, [fetchTasks])
 
+  const fetchRisks = useCallback(async () => {
+    if (!selectedProject) {
+      setRisks([])
+      setRisksLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/risks`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiRisksResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch risks: ${response.statusText}`)
+      }
+
+      const formattedRisks: Risk[] = data.risks.map((risk) => ({
+        id: risk.id.toString(),
+        name: risk.name,
+        description: risk.description,
+        impact: risk.impact,
+        probability: risk.probability,
+      }))
+
+      setRisks(formattedRisks)
+    } catch (err) {
+      console.error('Error fetching risks:', err)
+      setRisks([])
+    } finally {
+      setRisksLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
   useEffect(() => {
     fetchBlockers()
   }, [fetchBlockers])
+
+  useEffect(() => {
+    fetchRisks()
+  }, [fetchRisks])
 
   // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
@@ -696,15 +749,20 @@ export default function Overview() {
             </div>
           </div>
           <div className="p-6 space-y-4">
-            {risks.length === 0 ? (
+            {risksLoading ? (
+              <div className="text-center py-4">
+                <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+                <p className="text-sm text-gray-500 mt-2">Loading risks...</p>
+              </div>
+            ) : risks.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-4">No identified risks</p>
             ) : (
               risks.map((risk) => (
                 <div key={risk.id} className="border-l-4 border-orange-400 pl-4 py-2">
                   <div className="flex items-start justify-between mb-1">
-                    <h3 className="text-sm font-semibold text-gray-900">{risk.title}</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">{risk.name}</h3>
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(risk.impact)}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(mapImpactToSeverity(risk.impact))}`}
                     >
                       {risk.impact}
                     </span>
