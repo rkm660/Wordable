@@ -124,6 +124,13 @@ export default function Notifications() {
   }, [selectedProject, getAccessTokenSilently])
 
   const markAsRead = useCallback(async (notificationIds: number[]) => {
+    // Optimistically update the UI immediately
+    setNotifications(prevNotifications =>
+      prevNotifications.map(n =>
+        notificationIds.includes(parseInt(n.id)) ? { ...n, read: true } : n
+      )
+    )
+
     try {
       const accessToken = await getAccessTokenSilently({
         authorizationParams: {
@@ -148,11 +155,13 @@ export default function Notifications() {
         throw new Error(errorData.detail || `Failed to mark notifications as read: ${response.statusText}`)
       }
 
-      // Refresh notifications after marking as read
+      // Refresh notifications after marking as read to ensure consistency
       await fetchNotifications()
     } catch (err) {
       console.error('Error marking notifications as read:', err)
       toast.error('Failed to mark notifications as read')
+      // Revert optimistic update on error
+      await fetchNotifications()
     }
   }, [getAccessTokenSilently, fetchNotifications])
 
