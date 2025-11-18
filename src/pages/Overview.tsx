@@ -232,6 +232,19 @@ function getSeverityColor(severity: string) {
   }
 }
 
+function getImpactBorderColor(severity: string): string {
+  switch (severity) {
+    case 'high':
+      return 'border-red-400'
+    case 'medium':
+      return 'border-yellow-400'
+    case 'low':
+      return 'border-blue-400'
+    default:
+      return 'border-gray-400'
+  }
+}
+
 function getStatusColor(status: string): string {
   const normalized = status.toLowerCase()
   switch (normalized) {
@@ -765,19 +778,22 @@ export default function Overview() {
             ) : blockers.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-4">No blockers at this time</p>
             ) : (
-              blockers.map((blocker) => (
-                <div key={blocker.id} className="border-l-4 border-red-400 pl-4 py-2">
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className="text-sm font-semibold text-gray-900">{blocker.name}</h3>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(mapImpactToSeverity(blocker.impact))}`}
-                    >
-                      {blocker.impact}
-                    </span>
+              blockers.map((blocker) => {
+                const severity = mapImpactToSeverity(blocker.impact)
+                return (
+                  <div key={blocker.id} className={`border-l-4 ${getImpactBorderColor(severity)} pl-4 py-2`}>
+                    <div className="flex items-start justify-between mb-1">
+                      <h3 className="text-sm font-semibold text-gray-900">{blocker.name}</h3>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(severity)}`}
+                      >
+                        {blocker.impact}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-1">{blocker.description}</p>
                   </div>
-                  <p className="text-xs text-gray-600 mt-1">{blocker.description}</p>
-                </div>
-              ))
+                )
+              })
             )}
           </div>
         </div>
@@ -799,22 +815,25 @@ export default function Overview() {
             ) : risks.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-4">No identified risks</p>
             ) : (
-              risks.map((risk) => (
-                <div key={risk.id} className="border-l-4 border-orange-400 pl-4 py-2">
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className="text-sm font-semibold text-gray-900">{risk.name}</h3>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(mapImpactToSeverity(risk.impact))}`}
-                    >
-                      {risk.impact}
-                    </span>
+              risks.map((risk) => {
+                const severity = mapImpactToSeverity(risk.impact)
+                return (
+                  <div key={risk.id} className={`border-l-4 ${getImpactBorderColor(severity)} pl-4 py-2`}>
+                    <div className="flex items-start justify-between mb-1">
+                      <h3 className="text-sm font-semibold text-gray-900">{risk.name}</h3>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getSeverityColor(severity)}`}
+                      >
+                        {risk.impact}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-1">{risk.description}</p>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Probability: <span className="font-medium capitalize">{risk.probability}</span>
+                    </p>
                   </div>
-                  <p className="text-xs text-gray-600 mt-1">{risk.description}</p>
-                  <p className="text-xs text-gray-500 mt-2">
-                    Probability: <span className="font-medium capitalize">{risk.probability}</span>
-                  </p>
-                </div>
-              ))
+                )
+              })
             )}
           </div>
         </div>
