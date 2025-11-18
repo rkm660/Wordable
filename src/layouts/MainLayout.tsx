@@ -841,8 +841,8 @@ export default function MainLayout() {
                       <Menu.Item key={notification.id}>
                         {({ active, close }) => (
                           <div
-                            onClick={() => {
-                              handleNotificationClick(notification)
+                            onClick={async () => {
+                              await handleNotificationClick(notification)
                               close()
                             }}
                             className={classNames(

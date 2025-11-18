@@ -22,12 +22,19 @@ echo ""
 create_notification() {
   local message="$1"
   
+  # Use jq to properly escape JSON, or fallback to manual escaping
+  if command -v jq &> /dev/null; then
+    json_data=$(jq -n --arg msg "$message" '{message: $msg}')
+  else
+    # Manual escaping: escape backslashes and quotes
+    escaped_message=$(echo "$message" | sed 's/\\/\\\\/g' | sed 's/"/\\"/g')
+    json_data="{\"message\": \"$escaped_message\"}"
+  fi
+  
   response=$(curl -s -w "\n%{http_code}" -X POST "$API_BASE_URL/api/projects/$PROJECT_ID/notifications" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $AUTH_TOKEN" \
-    -d "{
-      \"message\": \"$message\"
-    }")
+    -d "$json_data")
   
   http_code=$(echo "$response" | tail -n1)
   body=$(echo "$response" | sed '$d')

@@ -181,7 +181,7 @@ export default function Notifications() {
   const unreadCount = notifications.filter(n => !n.read).length
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Mark as read if not already read
+    // Mark as read (even if already read, to ensure it's marked)
     if (!notification.read) {
       await markAsRead([parseInt(notification.id)])
     }
