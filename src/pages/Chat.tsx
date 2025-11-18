@@ -72,13 +72,25 @@ export default function Chat() {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reconnectAttemptsRef = useRef(0)
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToBottom = (instant = false) => {
+    if (instant) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
   }
 
+  const isInitialLoadRef = useRef(true)
+
   useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+    if (messages.length > 0 && !isLoading) {
+      // Instant scroll on initial load, smooth scroll for new messages
+      scrollToBottom(isInitialLoadRef.current)
+      if (isInitialLoadRef.current) {
+        isInitialLoadRef.current = false
+      }
+    }
+  }, [messages, isLoading])
 
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
     const isFromClient = apiMessage.sender_id === currentUserId
@@ -99,6 +111,9 @@ export default function Chat() {
       setIsLoading(false)
       return
     }
+
+    // Reset initial load flag when loading new project's messages
+    isInitialLoadRef.current = true
 
     try {
       const { data, error } = await supabase
