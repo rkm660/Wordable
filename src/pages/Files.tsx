@@ -12,6 +12,7 @@ interface ApiFile {
   project_id: number
   name: string
   path: string
+  download_url?: string // Optional signed URL from files list
 }
 
 interface ApiFilesResponse {
@@ -27,6 +28,7 @@ interface FileItem {
   type: string
   uploadedAt: Date
   path?: string
+  downloadUrl?: string // Cached signed URL (may expire)
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
@@ -142,6 +144,7 @@ export default function Files() {
           type: mimeType,
           uploadedAt: new Date(file.created_at),
           path: file.path,
+          downloadUrl: file.download_url, // Use signed URL if provided
         }
       })
 
@@ -232,14 +235,6 @@ export default function Files() {
   }
 
   const handleDownloadFile = async (file: FileItem) => {
-    if (!file.path) {
-      toast.error('File path not available', {
-        duration: 3000,
-        position: 'top-right',
-      })
-      return
-    }
-
     try {
       const accessToken = await getAccessTokenSilently({
         authorizationParams: {
@@ -248,33 +243,41 @@ export default function Files() {
         },
       })
 
-      // Construct download URL - assuming files are served from the API
-      // You may need to adjust this based on your backend file serving setup
-      const downloadUrl = `${API_BASE_URL}/api/files/${file.id}/download`
-      
-      // Fetch the file
-      const response = await fetch(downloadUrl, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
+      let downloadUrl: string
 
-      if (!response.ok) {
-        throw new Error('Failed to download file')
+      // Option 1: Use cached download_url if available and not expired
+      if (file.downloadUrl) {
+        downloadUrl = file.downloadUrl
+      } else {
+        // Option 2: Get a fresh signed URL from the download endpoint
+        const response = await fetch(`${API_BASE_URL}/api/files/${file.id}/download`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}))
+          throw new Error(errorData.detail || errorData.message || 'Failed to get download URL')
+        }
+
+        const data = await response.json()
+        
+        if (!data.success || !data.download_url) {
+          throw new Error('Invalid download URL response')
+        }
+
+        downloadUrl = data.download_url
       }
 
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = file.name
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
+      // Open the signed URL in a new window/tab to trigger download
+      window.open(downloadUrl, '_blank')
     } catch (err) {
       console.error('Error downloading file:', err)
-      toast.error('Failed to download file', {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to download file'
+      toast.error(errorMessage, {
         duration: 3000,
         position: 'top-right',
         style: {
