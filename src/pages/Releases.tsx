@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import {
   RocketLaunchIcon,
   EyeIcon,
@@ -10,6 +11,26 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useProject } from '../contexts/ProjectContext'
+import { XMarkIcon } from '@heroicons/react/24/outline'
+
+interface ApiRelease {
+  id: number
+  project_id: number
+  version: string
+  environment: string
+  status: string
+  release_notes: string
+  created_at: string
+  updated_at?: string
+}
+
+interface ApiReleasesResponse {
+  success: boolean
+  count?: number
+  releases?: ApiRelease[]
+  detail?: string
+}
 
 interface Release {
   id: string
@@ -20,6 +41,41 @@ interface Release {
   releaseNotes: string[]
   deployedBy: string
   environment: 'production' | 'staging' | 'preview'
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+// Map API status to UI status
+const mapApiStatusToUI = (apiStatus: string): Release['status'] => {
+  const normalized = apiStatus.toLowerCase()
+  if (normalized === 'live' || normalized === 'deployed') return 'live'
+  if (normalized === 'draft') return 'draft'
+  if (normalized === 'previous') return 'expired'
+  if (normalized === 'failed' || normalized === 'error') return 'failed'
+  if (normalized === 'preview' || normalized === 'staging') return 'preview'
+  return 'expired'
+}
+
+// Format API release to UI release
+const formatRelease = (apiRelease: ApiRelease): Release => {
+  // Parse release notes - comma-delimited
+  const releaseNotes = apiRelease.release_notes
+    ? apiRelease.release_notes
+        .split(',')
+        .map((note) => note.trim())
+        .filter((note) => note.length > 0)
+    : []
+
+  return {
+    id: apiRelease.id.toString(),
+    version: apiRelease.version,
+    status: mapApiStatusToUI(apiRelease.status),
+    releaseDate: new Date(apiRelease.created_at),
+    description: releaseNotes[0] || 'Release notes',
+    releaseNotes: releaseNotes.length > 0 ? releaseNotes : ['No release notes'],
+    deployedBy: 'System',
+    environment: (apiRelease.environment as 'production' | 'staging' | 'preview') || 'production',
+  }
 }
 
 // Mock releases data
@@ -153,25 +209,70 @@ function getStatusLabel(status: Release['status']) {
 }
 
 export default function Releases() {
-  const [currentVersion] = useState<Release>({
-    id: 'current',
-    version: 'v2.2.0',
-    status: 'draft',
-    releaseDate: new Date(),
-    description: 'Latest updates with enhanced features and bug fixes',
-    releaseNotes: [
-      'New real-time collaboration features',
-      'Improved performance and stability',
-      'Enhanced security measures',
-      'Updated UI components',
-      'Bug fixes and optimizations',
-    ],
-    deployedBy: 'Rahul M.',
-    environment: 'staging',
-  })
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [releases, setReleases] = useState<Release[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const [isGoingLive, setIsGoingLive] = useState(false)
   const [expandedRelease, setExpandedRelease] = useState<string | null>(null)
+
+  const fetchReleases = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/releases?limit=10`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiReleasesResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch releases')
+      }
+
+      if (data.success && data.releases) {
+        const formattedReleases = data.releases.map(formatRelease)
+        setReleases(formattedReleases)
+      }
+    } catch (err) {
+      console.error('Error fetching releases:', err)
+      toast.error('Failed to load releases. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+      setReleases([])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject?.id, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchReleases()
+  }, [fetchReleases])
 
   const handlePreview = async () => {
     setIsPreviewing(true)
@@ -218,8 +319,6 @@ export default function Releases() {
     })
   }
 
-  const allReleases = [currentVersion, ...mockReleases]
-
   return (
     <div className="space-y-6">
       <div>
@@ -231,8 +330,18 @@ export default function Releases() {
 
       {/* Releases List */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-        <div className="divide-y divide-gray-200">
-          {allReleases.map((release) => (
+        {isLoading ? (
+          <div className="p-12 text-center">
+            <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+            <p className="text-sm text-gray-500 mt-2">Loading releases...</p>
+          </div>
+        ) : releases.length === 0 ? (
+          <div className="p-12 text-center">
+            <p className="text-sm text-gray-500">No releases yet</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-200">
+            {releases.map((release) => (
             <div key={release.id} className="p-6 hover:bg-gray-50 transition-colors">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -244,37 +353,6 @@ export default function Releases() {
                       </span>
                       <span className={getStatusBadge(release.status)}>{getStatusLabel(release.status)}</span>
                     </div>
-                    {release.id === 'current' && (
-                      <div className="flex items-center space-x-3 ml-4">
-                        <button
-                          onClick={handlePreview}
-                          disabled={isPreviewing || isGoingLive}
-                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
-                        >
-                          <EyeIcon className="h-4 w-4" />
-                          <span>{isPreviewing ? 'Deploying...' : 'Preview'}</span>
-                        </button>
-                        <button
-                          onClick={handleGoLive}
-                          disabled={isPreviewing || isGoingLive}
-                          className="flex items-center space-x-2 px-3 py-1.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs"
-                        >
-                          <RocketLaunchIcon className="h-4 w-4" />
-                          <span>{isGoingLive ? 'Deploying...' : 'Go Live'}</span>
-                        </button>
-                      </div>
-                    )}
-                    {release.status === 'live' && release.id !== 'current' && (
-                      <div className="flex items-center space-x-3 ml-4">
-                        <button
-                          onClick={() => window.open('https://app.lively.com', '_blank')}
-                          className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs"
-                        >
-                          <EyeIcon className="h-4 w-4" />
-                          <span>Preview</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
 
                   <p className="text-sm text-gray-700 mb-3">{release.description}</p>
@@ -318,8 +396,9 @@ export default function Releases() {
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
