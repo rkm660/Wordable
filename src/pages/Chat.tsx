@@ -77,8 +77,18 @@ export default function Chat() {
   const lastMarkedMessageIdRef = useRef<number | null>(null)
   const apiMessagesRef = useRef<ApiMessage[]>([])
   const isInitialLoadRef = useRef(true)
+  const isUserScrollingRef = useRef(false)
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  const isNearBottom = (): boolean => {
+    if (!messagesContainerRef.current) return true
+    const container = messagesContainerRef.current
+    const threshold = 100 // pixels from bottom
+    return container.scrollHeight - container.scrollTop - container.clientHeight < threshold
+  }
 
   const scrollToBottom = (instant = false) => {
+    if (isUserScrollingRef.current && !instant) return
     messagesEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' })
   }
 
@@ -161,15 +171,47 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
-  // Scroll to bottom on new messages
+  // Scroll to bottom on initial load or when new messages arrive (only if user is already at bottom)
   useEffect(() => {
     if (messages.length > 0 && !isLoading) {
-      scrollToBottom(isInitialLoadRef.current)
       if (isInitialLoadRef.current) {
+        // Always scroll on initial load
+        scrollToBottom(true)
         isInitialLoadRef.current = false
+      } else if (isNearBottom() && !isUserScrollingRef.current) {
+        // Only auto-scroll if user is already near bottom and not actively scrolling
+        scrollToBottom(false)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, isLoading])
+
+  // Track user scrolling
+  useEffect(() => {
+    const container = messagesContainerRef.current
+    if (!container) return
+
+    const handleScroll = () => {
+      isUserScrollingRef.current = true
+      
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current)
+      }
+      
+      // Reset scrolling flag after user stops scrolling for 1 second
+      scrollTimeoutRef.current = setTimeout(() => {
+        isUserScrollingRef.current = false
+      }, 1000)
+    }
+
+    container.addEventListener('scroll', handleScroll)
+    return () => {
+      container.removeEventListener('scroll', handleScroll)
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Mark messages as read when user views the last message
   useEffect(() => {
@@ -243,7 +285,14 @@ export default function Chat() {
             
             setMessages((prev) => {
               if (prev.some((msg) => msg.id === formattedMessage.id)) return prev
-              return [...prev, formattedMessage]
+              const newMessages = [...prev, formattedMessage]
+              // Auto-scroll if user is near bottom when new message arrives
+              setTimeout(() => {
+                if (isNearBottom()) {
+                  scrollToBottom(false)
+                }
+              }, 100)
+              return newMessages
             })
           }
         )
@@ -359,7 +408,10 @@ export default function Chat() {
         setMessages((prev) => {
           const filtered = prev.filter((msg) => msg.id !== tempId)
           if (filtered.some((msg) => msg.id === realMessage.id)) return filtered
-          return [...filtered, realMessage]
+          const newMessages = [...filtered, realMessage]
+          // Always scroll when user sends a message
+          setTimeout(() => scrollToBottom(false), 100)
+          return newMessages
         })
       }
 
