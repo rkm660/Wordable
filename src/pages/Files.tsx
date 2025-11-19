@@ -272,8 +272,25 @@ export default function Files() {
         throw new Error('Download URL is invalid - expected string or object with signedURL property')
       }
 
-      // Open the signed URL in a new window/tab to trigger download
-      window.open(downloadUrl, '_blank')
+      // Fetch the file and trigger download to user's downloads folder
+      const fileResponse = await fetch(downloadUrl)
+      if (!fileResponse.ok) {
+        throw new Error('Failed to download file from storage')
+      }
+
+      const blob = await fileResponse.blob()
+      const url = URL.createObjectURL(blob)
+      
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      
+      // Cleanup
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
     } catch (err) {
       console.error('Error downloading file:', err)
       const errorMessage = err instanceof Error ? err.message : 'Failed to download file'

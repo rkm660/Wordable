@@ -635,7 +635,7 @@ export default function MainLayout() {
     }
 
     let successCount = 0
-    let errorCount = 0
+    const failedFiles: Array<{ name: string; reason: string }> = []
 
     for (const file of files) {
       try {
@@ -643,7 +643,8 @@ export default function MainLayout() {
         successCount++
       } catch (err) {
         console.error('Error uploading file:', err)
-        errorCount++
+        const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
+        failedFiles.push({ name: file.name, reason: errorMessage })
       }
     }
 
@@ -663,19 +664,28 @@ export default function MainLayout() {
       })
     }
 
-    if (errorCount > 0) {
-      toast.error(`${errorCount} file(s) failed to upload`, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+    if (failedFiles.length > 0) {
+      // Show detailed error messages
+      failedFiles.forEach(({ name, reason }) => {
+        toast.error(
+          <div>
+            <div className="font-semibold mb-1">Failed to upload: {name}</div>
+            <div className="text-sm text-gray-600">{reason}</div>
+          </div>,
+          {
+            duration: 6000,
+            position: 'top-right',
+            style: {
+              background: '#ffffff',
+              color: '#111827',
+              padding: '12px 16px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+            },
+            icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+          }
+        )
       })
     }
 
@@ -697,7 +707,7 @@ export default function MainLayout() {
     }
 
     let successCount = 0
-    let errorCount = 0
+    const failedFiles: Array<{ name: string; reason: string }> = []
 
     for (const file of files) {
       try {
@@ -705,7 +715,8 @@ export default function MainLayout() {
         successCount++
       } catch (err) {
         console.error('Error uploading file:', err)
-        errorCount++
+        const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
+        failedFiles.push({ name: file.name, reason: errorMessage })
       }
     }
 
@@ -725,19 +736,28 @@ export default function MainLayout() {
       })
     }
 
-    if (errorCount > 0) {
-      toast.error(`${errorCount} file(s) failed to upload`, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+    if (failedFiles.length > 0) {
+      // Show detailed error messages
+      failedFiles.forEach(({ name, reason }) => {
+        toast.error(
+          <div>
+            <div className="font-semibold mb-1">Failed to upload: {name}</div>
+            <div className="text-sm text-gray-600">{reason}</div>
+          </div>,
+          {
+            duration: 6000,
+            position: 'top-right',
+            style: {
+              background: '#ffffff',
+              color: '#111827',
+              padding: '12px 16px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+            },
+            icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+          }
+        )
       })
     }
 
