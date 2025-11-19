@@ -624,7 +624,7 @@ export default function MainLayout() {
         await uploadFile(file)
         successCount++
       } catch {
-        toast.error('Please email this file to your engineer directly.', {
+        toast.error('File invalid or too large. Please email this file to your engineer directly.', {
           duration: 6000,
           position: 'top-right',
           style: {
