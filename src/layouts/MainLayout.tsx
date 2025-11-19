@@ -325,19 +325,56 @@ export default function MainLayout() {
       return
     }
 
-    // Fetch immediately
-    fetchUnreadMessages()
+    const startPolling = () => {
+      // Only poll if tab is visible
+      if (document.visibilityState === 'hidden') {
+        return
+      }
 
-    // Poll every 15 seconds for efficiency
-    pollingIntervalRef.current = setInterval(() => {
+      // Fetch immediately
       fetchUnreadMessages()
-    }, 15000)
+
+      // Poll every 15 seconds for efficiency
+      pollingIntervalRef.current = setInterval(() => {
+        // Check visibility before each poll
+        if (document.visibilityState === 'visible') {
+          fetchUnreadMessages()
+        }
+      }, 15000)
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Tab became visible - start polling and fetch immediately
+        if (!pollingIntervalRef.current) {
+          startPolling()
+        } else {
+          // Already polling, just fetch immediately
+          fetchUnreadMessages()
+        }
+      } else {
+        // Tab became hidden - stop polling
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current)
+          pollingIntervalRef.current = null
+        }
+      }
+    }
+
+    // Start polling if tab is visible
+    if (document.visibilityState === 'visible') {
+      startPolling()
+    }
+
+    // Listen for visibility changes
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current)
         pollingIntervalRef.current = null
       }
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [fetchUnreadMessages, location.pathname, selectedProject?.id, user?.sub])
 
