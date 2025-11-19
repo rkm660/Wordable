@@ -521,8 +521,6 @@ export default function MainLayout() {
         },
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
-      // Refresh the page after switching projects
-      window.location.reload()
     } catch (error) {
       console.error('Failed to update active project:', error)
       // Don't show error toast as it's already shown in updateActiveProject
