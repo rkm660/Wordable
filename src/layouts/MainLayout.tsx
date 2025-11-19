@@ -521,6 +521,8 @@ export default function MainLayout() {
         },
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
+      // Refresh the page after switching projects
+      window.location.reload()
     } catch (error) {
       console.error('Failed to update active project:', error)
       // Don't show error toast as it's already shown in updateActiveProject
@@ -1613,7 +1615,7 @@ export default function MainLayout() {
                               value={projectFormData.requirements}
                               onChange={handleProjectFormChange}
                               className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400"
-                              placeholder="List the key requirements and features for this project"
+                              placeholder="List or link to the key requirements and features for this project"
                               autoFocus
                             />
                           </div>
