@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react'
-import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Menu, Transition } from '@headlessui/react'
 import { toast, Toaster } from 'react-hot-toast'
@@ -79,6 +79,7 @@ export default function MainLayout() {
   const { user, logout, getAccessTokenSilently } = useAuth0()
   const { fetchUser, updateActiveProject, userData } = useUser()
   const navigate = useNavigate()
+  const location = useLocation()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobileView, setIsMobileView] = useState(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
@@ -92,6 +93,8 @@ export default function MainLayout() {
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
   const hasCheckedForProjects = useRef(false)
   const [currentStep, setCurrentStep] = useState(1)
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
   
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
@@ -261,6 +264,82 @@ export default function MainLayout() {
   }, [fetchNotifications])
   
   const unreadCount = notifications.filter(n => !n.read).length
+
+  // Poll for unread messages
+  const fetchUnreadMessages = useCallback(async () => {
+    if (!selectedProject?.id || !user?.sub) {
+      setUnreadMessageCount(0)
+      return
+    }
+
+    // Don't poll if user is on the chat tab
+    if (location.pathname === '/chat') {
+      setUnreadMessageCount(0)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/messages/unread`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch unread messages: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (data.success && typeof data.count === 'number') {
+        setUnreadMessageCount(data.count)
+      } else {
+        setUnreadMessageCount(0)
+      }
+    } catch (err) {
+      console.error('Error fetching unread messages:', err)
+      // Don't reset count on error to avoid flickering
+    }
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently, location.pathname, API_BASE_URL])
+
+  // Set up polling for unread messages
+  useEffect(() => {
+    // Clear any existing interval
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current)
+      pollingIntervalRef.current = null
+    }
+
+    // Don't poll if user is on chat tab or no project selected
+    if (location.pathname === '/chat' || !selectedProject?.id || !user?.sub) {
+      setUnreadMessageCount(0)
+      return
+    }
+
+    // Fetch immediately
+    fetchUnreadMessages()
+
+    // Poll every 5 seconds
+    pollingIntervalRef.current = setInterval(() => {
+      fetchUnreadMessages()
+    }, 5000)
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current)
+        pollingIntervalRef.current = null
+      }
+    }
+  }, [fetchUnreadMessages, location.pathname, selectedProject?.id, user?.sub])
 
   const getNotificationRoute = (type: string): string => {
     const routeMap: Record<string, string> = {
@@ -1159,27 +1238,43 @@ export default function MainLayout() {
         </div>
         
         <div className="mt-2 flex-1 px-2">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.to}
-              onClick={() => isMobileView && setIsMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                classNames(
-                  isActive
-                    ? 'bg-primary-50 text-primary-600'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-                  'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
-                )
-              }
-            >
-              <item.icon
-                className="mr-2 h-4 w-4 flex-shrink-0"
-                aria-hidden="true"
-              />
-              {item.name}
-            </NavLink>
-          ))}
+          {navigation.map((item) => {
+            const isChatItem = item.name === 'Chat'
+            const showUnreadBadge = isChatItem && unreadMessageCount > 0 && location.pathname !== '/chat'
+            
+            return (
+              <NavLink
+                key={item.name}
+                to={item.to}
+                onClick={() => {
+                  isMobileView && setIsMobileMenuOpen(false)
+                  // Clear unread count when navigating to chat
+                  if (isChatItem) {
+                    setUnreadMessageCount(0)
+                  }
+                }}
+                className={({ isActive }) =>
+                  classNames(
+                    isActive
+                      ? 'bg-primary-50 text-primary-600'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+                    'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
+                  )
+                }
+              >
+                <item.icon
+                  className="mr-2 h-4 w-4 flex-shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="flex-1">{item.name}</span>
+                {showUnreadBadge && (
+                  <span className="ml-2 flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full bg-primary-600 text-xs font-semibold text-white">
+                    {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                  </span>
+                )}
+              </NavLink>
+            )
+          })}
         </div>
 
         {/* Upload Section */}
