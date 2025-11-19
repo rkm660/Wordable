@@ -328,10 +328,10 @@ export default function MainLayout() {
     // Fetch immediately
     fetchUnreadMessages()
 
-    // Poll every 5 seconds
+    // Poll every 15 seconds for efficiency
     pollingIntervalRef.current = setInterval(() => {
       fetchUnreadMessages()
-    }, 5000)
+    }, 15000)
 
     return () => {
       if (pollingIntervalRef.current) {
