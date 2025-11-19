@@ -28,7 +28,6 @@ interface FileItem {
   type: string
   uploadedAt: Date
   path?: string
-  downloadUrl?: string // Cached signed URL (may expire)
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
@@ -144,7 +143,6 @@ export default function Files() {
           type: mimeType,
           uploadedAt: new Date(file.created_at),
           path: file.path,
-          downloadUrl: file.download_url, // Use signed URL if provided
         }
       })
 
@@ -172,7 +170,8 @@ export default function Files() {
 
   useEffect(() => {
     fetchFiles()
-  }, [fetchFiles])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProject?.id, user?.sub])
 
   const handleRemoveFile = async (fileId: string) => {
     if (!user?.sub) return
@@ -243,33 +242,34 @@ export default function Files() {
         },
       })
 
+      // Always get a fresh signed URL from the download endpoint
+      const response = await fetch(`${API_BASE_URL}/api/files/${file.id}/download`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || errorData.message || 'Failed to get download URL')
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error('Invalid download URL response')
+      }
+
+      // Extract signedURL from download_url object
       let downloadUrl: string
-
-      // Option 1: Use cached download_url if available and not expired
-      if (file.downloadUrl) {
-        downloadUrl = file.downloadUrl
-      } else {
-        // Option 2: Get a fresh signed URL from the download endpoint
-        const response = await fetch(`${API_BASE_URL}/api/files/${file.id}/download`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
-          throw new Error(errorData.detail || errorData.message || 'Failed to get download URL')
-        }
-
-        const data = await response.json()
-        
-        if (!data.success || !data.download_url) {
-          throw new Error('Invalid download URL response')
-        }
-
+      if (typeof data.download_url === 'string') {
         downloadUrl = data.download_url
+      } else if (data.download_url?.signedURL && typeof data.download_url.signedURL === 'string') {
+        downloadUrl = data.download_url.signedURL
+      } else {
+        throw new Error('Download URL is invalid - expected string or object with signedURL property')
       }
 
       // Open the signed URL in a new window/tab to trigger download

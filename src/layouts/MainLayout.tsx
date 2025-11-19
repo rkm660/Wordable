@@ -538,9 +538,52 @@ export default function MainLayout() {
     setIsDragOver(false)
   }
 
+  const checkFileExists = async (fileName: string): Promise<boolean> => {
+    if (!selectedProject?.id || !user?.sub) {
+      return false
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/files`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        return false // If we can't check, allow upload
+      }
+
+      const data = await response.json()
+      if (data.success && data.files) {
+        return data.files.some((f: { name: string }) => f.name === fileName)
+      }
+
+      return false
+    } catch (err) {
+      console.error('Error checking for duplicate file:', err)
+      return false // If we can't check, allow upload
+    }
+  }
+
   const uploadFile = async (file: File) => {
     if (!selectedProject?.id || !user?.sub) {
       throw new Error('No project selected')
+    }
+
+    // Check if file with same name already exists
+    const fileExists = await checkFileExists(file.name)
+    if (fileExists) {
+      throw new Error(`A file named "${file.name}" already exists. Please rename the file or delete the existing one.`)
     }
 
     const fileId = `${Date.now()}-${file.name}`
