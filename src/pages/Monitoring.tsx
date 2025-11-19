@@ -238,15 +238,6 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
 export default function Monitoring() {
   const [services] = useState<Service[]>(mockServices)
 
-  // Group services by category
-  const servicesByCategory = services.reduce((acc, service) => {
-    if (!acc[service.category]) {
-      acc[service.category] = []
-    }
-    acc[service.category].push(service)
-    return acc
-  }, {} as Record<string, Service[]>)
-
   return (
     <div className="space-y-6">
       <div>
@@ -273,46 +264,41 @@ export default function Monitoring() {
         </div>
       </div>
 
-      {/* Services by Category */}
-      {Object.entries(servicesByCategory).map(([category, categoryServices]) => (
-        <div key={category} className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="p-6 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-900">{category}</h2>
-          </div>
-          <div className="divide-y divide-gray-200">
-            {categoryServices.map((service) => (
-              <div key={service.id} className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center space-x-3 flex-1">
-                    {getStatusIcon(service.status)}
-                    <div className="flex-1">
-                      <h3 className="text-base font-semibold text-gray-900">{service.name}</h3>
-                      <p className="text-sm text-gray-500 mt-0.5">{service.description}</p>
-                      <div className="mt-2">
-                        <span className={getStatusBadge(service.status)}>
-                          {getStatusLabel(service.status)}
-                        </span>
-                      </div>
+      {/* All Services */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="divide-y divide-gray-200">
+          {services.map((service) => (
+            <div key={service.id} className="p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center space-x-3 flex-1">
+                  {getStatusIcon(service.status)}
+                  <div className="flex-1">
+                    <h3 className="text-base font-semibold text-gray-900">{service.name}</h3>
+                    <p className="text-sm text-gray-500 mt-0.5">{service.description}</p>
+                    <div className="mt-2">
+                      <span className={getStatusBadge(service.status)}>
+                        {getStatusLabel(service.status)}
+                      </span>
                     </div>
-                  </div>
-                  <div className="text-right ml-4">
-                    <div className="text-lg font-semibold text-gray-900">
-                      {service.uptime.toFixed(1)}%
-                    </div>
-                    <div className="text-xs text-gray-500">reliability</div>
                   </div>
                 </div>
-                <div className="mt-4">
-                  <div className="mb-2">
-                    <span className="text-xs font-medium text-gray-700">Performance over the last 30 days</span>
+                <div className="text-right ml-4">
+                  <div className="text-lg font-semibold text-gray-900">
+                    {service.uptime.toFixed(1)}%
                   </div>
-                  <TimeSeriesChart data={service.timeSeries} />
+                  <div className="text-xs text-gray-500">reliability</div>
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="mt-4">
+                <div className="mb-2">
+                  <span className="text-xs font-medium text-gray-700">Performance over the last 30 days</span>
+                </div>
+                <TimeSeriesChart data={service.timeSeries} />
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   )
 }
