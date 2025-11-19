@@ -13,6 +13,7 @@ interface ApiFile {
   name: string
   path: string
   download_url?: string // Optional signed URL from files list
+  size?: number // File size in bytes
 }
 
 interface ApiFilesResponse {
@@ -118,7 +119,7 @@ export default function Files() {
       const data: ApiFilesResponse = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || `Failed to fetch files: ${response.statusText}`)
+        throw new Error('Failed to fetch files')
       }
 
       // Map API files to FileItem format
@@ -139,7 +140,7 @@ export default function Files() {
         return {
           id: file.id.toString(),
           name: file.name,
-          size: 0, // API doesn't provide size, we'll show N/A
+          size: file.size || 0,
           type: mimeType,
           uploadedAt: new Date(file.created_at),
           path: file.path,
@@ -191,8 +192,6 @@ export default function Files() {
           Authorization: `Bearer ${accessToken}`,
         },
       })
-
-      const data = await response.json()
 
       if (!response.ok) {
         throw new Error('Failed to delete file')
