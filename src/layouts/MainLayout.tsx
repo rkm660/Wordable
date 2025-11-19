@@ -88,7 +88,7 @@ export default function MainLayout() {
   const [projectsError, setProjectsError] = useState<string | null>(null)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
   const [isDragOver, setIsDragOver] = useState(false)
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
+  const [uploadingFiles, setUploadingFiles] = useState<Set<string>>(new Set())
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
   const hasCheckedForProjects = useRef(false)
@@ -538,15 +538,74 @@ export default function MainLayout() {
     setIsDragOver(false)
   }
 
-  const handleDrop = (e: React.DragEvent) => {
+  const uploadFile = async (file: File) => {
+    if (!selectedProject?.id || !user?.sub) {
+      throw new Error('No project selected')
+    }
+
+    const fileId = `${Date.now()}-${file.name}`
+    setUploadingFiles(prev => new Set(prev).add(fileId))
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/files`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: formData,
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || `Failed to upload file: ${response.statusText}`)
+      }
+
+      return data
+    } finally {
+      setUploadingFiles(prev => {
+        const next = new Set(prev)
+        next.delete(fileId)
+        return next
+      })
+    }
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragOver(false)
     
     const files = Array.from(e.dataTransfer.files)
     
-    if (files.length > 0) {
-      setUploadedFiles(prev => [...prev, ...files])
-      toast.success(`${files.length} file(s) uploaded!`, {
+    if (files.length === 0 || !selectedProject?.id) {
+      return
+    }
+
+    let successCount = 0
+    let errorCount = 0
+
+    for (const file of files) {
+      try {
+        await uploadFile(file)
+        successCount++
+      } catch (err) {
+        console.error('Error uploading file:', err)
+        errorCount++
+      }
+    }
+
+    if (successCount > 0) {
+      toast.success(`${successCount} file(s) uploaded successfully!`, {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -560,14 +619,55 @@ export default function MainLayout() {
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     }
+
+    if (errorCount > 0) {
+      toast.error(`${errorCount} file(s) failed to upload`, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
+
+    // Trigger refresh of files list
+    if (successCount > 0) {
+      window.dispatchEvent(new CustomEvent('files-uploaded'))
+    }
   }
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
     
-    if (files.length > 0) {
-      setUploadedFiles(prev => [...prev, ...files])
-      toast.success(`${files.length} file(s) uploaded!`, {
+    if (files.length === 0 || !selectedProject?.id) {
+      // Reset input value
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      return
+    }
+
+    let successCount = 0
+    let errorCount = 0
+
+    for (const file of files) {
+      try {
+        await uploadFile(file)
+        successCount++
+      } catch (err) {
+        console.error('Error uploading file:', err)
+        errorCount++
+      }
+    }
+
+    if (successCount > 0) {
+      toast.success(`${successCount} file(s) uploaded successfully!`, {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -580,11 +680,32 @@ export default function MainLayout() {
         },
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
-      
-      // Reset input value
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
+    }
+
+    if (errorCount > 0) {
+      toast.error(`${errorCount} file(s) failed to upload`, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
+
+    // Reset input value
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+
+    // Trigger refresh of files list
+    if (successCount > 0) {
+      window.dispatchEvent(new CustomEvent('files-uploaded'))
     }
   }
 
@@ -1350,27 +1471,17 @@ export default function MainLayout() {
               />
             </div>
 
-            {/* Uploaded Files Summary */}
-            {uploadedFiles.length > 0 && (
+            {/* Upload Status */}
+            {uploadingFiles.size > 0 && (
               <div className="space-y-2">
-                <div className="bg-gray-50 rounded-lg p-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <svg className="h-4 w-4 text-gray-400 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <span className="text-xs text-gray-600">
-                        {uploadedFiles.length} file(s) uploaded
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => setUploadedFiles([])}
-                      className="text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
+                <div className="bg-primary-50 rounded-lg p-2 border border-primary-200">
+                  <div className="flex items-center">
+                    <svg className="h-4 w-4 text-primary-600 mr-2 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span className="text-xs text-primary-700 font-medium">
+                      Uploading {uploadingFiles.size} file(s)...
+                    </span>
                   </div>
                 </div>
               </div>

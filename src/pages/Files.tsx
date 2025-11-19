@@ -1,6 +1,24 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon, FolderIcon, Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline'
-import { useFiles } from '../contexts/FilesContext'
+import { useProject } from '../contexts/ProjectContext'
+import toast from 'react-hot-toast'
+import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
+
+interface ApiFile {
+  id: number
+  created_at: string
+  updated_at: string
+  project_id: number
+  name: string
+  path: string
+}
+
+interface ApiFilesResponse {
+  success: boolean
+  count: number
+  files: ApiFile[]
+}
 
 interface FileItem {
   id: string
@@ -8,46 +26,10 @@ interface FileItem {
   size: number
   type: string
   uploadedAt: Date
+  path?: string
 }
 
-// Mock files - will be replaced with actual file data from MainLayout or API
-const mockFiles: FileItem[] = [
-  {
-    id: '1',
-    name: 'project-requirements.pdf',
-    size: 2456789,
-    type: 'application/pdf',
-    uploadedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    name: 'design-mockups.fig',
-    size: 12345678,
-    type: 'application/fig',
-    uploadedAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    name: 'screenshot.png',
-    size: 892345,
-    type: 'image/png',
-    uploadedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '4',
-    name: 'api-documentation.md',
-    size: 45678,
-    type: 'text/markdown',
-    uploadedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '5',
-    name: 'logo.svg',
-    size: 12345,
-    type: 'image/svg+xml',
-    uploadedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-  },
-]
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return bytes + ' B'
@@ -102,46 +84,223 @@ function getFileIconColor(type: string): string {
 type ViewMode = 'list' | 'grid'
 
 export default function Files() {
-  const { files: contextFiles, removeFile } = useFiles()
-  const [localFiles, setLocalFiles] = useState<FileItem[]>(mockFiles)
+  const { user, getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [files, setFiles] = useState<FileItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
-  
-  // Combine context files (from sidebar uploads) with local mock files
-  const allFiles: FileItem[] = [
-    ...contextFiles.map(f => ({
-      id: f.id,
-      name: f.file.name,
-      size: f.file.size,
-      type: f.file.type || 'application/octet-stream',
-      uploadedAt: f.uploadedAt,
-    })),
-    ...localFiles
-  ]
 
-  const handleRemoveFile = (fileId: string) => {
-    // Check if file is in context
-    const contextFile = contextFiles.find(f => f.id === fileId)
-    if (contextFile) {
-      removeFile(fileId)
-    } else {
-      // If not in context, remove from local
-      setLocalFiles(localFiles.filter(file => file.id !== fileId))
+  const fetchFiles = useCallback(async () => {
+    if (!selectedProject?.id || !user?.sub) {
+      setFiles([])
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/files`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data: ApiFilesResponse = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Failed to fetch files: ${response.statusText}`)
+      }
+
+      // Map API files to FileItem format
+      const mappedFiles: FileItem[] = (data.files || []).map((file) => {
+        // Infer file type from extension
+        const extension = file.name.split('.').pop()?.toLowerCase() || ''
+        let mimeType = 'application/octet-stream'
+        if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension)) {
+          mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`
+        } else if (extension === 'pdf') {
+          mimeType = 'application/pdf'
+        } else if (['txt', 'md'].includes(extension)) {
+          mimeType = 'text/plain'
+        } else if (extension === 'doc' || extension === 'docx') {
+          mimeType = 'application/msword'
+        }
+
+        return {
+          id: file.id.toString(),
+          name: file.name,
+          size: 0, // API doesn't provide size, we'll show N/A
+          type: mimeType,
+          uploadedAt: new Date(file.created_at),
+          path: file.path,
+        }
+      })
+
+      setFiles(mappedFiles)
+    } catch (err) {
+      console.error('Error fetching files:', err)
+      toast.error('Failed to load files', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+      setFiles([])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchFiles()
+  }, [fetchFiles])
+
+  const handleRemoveFile = async (fileId: string) => {
+    if (!user?.sub) return
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/files/${fileId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || `Failed to delete file: ${response.statusText}`)
+      }
+
+      toast.success('File deleted successfully', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+
+      // Refresh files list
+      await fetchFiles()
+    } catch (err) {
+      console.error('Error deleting file:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Failed to delete file'
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
     }
   }
 
-  const handleDownloadFile = (file: FileItem) => {
-    // In a real implementation, this would fetch the file from the server
-    // For now, we'll create a blob and trigger a download
-    const blob = new Blob(['Mock file content'], { type: file.type })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = file.name
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+  const handleDownloadFile = async (file: FileItem) => {
+    if (!file.path) {
+      toast.error('File path not available', {
+        duration: 3000,
+        position: 'top-right',
+      })
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      // Construct download URL - assuming files are served from the API
+      // You may need to adjust this based on your backend file serving setup
+      const downloadUrl = `${API_BASE_URL}/api/files/${file.id}/download`
+      
+      // Fetch the file
+      const response = await fetch(downloadUrl, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to download file')
+      }
+
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Error downloading file:', err)
+      toast.error('Failed to download file', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
   }
+
+  // Listen for file upload events from sidebar
+  useEffect(() => {
+    const handleFilesUploaded = () => {
+      fetchFiles()
+    }
+
+    window.addEventListener('files-uploaded', handleFilesUploaded)
+    return () => {
+      window.removeEventListener('files-uploaded', handleFilesUploaded)
+    }
+  }, [fetchFiles])
 
   return (
     <div className="space-y-8 pb-8">
@@ -152,7 +311,11 @@ export default function Files() {
         </p>
       </div>
 
-      {allFiles.length === 0 ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-16">
+          <p className="text-gray-500">Loading files...</p>
+        </div>
+      ) : files.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 bg-gradient-to-br from-gray-50 to-white rounded-xl border-2 border-dashed border-gray-200">
           <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
             <FolderIcon className="h-8 w-8 text-gray-400" />
@@ -165,7 +328,7 @@ export default function Files() {
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">
-                {allFiles.length} {allFiles.length === 1 ? 'File' : 'Files'}
+                {files.length} {files.length === 1 ? 'File' : 'Files'}
               </h2>
               <div className="flex items-center space-x-2 bg-gray-100 rounded-lg p-1">
                 <button
@@ -196,7 +359,7 @@ export default function Files() {
 
           {viewMode === 'list' ? (
             <div className="divide-y divide-gray-100">
-              {allFiles.map((file) => {
+              {files.map((file) => {
                 const FileIcon = getFileIcon(file.type)
                 const iconColor = getFileIconColor(file.type)
                 return (
@@ -212,7 +375,9 @@ export default function Files() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-900 truncate mb-1">{file.name}</p>
                           <div className="flex items-center space-x-3">
-                            <span className="text-xs text-gray-500 font-medium">{formatFileSize(file.size)}</span>
+                            <span className="text-xs text-gray-500 font-medium">
+                              {file.size > 0 ? formatFileSize(file.size) : 'N/A'}
+                            </span>
                             <span className="text-xs text-gray-300">•</span>
                             <span className="text-xs text-gray-500">{formatDate(file.uploadedAt)}</span>
                           </div>
@@ -242,7 +407,7 @@ export default function Files() {
           ) : (
             <div className="p-6">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {allFiles.map((file) => {
+                {files.map((file) => {
                   const FileIcon = getFileIcon(file.type)
                   const iconColor = getFileIconColor(file.type)
                   const isImage = file.type.startsWith('image/')
@@ -268,7 +433,9 @@ export default function Files() {
                           <p className="text-xs font-semibold text-gray-900 truncate mb-1" title={file.name}>
                             {file.name}
                           </p>
-                          <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+                          <p className="text-xs text-gray-500">
+                            {file.size > 0 ? formatFileSize(file.size) : 'N/A'}
+                          </p>
                         </div>
                       </div>
                       <div className="absolute top-2 right-2 flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
