@@ -539,9 +539,7 @@ export default function MainLayout() {
   }
 
   const checkFileExists = async (fileName: string): Promise<boolean> => {
-    if (!selectedProject?.id || !user?.sub) {
-      return false
-    }
+    if (!selectedProject?.id || !user?.sub) return false
 
     try {
       const accessToken = await getAccessTokenSilently({
@@ -559,19 +557,12 @@ export default function MainLayout() {
         },
       })
 
-      if (!response.ok) {
-        return false // If we can't check, allow upload
-      }
+      if (!response.ok) return false
 
       const data = await response.json()
-      if (data.success && data.files) {
-        return data.files.some((f: { name: string }) => f.name === fileName)
-      }
-
+      return data.success && data.files?.some((f: { name: string }) => f.name === fileName)
+    } catch {
       return false
-    } catch (err) {
-      console.error('Error checking for duplicate file:', err)
-      return false // If we can't check, allow upload
     }
   }
 
@@ -580,7 +571,6 @@ export default function MainLayout() {
       throw new Error('No project selected')
     }
 
-    // Check if file with same name already exists
     const fileExists = await checkFileExists(file.name)
     if (fileExists) {
       throw new Error(`A file named "${file.name}" already exists. Please rename the file or delete the existing one.`)
@@ -602,19 +592,19 @@ export default function MainLayout() {
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/files`, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: { Authorization: `Bearer ${accessToken}` },
         body: formData,
       })
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || data.message || `Failed to upload file: ${response.statusText}`)
+        throw new Error(data.detail || data.message || 'Upload failed')
       }
 
       return data
+    } catch (err) {
+      throw err
     } finally {
       setUploadingFiles(prev => {
         const next = new Set(prev)
@@ -624,27 +614,29 @@ export default function MainLayout() {
     }
   }
 
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragOver(false)
-    
-    const files = Array.from(e.dataTransfer.files)
-    
-    if (files.length === 0 || !selectedProject?.id) {
-      return
-    }
+  const handleFileUploads = async (files: File[]) => {
+    if (files.length === 0 || !selectedProject?.id) return
 
     let successCount = 0
-    const failedFiles: Array<{ name: string; reason: string }> = []
 
     for (const file of files) {
       try {
         await uploadFile(file)
         successCount++
-      } catch (err) {
-        console.error('Error uploading file:', err)
-        const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
-        failedFiles.push({ name: file.name, reason: errorMessage })
+      } catch {
+        toast.error('Please email this file to your engineer directly.', {
+          duration: 6000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+        })
       }
     }
 
@@ -662,114 +654,22 @@ export default function MainLayout() {
         },
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
-    }
-
-    if (failedFiles.length > 0) {
-      // Show detailed error messages
-      failedFiles.forEach(({ name, reason }) => {
-        toast.error(
-          <div>
-            <div className="font-semibold mb-1">Failed to upload: {name}</div>
-            <div className="text-sm text-gray-600">{reason}</div>
-          </div>,
-          {
-            duration: 6000,
-            position: 'top-right',
-            style: {
-              background: '#ffffff',
-              color: '#111827',
-              padding: '12px 16px',
-              borderRadius: '6px',
-              fontSize: '12px',
-              boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-            },
-            icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
-          }
-        )
-      })
-    }
-
-    // Trigger refresh of files list
-    if (successCount > 0) {
       window.dispatchEvent(new CustomEvent('files-uploaded'))
     }
   }
 
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    await handleFileUploads(Array.from(e.dataTransfer.files))
+  }
+
   const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    
-    if (files.length === 0 || !selectedProject?.id) {
-      // Reset input value
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
-      return
-    }
-
-    let successCount = 0
-    const failedFiles: Array<{ name: string; reason: string }> = []
-
-    for (const file of files) {
-      try {
-        await uploadFile(file)
-        successCount++
-      } catch (err) {
-        console.error('Error uploading file:', err)
-        const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
-        failedFiles.push({ name: file.name, reason: errorMessage })
-      }
-    }
-
-    if (successCount > 0) {
-      toast.success(`${successCount} file(s) uploaded successfully!`, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
-    }
-
-    if (failedFiles.length > 0) {
-      // Show detailed error messages
-      failedFiles.forEach(({ name, reason }) => {
-        toast.error(
-          <div>
-            <div className="font-semibold mb-1">Failed to upload: {name}</div>
-            <div className="text-sm text-gray-600">{reason}</div>
-          </div>,
-          {
-            duration: 6000,
-            position: 'top-right',
-            style: {
-              background: '#ffffff',
-              color: '#111827',
-              padding: '12px 16px',
-              borderRadius: '6px',
-              fontSize: '12px',
-              boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-            },
-            icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
-          }
-        )
-      })
-    }
-
-    // Reset input value
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
-
-    // Trigger refresh of files list
-    if (successCount > 0) {
-      window.dispatchEvent(new CustomEvent('files-uploaded'))
-    }
+    await handleFileUploads(files)
   }
 
   // Project form handlers
