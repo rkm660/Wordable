@@ -18,7 +18,10 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
     setIsSubmitting(true)
 
     try {
-      // Show success toast
+      // Simulate API call - replace with actual API call when available
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      
+      // Only show success after successful submission
       toast.success('Support ticket submitted', {
         duration: 5000,
         position: 'top-right',
@@ -39,6 +42,19 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
       onClose()
     } catch (error) {
       console.error('Failed to submit ticket:', error)
+      toast.error('Failed to submit support ticket. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
     } finally {
       setIsSubmitting(false)
     }

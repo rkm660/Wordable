@@ -140,7 +140,7 @@ export default function Settings() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || data.detail || 'Failed to update project')
+        throw new Error('Failed to update project')
       }
 
       toast.success('Project updated successfully', {
@@ -163,8 +163,7 @@ export default function Settings() {
       }
     } catch (error) {
       console.error('Error updating project:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update project. Please try again.'
-      toast.error(errorMessage, {
+      toast.error('Failed to update project. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -263,8 +262,7 @@ export default function Settings() {
       }
     } catch (error) {
       console.error('Error deleting project:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to delete project. Please try again.'
-      toast.error(errorMessage, {
+      toast.error('Failed to delete project. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -284,21 +282,39 @@ export default function Settings() {
 
   const handleSave = async () => {
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsSaving(false)
-    toast.success('Settings saved', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      toast.success('Settings saved', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error saving settings:', error)
+      toast.error('Failed to save settings. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const toggleNotification = (

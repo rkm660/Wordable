@@ -164,9 +164,8 @@ export default function Tasks() {
       setLists(groupedLists)
     } catch (err) {
       console.error('Error fetching tasks:', err)
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch tasks'
-      setError(errorMessage)
-      toast.error(errorMessage, {
+      setError('Failed to load tasks')
+      toast.error('Failed to load tasks. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -179,10 +178,12 @@ export default function Tasks() {
         },
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
+      return false // Return false to indicate failure
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
     }
+    return true // Return true to indicate success
   }, [selectedProject, getAccessTokenSilently])
 
   useEffect(() => {
@@ -191,20 +192,22 @@ export default function Tasks() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
-    await fetchTasks()
-    toast.success('Tasks refreshed', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+    const success = await fetchTasks()
+    if (success) {
+      toast.success('Tasks refreshed', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    }
   }
 
   return (

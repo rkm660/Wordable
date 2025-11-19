@@ -169,25 +169,45 @@ export default function Integrations() {
     
     setIsConnecting(integrationId)
     
-    // Simulate connection process
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-    
-    setIntegrations((prev) =>
-      prev.map((integration) =>
-        integration.id === integrationId
-          ? { ...integration, connected: true }
-          : integration
+    try {
+      // Simulate connection process - replace with actual API call when available
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      
+      setIntegrations((prev) =>
+        prev.map((integration) =>
+          integration.id === integrationId
+            ? { ...integration, connected: true }
+            : integration
+        )
       )
-    )
-    
-    setIsConnecting(null)
-    setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: false }))
-    const wasConnected = integration?.connected
-    toast.success(
-      wasConnected
-        ? `${integration?.name} updated!`
-        : `${integration?.name} connected!`,
-      {
+      
+      setIsConnecting(null)
+      setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: false }))
+      const wasConnected = integration?.connected
+      
+      // Only show success after successful connection
+      toast.success(
+        wasConnected
+          ? `${integration?.name} updated!`
+          : `${integration?.name} connected!`,
+        {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+        }
+      )
+    } catch (error) {
+      console.error('Error connecting integration:', error)
+      setIsConnecting(null)
+      toast.error(`Failed to connect ${integration?.name}. Please try again.`, {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -198,9 +218,9 @@ export default function Integrations() {
           fontSize: '12px',
           boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
         },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      }
-    )
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
   }
 
   const handleDisconnect = async (integrationId: string) => {

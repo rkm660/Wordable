@@ -132,8 +132,7 @@ export const useUser = () => {
       console.error('Error fetching user:', error)
       // Don't show toast for 404 (user not found) as it's expected on first login
       if (error instanceof Error && !error.message.includes('404')) {
-        const errorMessage = error.message || 'Failed to fetch user data. Please try again.'
-        toast.error(errorMessage, {
+        toast.error('Failed to load user data. Please try again.', {
           duration: 5000,
           position: 'top-right',
           style: {
@@ -187,8 +186,7 @@ export const useUser = () => {
       return null
     } catch (error) {
       console.error('Error updating active project:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update active project. Please try again.'
-      toast.error(errorMessage, {
+      toast.error('Failed to update active project. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {

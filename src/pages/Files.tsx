@@ -195,7 +195,7 @@ export default function Files() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || data.message || `Failed to delete file: ${response.statusText}`)
+        throw new Error('Failed to delete file')
       }
 
       toast.success('File deleted successfully', {
@@ -216,8 +216,7 @@ export default function Files() {
       await fetchFiles()
     } catch (err) {
       console.error('Error deleting file:', err)
-      const errorMessage = err instanceof Error ? err.message : 'Failed to delete file'
-      toast.error(errorMessage, {
+      toast.error('Failed to delete file. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {
@@ -252,14 +251,13 @@ export default function Files() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || errorData.message || 'Failed to get download URL')
+        throw new Error('Failed to get download URL')
       }
 
       const data = await response.json()
       
       if (!data.success) {
-        throw new Error('Invalid download URL response')
+        throw new Error('Failed to get download URL')
       }
 
       // Extract signedURL from download_url object
@@ -269,13 +267,13 @@ export default function Files() {
       } else if (data.download_url?.signedURL && typeof data.download_url.signedURL === 'string') {
         downloadUrl = data.download_url.signedURL
       } else {
-        throw new Error('Download URL is invalid - expected string or object with signedURL property')
+        throw new Error('Failed to get download URL')
       }
 
       // Fetch the file and trigger download to user's downloads folder
       const fileResponse = await fetch(downloadUrl)
       if (!fileResponse.ok) {
-        throw new Error('Failed to download file from storage')
+        throw new Error('Failed to download file')
       }
 
       const blob = await fileResponse.blob()
@@ -293,8 +291,7 @@ export default function Files() {
       URL.revokeObjectURL(url)
     } catch (err) {
       console.error('Error downloading file:', err)
-      const errorMessage = err instanceof Error ? err.message : 'Failed to download file'
-      toast.error(errorMessage, {
+      toast.error('Failed to download file. Please try again.', {
         duration: 3000,
         position: 'top-right',
         style: {
