@@ -1627,7 +1627,7 @@ export default function MainLayout() {
                         <div className="space-y-6">
                           <div>
                             <label htmlFor="halfBakedProjectLink" className="block text-lg font-semibold text-gray-900 mb-3">
-                              Link to Existing Project <span className="text-gray-400 font-normal text-sm">(optional)</span>
+                              Link to existing project <span className="text-gray-400 font-normal text-sm">(optional)</span>
                             </label>
                             <input
                               type="text"
@@ -1646,7 +1646,7 @@ export default function MainLayout() {
                                   ? 'border-red-500 focus:border-red-500'
                                   : 'border-gray-300 focus:border-primary-500'
                               )}
-                              placeholder="A link to whatever you have so far (if anything)!"
+                              placeholder="A link to whatever you might have so far!"
                               autoFocus
                             />
                             {urlError && (
