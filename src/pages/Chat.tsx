@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
+
 interface Message {
   id: string
   text: string
@@ -12,7 +15,6 @@ interface Message {
   senderName: string
   senderAvatar?: string
   timestamp: Date
-  isRead: boolean
 }
 
 interface ApiMessage {
@@ -29,8 +31,6 @@ const mockEngineer = {
   name: 'Rahul Matta',
   avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
 }
-
-const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 function formatMessageTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -61,36 +61,26 @@ function isSameDay(date1: Date, date2: Date): boolean {
 }
 
 export default function Chat() {
-  const { user } = useAuth0()
+  const { user, getAccessTokenSilently } = useAuth0()
   const { selectedProject } = useProject()
   const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+
+  // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reconnectAttemptsRef = useRef(0)
-
-  const scrollToBottom = (instant = false) => {
-    if (instant) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
-    } else {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
-
+  const lastMarkedMessageIdRef = useRef<number | null>(null)
+  const apiMessagesRef = useRef<ApiMessage[]>([])
   const isInitialLoadRef = useRef(true)
 
-  useEffect(() => {
-    if (messages.length > 0 && !isLoading) {
-      // Instant scroll on initial load, smooth scroll for new messages
-      scrollToBottom(isInitialLoadRef.current)
-      if (isInitialLoadRef.current) {
-        isInitialLoadRef.current = false
-      }
-    }
-  }, [messages, isLoading])
+  const scrollToBottom = (instant = false) => {
+    messagesEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' })
+  }
 
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
     const isFromClient = apiMessage.sender_id === currentUserId
@@ -102,9 +92,42 @@ export default function Chat() {
       senderName: isFromClient ? (user?.name || 'You') : mockEngineer.name,
       senderAvatar: isFromClient ? undefined : mockEngineer.avatar,
       timestamp: new Date(apiMessage.created_at),
-      isRead: true,
     }
   }, [user?.name])
+
+  const markMessageAsRead = useCallback(async (messageId: number) => {
+    if (!selectedProject?.id || !user?.sub || messageId === lastMarkedMessageIdRef.current) return
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/messages/mark-read`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          project_id: selectedProject.id,
+          message_id: messageId,
+        }),
+      })
+
+      if (response.ok) {
+        lastMarkedMessageIdRef.current = messageId
+      } else {
+        const errorData = await response.json()
+        console.error('Failed to mark message as read:', errorData.detail || response.statusText)
+      }
+    } catch (err) {
+      console.error('Error marking message as read:', err)
+    }
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently])
 
   const loadMessages = useCallback(async () => {
     if (!selectedProject?.id || !user?.sub) {
@@ -112,8 +135,10 @@ export default function Chat() {
       return
     }
 
-    // Reset initial load flag when loading new project's messages
-    isInitialLoadRef.current = true
+    const wasInitialLoad = isInitialLoadRef.current
+    if (wasInitialLoad) {
+      lastMarkedMessageIdRef.current = null
+    }
 
     try {
       const { data, error } = await supabase
@@ -125,6 +150,7 @@ export default function Chat() {
 
       if (error) throw error
 
+      apiMessagesRef.current = data || []
       const formattedMessages: Message[] = (data || []).map((msg: ApiMessage) => formatMessage(msg, user.sub))
       setMessages(formattedMessages)
     } catch (err) {
@@ -135,6 +161,43 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage])
 
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    if (messages.length > 0 && !isLoading) {
+      scrollToBottom(isInitialLoadRef.current)
+      if (isInitialLoadRef.current) {
+        isInitialLoadRef.current = false
+      }
+    }
+  }, [messages, isLoading])
+
+  // Mark messages as read when user views the last message
+  useEffect(() => {
+    if (!messagesEndRef.current || !messagesContainerRef.current || messages.length === 0 || !user?.sub) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          const latestRecipientMessage = apiMessagesRef.current
+            .filter(msg => msg.recipient_id === user.sub)
+            .sort((a, b) => b.id - a.id)[0]
+
+          if (latestRecipientMessage?.id && latestRecipientMessage.id !== lastMarkedMessageIdRef.current) {
+            markMessageAsRead(latestRecipientMessage.id)
+          }
+        }
+      },
+      {
+        threshold: 0.5,
+        root: messagesContainerRef.current,
+      }
+    )
+
+    observer.observe(messagesEndRef.current)
+    return () => observer.disconnect()
+  }, [messages, markMessageAsRead, user?.sub])
+
+  // Real-time subscription
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
@@ -173,9 +236,13 @@ export default function Chat() {
             }
 
             const formattedMessage = formatMessage(newMessage, user.sub)
+            
+            if (!apiMessagesRef.current.some(msg => msg.id === newMessage.id)) {
+              apiMessagesRef.current = [...apiMessagesRef.current, newMessage]
+            }
+            
             setMessages((prev) => {
-              const exists = prev.some((msg) => msg.id === formattedMessage.id)
-              if (exists) return prev
+              if (prev.some((msg) => msg.id === formattedMessage.id)) return prev
               return [...prev, formattedMessage]
             })
           }
@@ -224,10 +291,17 @@ export default function Chat() {
     }
   }, [selectedProject?.id, user?.sub, formatMessage, loadMessages])
 
+  // Load messages on mount and project change
   useEffect(() => {
     loadMessages()
   }, [loadMessages])
 
+  // Reset initial load flag when project changes
+  useEffect(() => {
+    isInitialLoadRef.current = true
+  }, [selectedProject?.id])
+
+  // Refresh on visibility/online changes
   useEffect(() => {
     if (!selectedProject?.id || !user?.sub) return
 
@@ -263,7 +337,6 @@ export default function Chat() {
       sender: 'current',
       senderName: user?.name || 'You',
       timestamp: new Date(),
-      isRead: true,
     }
     setMessages((prev) => [...prev, optimisticMessage])
 
@@ -285,8 +358,7 @@ export default function Chat() {
         const realMessage = formatMessage(data as ApiMessage, user.sub)
         setMessages((prev) => {
           const filtered = prev.filter((msg) => msg.id !== tempId)
-          const exists = filtered.some((msg) => msg.id === realMessage.id)
-          if (exists) return filtered
+          if (filtered.some((msg) => msg.id === realMessage.id)) return filtered
           return [...filtered, realMessage]
         })
       }
@@ -347,7 +419,7 @@ export default function Chat() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 bg-gray-50">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <p className="text-gray-500">Loading messages...</p>
@@ -358,12 +430,39 @@ export default function Chat() {
           </div>
         ) : (
           messages.map((message, index) => {
-          const isCurrentUser = message.sender === 'current'
-          const isSystem = message.sender === 'system'
-          const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
-          const showDateSeparator = index === 0 || !isSameDay(message.timestamp, messages[index - 1].timestamp)
+            const isCurrentUser = message.sender === 'current'
+            const isSystem = message.sender === 'system'
+            const showAvatar = index === 0 || messages[index - 1].sender !== message.sender
+            const showDateSeparator = index === 0 || !isSameDay(message.timestamp, messages[index - 1].timestamp)
 
-          if (isSystem) {
+            if (isSystem) {
+              return (
+                <div key={message.id}>
+                  {showDateSeparator && (
+                    <div className="flex items-center justify-center my-4">
+                      <div className="flex items-center space-x-2 w-full max-w-md">
+                        <div className="h-px bg-gray-300 flex-1"></div>
+                        <span className="text-xs font-medium text-gray-500 px-2 flex-shrink-0">
+                          {formatDateSeparator(message.timestamp)}
+                        </span>
+                        <div className="h-px bg-gray-300 flex-1"></div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex justify-center my-2">
+                    <div className="max-w-md">
+                      <div className="rounded-lg px-4 py-2 bg-blue-50 border border-blue-200">
+                        <p className="text-sm text-blue-900 whitespace-pre-wrap break-words text-center">{message.text}</p>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1 text-center">
+                        {formatMessageTime(message.timestamp)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )
+            }
+
             return (
               <div key={message.id}>
                 {showDateSeparator && (
@@ -377,73 +476,46 @@ export default function Chat() {
                     </div>
                   </div>
                 )}
-                <div className="flex justify-center my-2">
-                  <div className="max-w-md">
-                    <div className="rounded-lg px-4 py-2 bg-blue-50 border border-blue-200">
-                      <p className="text-sm text-blue-900 whitespace-pre-wrap break-words text-center">{message.text}</p>
+                <div
+                  className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} ${
+                    showAvatar ? 'mt-3' : 'mt-0.5'
+                  }`}
+                >
+                  {!isCurrentUser && showAvatar && (
+                    message.senderAvatar ? (
+                      <img
+                        src={message.senderAvatar}
+                        alt={message.senderName}
+                        className="h-8 w-8 rounded-full mr-2 flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="h-8 w-8 rounded-full bg-primary-400 flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0">
+                        {message.senderName.charAt(0)}
+                      </div>
+                    )
+                  )}
+                  {!isCurrentUser && !showAvatar && <div className="w-8 mr-2 flex-shrink-0" />}
+                  <div className={`max-w-md ${isCurrentUser ? 'order-2' : ''}`}>
+                    {showAvatar && !isCurrentUser && (
+                      <p className="text-xs text-gray-500 mb-1 px-2">{message.senderName}</p>
+                    )}
+                    <div
+                      className={`rounded-lg px-4 py-2 ${
+                        isCurrentUser
+                          ? 'bg-primary-500 text-white'
+                          : 'bg-white text-gray-900 border border-gray-200'
+                      }`}
+                    >
+                      <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
                     </div>
-                    <p className="text-xs text-gray-400 mt-1 text-center">
+                    <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
                       {formatMessageTime(message.timestamp)}
                     </p>
                   </div>
+                  {isCurrentUser && <div className="w-10" />}
                 </div>
               </div>
             )
-          }
-
-          return (
-            <div key={message.id}>
-              {showDateSeparator && (
-                <div className="flex items-center justify-center my-4">
-                  <div className="flex items-center space-x-2 w-full max-w-md">
-                    <div className="h-px bg-gray-300 flex-1"></div>
-                    <span className="text-xs font-medium text-gray-500 px-2 flex-shrink-0">
-                      {formatDateSeparator(message.timestamp)}
-                    </span>
-                    <div className="h-px bg-gray-300 flex-1"></div>
-                  </div>
-                </div>
-              )}
-              <div
-                className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} ${
-                  showAvatar ? 'mt-3' : 'mt-0.5'
-                }`}
-              >
-                {!isCurrentUser && showAvatar && (
-                  message.senderAvatar ? (
-                    <img
-                      src={message.senderAvatar}
-                      alt={message.senderName}
-                      className="h-8 w-8 rounded-full mr-2 flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="h-8 w-8 rounded-full bg-primary-400 flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0">
-                      {message.senderName.charAt(0)}
-                    </div>
-                  )
-                )}
-                {!isCurrentUser && !showAvatar && <div className="w-8 mr-2 flex-shrink-0" />}
-                <div className={`max-w-md ${isCurrentUser ? 'order-2' : ''}`}>
-                  {showAvatar && !isCurrentUser && (
-                    <p className="text-xs text-gray-500 mb-1 px-2">{message.senderName}</p>
-                  )}
-                  <div
-                    className={`rounded-lg px-4 py-2 ${
-                      isCurrentUser
-                        ? 'bg-primary-500 text-white'
-                        : 'bg-white text-gray-900 border border-gray-200'
-                    }`}
-                  >
-                    <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
-                  </div>
-                  <p className={`text-xs text-gray-400 mt-1 px-2 ${isCurrentUser ? 'text-right' : ''}`}>
-                    {formatMessageTime(message.timestamp)}
-                  </p>
-                </div>
-                {isCurrentUser && <div className="w-10" />}
-              </div>
-            </div>
-          )
           })
         )}
         <div ref={messagesEndRef} />
