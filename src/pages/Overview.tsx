@@ -528,7 +528,10 @@ export default function Overview() {
   }, {} as Record<string, number>)
 
   // Project status from database, fallback to calculated status if not available
-  const projectStatus = selectedProject?.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
+  // Show empty while loading (no project selected or tasks still loading)
+  const projectStatus = !selectedProject || isLoading 
+    ? null 
+    : selectedProject.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
   
   // Use estimated_launch_date from database
   const estimatedCompletion = selectedProject?.estimated_launch_date 
@@ -553,12 +556,20 @@ export default function Overview() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <div className="flex items-center space-x-3 mb-3">
-                <div
-                  className={`h-3 w-3 rounded-full ${getStatusColor(projectStatus)}`}
-                />
+                {projectStatus ? (
+                  <div
+                    className={`h-3 w-3 rounded-full ${getStatusColor(projectStatus)}`}
+                  />
+                ) : (
+                  <div className="h-3 w-3 rounded-full bg-gray-200" />
+                )}
                 <span className="text-sm font-medium text-gray-700">Status</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
+              {projectStatus ? (
+                <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
+              ) : (
+                <p className="text-2xl font-bold text-gray-400">—</p>
+              )}
             </div>
             <div>
               <div className="flex items-center space-x-2 mb-3">
@@ -593,7 +604,7 @@ export default function Overview() {
               <p className="text-2xl font-bold text-gray-900">{completionPercentage}%</p>
               <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-500 ${getStatusColor(projectStatus)}`}
+                  className={`h-full transition-all duration-500 ${projectStatus ? getStatusColor(projectStatus) : 'bg-gray-300'}`}
                   style={{ width: `${completionPercentage}%` }}
                 />
               </div>
