@@ -114,6 +114,36 @@ export default function Settings() {
   const handleUpdateProject = async () => {
     if (!selectedProject) return
 
+    // Build update payload with only changed fields
+    const updatePayload: { name?: string; description?: string } = {}
+    
+    // Only include fields that have changed
+    if (projectEditForm.name !== selectedProject.name) {
+      updatePayload.name = projectEditForm.name
+    }
+    
+    if (projectEditForm.description !== (selectedProject.description || '')) {
+      updatePayload.description = projectEditForm.description
+    }
+
+    // Validate that at least one field is provided
+    if (Object.keys(updatePayload).length === 0) {
+      toast.error('No changes to save', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     setIsUpdatingProject(true)
 
     try {
@@ -131,39 +161,40 @@ export default function Settings() {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          name: projectEditForm.name,
-          description: projectEditForm.description,
-        }),
+        body: JSON.stringify(updatePayload),
       })
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error('Failed to update project')
+        const errorMessage = data.detail || 'Failed to update project. Please try again.'
+        throw new Error(errorMessage)
       }
 
-      toast.success('Project updated successfully', {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
+      if (data.success) {
+        toast.success('Project updated successfully', {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+        })
 
-      // Refresh projects list
-      if (refreshProjects) {
-        await refreshProjects()
+        // Refresh projects list
+        if (refreshProjects) {
+          await refreshProjects()
+        }
       }
     } catch (error) {
       console.error('Error updating project:', error)
-      toast.error('Failed to update project. Please try again.', {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update project. Please try again.'
+      toast.error(errorMessage, {
         duration: 5000,
         position: 'top-right',
         style: {
