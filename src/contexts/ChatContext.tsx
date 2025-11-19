@@ -29,8 +29,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const { selectedProject } = useProject()
   const location = useLocation()
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const reconnectAttemptsRef = useRef(0)
   const locationRef = useRef(location.pathname)
   const [unreadCount, setUnreadCount] = useState(0)
   const unreadMessageIdsRef = useRef<Set<number>>(new Set())
@@ -77,7 +75,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       
       if (data.success && data.messages) {
         // Update unread set with message IDs from API
-        const messageIds = new Set(data.messages.map((msg: ApiMessage) => msg.id))
+        const messageIds = new Set<number>(data.messages.map((msg: ApiMessage) => msg.id))
         unreadMessageIdsRef.current = messageIds
         setUnreadCount(data.count || messageIds.size)
       }

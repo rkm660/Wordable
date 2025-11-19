@@ -6,7 +6,6 @@ import {
   CheckCircleIcon,
   ClockIcon,
   XCircleIcon,
-  TagIcon,
   CalendarIcon,
   DocumentTextIcon,
 } from '@heroicons/react/24/outline'
@@ -78,79 +77,6 @@ const formatRelease = (apiRelease: ApiRelease): Release => {
   }
 }
 
-// Mock releases data
-const mockReleases: Release[] = [
-  {
-    id: '1',
-    version: 'v2.1.0',
-    status: 'live',
-    releaseDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    description: 'Major feature update with improved performance and new dashboard',
-    releaseNotes: [
-      'Added new analytics dashboard with real-time metrics',
-      'Improved page load times by 40%',
-      'Enhanced mobile responsiveness',
-      'Fixed critical bug in authentication flow',
-      'Updated dependencies for security patches',
-    ],
-    deployedBy: 'Rahul M.',
-    environment: 'production',
-  },
-  {
-    id: '2',
-    version: 'v2.0.5',
-    status: 'expired',
-    releaseDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    description: 'Bug fixes and minor improvements',
-    releaseNotes: [
-      'Fixed issue with file uploads',
-      'Improved error handling in chat',
-      'Updated UI components',
-    ],
-    deployedBy: 'Rahul M.',
-    environment: 'production',
-  },
-  {
-    id: '3',
-    version: 'v2.0.4',
-    status: 'expired',
-    releaseDate: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
-    description: 'Security updates and performance optimizations',
-    releaseNotes: [
-      'Security patches applied',
-      'Database query optimizations',
-      'Improved caching strategy',
-    ],
-    deployedBy: 'Rahul M.',
-    environment: 'production',
-  },
-  {
-    id: '4',
-    version: 'v2.0.3',
-    status: 'expired',
-    releaseDate: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000),
-    description: 'Initial release of version 2.0',
-    releaseNotes: [
-      'Complete UI redesign',
-      'New task management system',
-      'Enhanced file sharing capabilities',
-      'Improved chat interface',
-    ],
-    deployedBy: 'Rahul M.',
-    environment: 'production',
-  },
-  {
-    id: '5',
-    version: 'v1.9.2',
-    status: 'expired',
-    releaseDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-    description: 'Legacy version',
-    releaseNotes: ['Final release of v1.x series'],
-    deployedBy: 'Rahul M.',
-    environment: 'production',
-  },
-]
-
 function formatDate(date: Date): string {
   const now = new Date()
   const diff = now.getTime() - date.getTime()
@@ -183,7 +109,7 @@ function getStatusBadge(status: Release['status']) {
     case 'live':
       return `${baseClasses} bg-green-100 text-green-800`
     case 'preview':
-      return `${baseClasses} bg-blue-100 text-blue-800`
+      return `${baseClasses} bg-primary-100 text-primary-800`
     case 'draft':
       return `${baseClasses} bg-yellow-100 text-yellow-800`
     case 'failed':
@@ -213,9 +139,27 @@ export default function Releases() {
   const { selectedProject } = useProject()
   const [releases, setReleases] = useState<Release[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [isPreviewing, setIsPreviewing] = useState(false)
-  const [isGoingLive, setIsGoingLive] = useState(false)
   const [expandedRelease, setExpandedRelease] = useState<string | null>(null)
+
+  const handleGoLive = () => {
+    if (!confirm('Are you sure you want to deploy this version?')) {
+      return
+    }
+    
+    toast.success('Your engineer will deploy this release to production!', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
+  }
 
   const fetchReleases = useCallback(async () => {
     if (!selectedProject?.id) {
@@ -274,51 +218,6 @@ export default function Releases() {
     fetchReleases()
   }, [fetchReleases])
 
-  const handlePreview = async () => {
-    setIsPreviewing(true)
-    // Simulate preview deployment
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-    setIsPreviewing(false)
-    toast.success('Preview environment deployed', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-    window.open('https://preview.lively.app', '_blank')
-  }
-
-  const handleGoLive = async () => {
-    if (!confirm('Are you sure you want to deploy this version to production?')) {
-      return
-    }
-
-    setIsGoingLive(true)
-    // Simulate production deployment
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-    setIsGoingLive(false)
-    toast.success('Release deployed to production', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-  }
-
   return (
     <div className="space-y-6">
       <div>
@@ -353,6 +252,15 @@ export default function Releases() {
                       </span>
                       <span className={getStatusBadge(release.status)}>{getStatusLabel(release.status)}</span>
                     </div>
+                    {release.status === 'draft' && (
+                      <button
+                        onClick={handleGoLive}
+                        className="flex items-center space-x-2 px-3 py-1.5 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-xs ml-4"
+                      >
+                        <RocketLaunchIcon className="h-4 w-4" />
+                        <span>Go Live</span>
+                      </button>
+                    )}
                   </div>
 
                   <p className="text-sm text-gray-700 mb-3">{release.description}</p>
