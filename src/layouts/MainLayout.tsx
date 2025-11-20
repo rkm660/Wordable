@@ -821,7 +821,8 @@ export default function MainLayout() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error('Failed to create project')
+        const errorMessage = data.detail || 'Failed to create project'
+        throw new Error(errorMessage)
       }
 
       // Get the created project ID from response and store project name before reset
@@ -900,7 +901,8 @@ export default function MainLayout() {
       }
     } catch (error) {
       console.error('Error creating project:', error)
-      toast.error('Failed to create project. Please try again.', {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create project. Please try again.'
+      toast.error(errorMessage, {
         duration: 5000,
         position: 'top-right',
         style: {
