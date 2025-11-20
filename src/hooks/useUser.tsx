@@ -49,12 +49,19 @@ export const useUser = () => {
     }
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      let accessToken: string
+      try {
+        accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+      } catch (tokenError) {
+        // Don't show toast for network errors
+        hasCreatedUser.current = false
+        throw tokenError
+      }
 
       const response = await fetch(`${API_BASE_URL}/api/users`, {
         method: 'POST',
@@ -68,7 +75,20 @@ export const useUser = () => {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || data.detail || 'Failed to create user')
+        const errorDetail = data.message || data.detail || ''
+        const isNetworkError =
+          errorDetail.includes('Token verification failed') ||
+          errorDetail.includes('HTTPSConnectionPool') ||
+          errorDetail.includes('Max retries exceeded') ||
+          errorDetail.includes('NameResolutionError') ||
+          errorDetail.includes('Failed to resolve')
+
+        if (isNetworkError) {
+          hasCreatedUser.current = false
+          throw new Error('Network error')
+        }
+
+        throw new Error(errorDetail || 'Failed to create user')
       }
 
       return data
@@ -76,19 +96,32 @@ export const useUser = () => {
       console.error('Error creating user:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to create user account. Please try again.'
       
-      toast.error(errorMessage, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
-      })
+      // Only show toast for non-network errors
+      const isNetworkError =
+        errorMessage.includes('Token verification failed') ||
+        errorMessage.includes('HTTPSConnectionPool') ||
+        errorMessage.includes('Max retries exceeded') ||
+        errorMessage.includes('NameResolutionError') ||
+        errorMessage.includes('Failed to resolve') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorMessage.includes('NetworkError') ||
+        errorMessage === 'Network error'
+
+      if (!isNetworkError) {
+        toast.error(errorMessage, {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+        })
+      }
       
       hasCreatedUser.current = false
       throw error
@@ -101,12 +134,19 @@ export const useUser = () => {
     setUserLoading(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      let accessToken: string
+      try {
+        accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+      } catch (tokenError) {
+        // Don't show toast for network errors
+        setUserLoading(false)
+        return null
+      }
 
       const response = await fetch(`${API_BASE_URL}/api/users/me`, {
         method: 'GET',
@@ -119,7 +159,20 @@ export const useUser = () => {
       const data: UserResponse = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.user ? 'Failed to fetch user' : (data as any).message || (data as any).detail || 'Failed to fetch user')
+        const errorDetail = (data as any).message || (data as any).detail || ''
+        const isNetworkError =
+          errorDetail.includes('Token verification failed') ||
+          errorDetail.includes('HTTPSConnectionPool') ||
+          errorDetail.includes('Max retries exceeded') ||
+          errorDetail.includes('NameResolutionError') ||
+          errorDetail.includes('Failed to resolve')
+
+        if (isNetworkError) {
+          setUserLoading(false)
+          return null
+        }
+
+        throw new Error(data.user ? 'Failed to fetch user' : errorDetail || 'Failed to fetch user')
       }
 
       if (data.success && data.user) {
@@ -130,8 +183,19 @@ export const useUser = () => {
       return null
     } catch (error) {
       console.error('Error fetching user:', error)
-      // Don't show toast for 404 (user not found) as it's expected on first login
-      if (error instanceof Error && !error.message.includes('404')) {
+      const errorMessage = error instanceof Error ? error.message : ''
+      
+      // Don't show toast for 404 (user not found) or network errors
+      const isNetworkError =
+        errorMessage.includes('Token verification failed') ||
+        errorMessage.includes('HTTPSConnectionPool') ||
+        errorMessage.includes('Max retries exceeded') ||
+        errorMessage.includes('NameResolutionError') ||
+        errorMessage.includes('Failed to resolve') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorMessage.includes('NetworkError')
+
+      if (!errorMessage.includes('404') && !isNetworkError) {
         toast.error('Failed to load user data. Please try again.', {
           duration: 5000,
           position: 'top-right',
@@ -156,12 +220,18 @@ export const useUser = () => {
     if (!user) return
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      let accessToken: string
+      try {
+        accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+      } catch (tokenError) {
+        // Don't show toast for network errors
+        throw tokenError
+      }
 
       const response = await fetch(`${API_BASE_URL}/api/users/me`, {
         method: 'PATCH',
@@ -175,7 +245,19 @@ export const useUser = () => {
       const data: UserResponse = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.user ? 'Failed to update user' : (data as any).message || (data as any).detail || 'Failed to update active project')
+        const errorDetail = (data as any).message || (data as any).detail || ''
+        const isNetworkError =
+          errorDetail.includes('Token verification failed') ||
+          errorDetail.includes('HTTPSConnectionPool') ||
+          errorDetail.includes('Max retries exceeded') ||
+          errorDetail.includes('NameResolutionError') ||
+          errorDetail.includes('Failed to resolve')
+
+        if (isNetworkError) {
+          throw new Error('Network error')
+        }
+
+        throw new Error(data.user ? 'Failed to update user' : errorDetail || 'Failed to update active project')
       }
 
       if (data.success && data.user) {
@@ -186,19 +268,34 @@ export const useUser = () => {
       return null
     } catch (error) {
       console.error('Error updating active project:', error)
-      toast.error('Failed to update active project. Please try again.', {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
-      })
+      const errorMessage = error instanceof Error ? error.message : ''
+      
+      // Only show toast for non-network errors
+      const isNetworkError =
+        errorMessage.includes('Token verification failed') ||
+        errorMessage.includes('HTTPSConnectionPool') ||
+        errorMessage.includes('Max retries exceeded') ||
+        errorMessage.includes('NameResolutionError') ||
+        errorMessage.includes('Failed to resolve') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorMessage.includes('NetworkError') ||
+        errorMessage === 'Network error'
+
+      if (!isNetworkError) {
+        toast.error('Failed to update active project. Please try again.', {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+        })
+      }
       throw error
     }
   }, [user, getAccessTokenSilently])

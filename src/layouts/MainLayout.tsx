@@ -428,12 +428,34 @@ export default function MainLayout() {
     setProjectsError(null)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      let accessToken: string
+      try {
+        accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+      } catch (tokenError) {
+        // Handle Auth0 token errors (network issues, etc.)
+        const tokenErrorMessage = tokenError instanceof Error ? tokenError.message : ''
+        const isNetworkError =
+          tokenErrorMessage.includes('Failed to fetch') ||
+          tokenErrorMessage.includes('NetworkError') ||
+          tokenErrorMessage.includes('Network request failed') ||
+          tokenErrorMessage.includes('NameResolutionError') ||
+          tokenErrorMessage.includes('HTTPSConnectionPool') ||
+          tokenErrorMessage.includes('Max retries exceeded') ||
+          tokenErrorMessage.includes('Token verification failed')
+
+        const userFriendlyMessage = isNetworkError
+          ? 'Unable to connect. Please check your internet connection and try again.'
+          : 'Failed to authenticate. Please try again.'
+
+        setProjectsError(userFriendlyMessage)
+        setProjectsLoading(false)
+        return // Don't show toast for network errors on refresh
+      }
 
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
       const response = await fetch(`${API_BASE_URL}/api/projects`, {
@@ -447,7 +469,22 @@ export default function MainLayout() {
       const data: ProjectsResponse = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.projects ? 'Failed to fetch projects' : (data as any).message || (data as any).detail || 'Failed to fetch projects')
+        const errorDetail = (data as any).detail || (data as any).message || ''
+        const isNetworkError =
+          errorDetail.includes('Token verification failed') ||
+          errorDetail.includes('HTTPSConnectionPool') ||
+          errorDetail.includes('Max retries exceeded') ||
+          errorDetail.includes('NameResolutionError') ||
+          errorDetail.includes('Failed to resolve')
+
+        if (isNetworkError) {
+          // Don't show toast for network errors - just set error state
+          setProjectsError('Unable to connect. Please check your internet connection and try again.')
+          setProjectsLoading(false)
+          return
+        }
+
+        throw new Error(data.projects ? 'Failed to fetch projects' : errorDetail || 'Failed to fetch projects')
       }
 
       if (data.success && data.projects) {
@@ -482,21 +519,36 @@ export default function MainLayout() {
     } catch (error) {
       console.error('Error fetching projects:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch projects. Please try again.'
-      setProjectsError(errorMessage)
       
-      toast.error(errorMessage, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
-      })
+      // Check if it's a network-related error
+      const isNetworkError =
+        errorMessage.includes('Token verification failed') ||
+        errorMessage.includes('HTTPSConnectionPool') ||
+        errorMessage.includes('Max retries exceeded') ||
+        errorMessage.includes('NameResolutionError') ||
+        errorMessage.includes('Failed to resolve') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorMessage.includes('NetworkError')
+
+      if (isNetworkError) {
+        // Don't show toast for network errors - just set error state
+        setProjectsError('Unable to connect. Please check your internet connection and try again.')
+      } else {
+        setProjectsError(errorMessage)
+        toast.error(errorMessage, {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+          icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+        })
+      }
     } finally {
       setProjectsLoading(false)
     }
