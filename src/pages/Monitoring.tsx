@@ -1,167 +1,73 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline'
-
-type Status = 'operational' | 'degraded' | 'down'
+import { useProject } from '../contexts/ProjectContext'
 
 interface Service {
   id: string
   name: string
   description: string
   category: string
-  status: Status
+  status: string // Use API status string directly
   uptime: number // percentage
-  timeSeries: Array<{ timestamp: Date; status: Status }>
+  summaries: Array<{ date: string; success_count: number; error_count: number }>
 }
 
-// Generate time series data for the last 30 days
-function generateTimeSeries(status: Status, days: number = 30): Array<{ timestamp: Date; status: Status }> {
-  const data: Array<{ timestamp: Date; status: Status }> = []
-  const now = new Date()
-  
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(now)
-    date.setDate(date.getDate() - i)
-    
-    // Vary the number of requests per day to simulate different traffic volumes
-    // Base: 24 requests per day (hourly), but vary between 8-48 requests
-    // Use a sine wave pattern to create realistic variation (weekends lower, weekdays higher)
-    const dayOfWeek = date.getDay() // 0 = Sunday, 6 = Saturday
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6
-    const baseRequests = isWeekend ? 12 : 30 // Lower on weekends
-    const variation = Math.sin((i / days) * Math.PI * 4) * 8 // Add some wave pattern
-    const requestsPerDay = Math.max(8, Math.round(baseRequests + variation))
-    
-    // Generate data points for this day
-    for (let j = 0; j < requestsPerDay; j++) {
-      // Distribute requests throughout the day
-      const hour = Math.floor((j / requestsPerDay) * 24)
-      const minute = Math.floor(((j / requestsPerDay) * 24 - hour) * 60)
-      const timestamp = new Date(date)
-      timestamp.setHours(hour, minute, 0, 0)
-      
-      let hourStatus: Status = status
-      const rand = Math.random()
-      
-      if (status === 'operational') {
-        // Operational: mostly operational with occasional issues
-        if (rand < 0.002) hourStatus = 'down'
-        else if (rand < 0.02) hourStatus = 'degraded'
-        else hourStatus = 'operational'
-      } else if (status === 'degraded') {
-        // Degraded: mix of operational, degraded, and some down
-        // Target ~98.5% uptime (operational)
-        if (rand < 0.015) hourStatus = 'down' // 1.5% down
-        else if (rand < 0.25) hourStatus = 'degraded' // ~23.5% degraded
-        else hourStatus = 'operational' // ~75% operational
-      } else if (status === 'down') {
-        // Down: mostly down with some degraded
-        if (rand < 0.9) hourStatus = 'down'
-        else if (rand < 0.95) hourStatus = 'degraded'
-        else hourStatus = 'operational'
-      }
-      
-      data.push({ timestamp, status: hourStatus })
-    }
+interface EventSummary {
+  id: number
+  date: string
+  success_count: number
+  error_count: number
+}
+
+interface ServiceData {
+  title: string
+  status: string
+  description: string
+  event_summaries: EventSummary[]
+}
+
+interface MonitoringResponse {
+  success: boolean
+  count: number
+  event_summaries: Record<string, ServiceData>
+}
+
+function getStatusIcon(status: string) {
+  if (status === 'Service Unavailable') {
+    return <XCircleIcon className="h-5 w-5 text-red-500" />
+  } else if (status === 'Some Issues') {
+    return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />
   }
-  
-  return data
+  return <CheckCircleIcon className="h-5 w-5 text-green-500" />
 }
 
-// Mock services data - user-focused
-const mockServices: Service[] = [
-  {
-    id: 'app',
-    name: 'App & Website',
-    description: 'Core application functionality',
-    category: 'Core Services',
-    status: 'operational',
-    uptime: 99.9,
-    timeSeries: generateTimeSeries('operational'),
-  },
-  {
-    id: 'payments',
-    name: 'Payments',
-    description: 'Processing payments and subscriptions',
-    category: 'Core Services',
-    status: 'operational',
-    uptime: 99.9,
-    timeSeries: generateTimeSeries('operational'),
-  },
-  {
-    id: 'authentication',
-    name: 'Login & Security',
-    description: 'User authentication and account access',
-    category: 'Core Services',
-    status: 'operational',
-    uptime: 99.95,
-    timeSeries: generateTimeSeries('operational'),
-  },
-  {
-    id: 'notifications',
-    name: 'Notifications',
-    description: 'Email and SMS notifications',
-    category: 'Features',
-    status: 'operational',
-    uptime: 99.6,
-    timeSeries: generateTimeSeries('operational'),
-  },
-  {
-    id: 'realtime',
-    name: 'Real-time Updates',
-    description: 'Live chat and real-time features',
-    category: 'Features',
-    status: 'degraded',
-    uptime: 98.5,
-    timeSeries: generateTimeSeries('degraded'),
-  },
-  {
-    id: 'file-upload',
-    name: 'File Uploads',
-    description: 'Uploading and managing files',
-    category: 'Features',
-    status: 'operational',
-    uptime: 99.8,
-    timeSeries: generateTimeSeries('operational'),
-  },
-]
-
-function getStatusIcon(status: Status) {
-  switch (status) {
-    case 'operational':
-      return <CheckCircleIcon className="h-5 w-5 text-green-500" />
-    case 'degraded':
-      return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />
-    case 'down':
-      return <XCircleIcon className="h-5 w-5 text-red-500" />
-  }
-}
-
-function getStatusBadge(status: Status) {
+function getStatusBadge(status: string) {
   const baseClasses = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-  switch (status) {
-    case 'operational':
-      return `${baseClasses} bg-green-100 text-green-800`
-    case 'degraded':
-      return `${baseClasses} bg-yellow-100 text-yellow-800`
-    case 'down':
-      return `${baseClasses} bg-red-100 text-red-800`
+  if (status === 'Service Unavailable') {
+    return `${baseClasses} bg-red-100 text-red-800`
+  } else if (status === 'Some Issues') {
+    return `${baseClasses} bg-yellow-100 text-yellow-800`
   }
-}
-
-function getStatusLabel(status: Status) {
-  switch (status) {
-    case 'operational':
-      return 'All Systems Normal'
-    case 'degraded':
-      return 'Some Issues'
-    case 'down':
-      return 'Service Unavailable'
-  }
+  return `${baseClasses} bg-green-100 text-green-800`
 }
 
 // Simple time series chart component
-function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Status }> }) {
-  // Group by day and calculate success/failure counts
+function TimeSeriesChart({ 
+  summaries 
+}: { 
+  summaries: Array<{ date: string; success_count: number; error_count: number }> 
+}) {
+  // Create a map of summaries by date
+  const summariesByDate = new Map<string, { success_count: number; error_count: number }>()
+  summaries.forEach((summary) => {
+    summariesByDate.set(summary.date, {
+      success_count: summary.success_count,
+      error_count: summary.error_count,
+    })
+  })
+  
+  // Group by day for the last 30 days
   const dailyData = []
   const days = 30
   const now = new Date()
@@ -171,22 +77,29 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
     date.setDate(date.getDate() - i)
     date.setHours(0, 0, 0, 0)
     
-    const dayEnd = new Date(date)
-    dayEnd.setHours(23, 59, 59, 999)
+    const dateString = date.toISOString().split('T')[0]
+    const summary = summariesByDate.get(dateString)
     
-    const dayPoints = data.filter(
-      (point) => point.timestamp >= date && point.timestamp <= dayEnd
-    )
-    
-    const success = dayPoints.filter((p) => p.status === 'operational').length
-    const failed = dayPoints.filter((p) => p.status !== 'operational').length
-    const total = dayPoints.length || 1 // Avoid division by zero
-    
-    dailyData.push({ date, success, failed, total })
+    if (summary) {
+      dailyData.push({
+        date,
+        success: summary.success_count,
+        failed: summary.error_count,
+        total: summary.success_count + summary.error_count,
+      })
+    } else {
+      // Day without data - show empty bar
+      dailyData.push({
+        date,
+        success: 0,
+        failed: 0,
+        total: 0,
+      })
+    }
   }
   
-  // Find max total for scaling
-  const maxTotal = Math.max(...dailyData.map((d) => d.total), 1)
+  // Find max total for scaling (exclude days with 0 total)
+  const maxTotal = Math.max(...dailyData.filter((d) => d.total > 0).map((d) => d.total), 1)
   
   return (
     <div className="w-full relative">
@@ -203,38 +116,50 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
             year: 'numeric'
           })
           
+          const hasData = day.total > 0
+          
           return (
             <div
               key={index}
               className="flex-1 flex flex-col rounded-t transition-all hover:opacity-90 relative group hover:z-50"
-              style={{ height: `${Math.max(barHeight, 5)}%` }}
+              style={{ height: `${Math.max(barHeight, hasData ? 5 : 2)}%` }}
             >
               {/* Stacked bar: green for success, red for failure */}
-              <div className="flex-1 flex flex-col-reverse w-full rounded-t">
-                {/* Success portion (green) */}
-                {successRatio > 0 && (
-                  <div
-                    className="bg-green-500 w-full transition-all"
-                    style={{ height: `${successRatio * 100}%` }}
-                  />
-                )}
-                {/* Failed portion (red) */}
-                {failedRatio > 0 && (
-                  <div
-                    className="bg-red-500 w-full transition-all"
-                    style={{ height: `${failedRatio * 100}%` }}
-                  />
-                )}
-              </div>
+              {hasData ? (
+                <div className="flex-1 flex flex-col-reverse w-full rounded-t">
+                  {/* Success portion (green) */}
+                  {successRatio > 0 && (
+                    <div
+                      className="bg-green-500 w-full transition-all"
+                      style={{ height: `${successRatio * 100}%` }}
+                    />
+                  )}
+                  {/* Failed portion (red) */}
+                  {failedRatio > 0 && (
+                    <div
+                      className="bg-red-500 w-full transition-all"
+                      style={{ height: `${failedRatio * 100}%` }}
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 w-full rounded-t bg-gray-100 opacity-50" />
+              )}
               
               {/* Tooltip */}
               <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-[9999]">
                 <div>{formattedDate}</div>
-                <div className="mt-1 pt-1 border-t border-gray-700">
-                  <div className="text-green-400">Success: {day.success}</div>
-                  <div className="text-red-400">Failed: {day.failed}</div>
-                  <div className="text-gray-400 mt-1">Total: {day.total}</div>
-                </div>
+                {hasData ? (
+                  <div className="mt-1 pt-1 border-t border-gray-700">
+                    <div className="text-green-400">Success: {day.success}</div>
+                    <div className="text-red-400">Failed: {day.failed}</div>
+                    <div className="text-gray-400 mt-1">Total: {day.total}</div>
+                  </div>
+                ) : (
+                  <div className="mt-1 pt-1 border-t border-gray-700">
+                    <div className="text-gray-400">No data</div>
+                  </div>
+                )}
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
                   <div className="border-4 border-transparent border-t-gray-900"></div>
                 </div>
@@ -248,7 +173,134 @@ function TimeSeriesChart({ data }: { data: Array<{ timestamp: Date; status: Stat
 }
 
 export default function Monitoring() {
-  const [services] = useState<Service[]>(mockServices)
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [services, setServices] = useState<Service[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [overallUptime, setOverallUptime] = useState(0)
+  const [overallStatus, setOverallStatus] = useState<string>('All Systems Normal')
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+  const fetchMonitoringData = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setServices([])
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      // Fetch event summaries
+      const summariesResponse = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/event-summaries`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+
+      const summariesData: MonitoringResponse = await summariesResponse.json()
+
+      if (!summariesResponse.ok) {
+        throw new Error('Failed to fetch event summaries')
+      }
+
+      // Transform data into services
+      const transformedServices: Service[] = []
+      let totalSuccess = 0
+      let totalErrors = 0
+
+      Object.entries(summariesData.event_summaries || {}).forEach(([serviceKey, serviceData]) => {
+        const { title, status, description, event_summaries: summaries } = serviceData
+
+        // Calculate uptime from summaries
+        let serviceSuccess = 0
+        let serviceErrors = 0
+
+        summaries.forEach((summary) => {
+          serviceSuccess += summary.success_count
+          serviceErrors += summary.error_count
+        })
+
+        totalSuccess += serviceSuccess
+        totalErrors += serviceErrors
+
+        const total = serviceSuccess + serviceErrors
+        const uptime = total > 0 ? (serviceSuccess / total) * 100 : 100
+
+        transformedServices.push({
+          id: serviceKey.toLowerCase().replace(/\s+/g, '-'),
+          name: title,
+          description: description || 'Service monitoring data',
+          category: 'Core Services',
+          status, // Use API status directly
+          uptime,
+          summaries,
+        })
+      })
+
+      // Calculate overall uptime
+      const overallTotal = totalSuccess + totalErrors
+      const overallUptimeValue = overallTotal > 0 ? (totalSuccess / overallTotal) * 100 : 100
+
+      // Determine overall status based on individual service statuses
+      const hasDown = transformedServices.some((s) => s.status === 'Service Unavailable')
+      const hasIssues = transformedServices.some((s) => s.status === 'Some Issues')
+      const overallStatusValue = hasDown ? 'Service Unavailable' : hasIssues ? 'Some Issues' : 'All Systems Normal'
+
+      setOverallUptime(overallUptimeValue)
+      setOverallStatus(overallStatusValue)
+      setServices(transformedServices)
+    } catch (error) {
+      console.error('Error fetching monitoring data:', error)
+      setServices([])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchMonitoringData()
+  }, [fetchMonitoringData])
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
+          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <p className="text-sm text-gray-500">Loading monitoring data...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (services.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
+          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <p className="text-sm text-gray-500">No monitoring data available for this project.</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -263,14 +315,34 @@ export default function Monitoring() {
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">All Systems Operational</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {overallStatus === 'All Systems Normal'
+                ? 'All Systems Operational'
+                : overallStatus === 'Some Issues'
+                ? 'Some Issues Detected'
+                : 'Service Unavailable'}
+            </h2>
             <p className="text-sm text-gray-500 mt-1 italic">
-              All core features are available and running smoothly
+              {overallStatus === 'All Systems Normal'
+                ? 'All core features are available and running smoothly'
+                : overallStatus === 'Some Issues'
+                ? 'Some services are experiencing issues'
+                : 'Multiple services are experiencing outages'}
             </p>
           </div>
           <div className="flex items-center space-x-2">
-            <CheckCircleIcon className="h-8 w-8 text-green-500" />
-            <span className="text-lg font-semibold text-green-600">99.8%</span>
+            {getStatusIcon(overallStatus)}
+            <span
+              className={`text-lg font-semibold ${
+                overallStatus === 'All Systems Normal'
+                  ? 'text-green-600'
+                  : overallStatus === 'Some Issues'
+                  ? 'text-yellow-600'
+                  : 'text-red-600'
+              }`}
+            >
+              {overallUptime.toFixed(1)}%
+            </span>
             <span className="text-sm text-gray-500">uptime</span>
           </div>
         </div>
@@ -289,7 +361,7 @@ export default function Monitoring() {
                     <p className="text-sm text-gray-500 mt-0.5">{service.description}</p>
                     <div className="mt-2">
                       <span className={getStatusBadge(service.status)}>
-                        {getStatusLabel(service.status)}
+                        {service.status}
                       </span>
                     </div>
                   </div>
@@ -305,7 +377,7 @@ export default function Monitoring() {
                 <div className="mb-2">
                   <span className="text-xs font-medium text-gray-700">Performance over the last 30 days</span>
                 </div>
-                <TimeSeriesChart data={service.timeSeries} />
+                <TimeSeriesChart summaries={service.summaries} />
               </div>
             </div>
           ))}
