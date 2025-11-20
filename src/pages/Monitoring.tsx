@@ -7,31 +7,19 @@ interface Service {
   id: string
   name: string
   description: string
-  category: string
-  status: string // Use API status string directly
-  uptime: number // percentage
+  status: string
+  uptime: number
   summaries: Array<{ date: string; success_count: number; error_count: number }>
-}
-
-interface EventSummary {
-  id: number
-  date: string
-  success_count: number
-  error_count: number
 }
 
 interface ServiceData {
   title: string
   status: string
   description: string
-  event_summaries: EventSummary[]
+  event_summaries: Array<{ date: string; success_count: number; error_count: number }>
 }
 
-interface MonitoringResponse {
-  success: boolean
-  count: number
-  event_summaries: Record<string, ServiceData>
-}
+type MonitoringResponse = Record<string, ServiceData>
 
 function getStatusIcon(status: string) {
   if (status === 'Service Unavailable') {
@@ -221,7 +209,7 @@ export default function Monitoring() {
       let totalSuccess = 0
       let totalErrors = 0
 
-      Object.entries(summariesData.event_summaries || {}).forEach(([serviceKey, serviceData]) => {
+      Object.entries(summariesData || {}).forEach(([serviceKey, serviceData]) => {
         const { title, status, description, event_summaries: summaries } = serviceData
 
         // Calculate uptime from summaries
@@ -243,8 +231,7 @@ export default function Monitoring() {
           id: serviceKey.toLowerCase().replace(/\s+/g, '-'),
           name: title,
           description: description || 'Service monitoring data',
-          category: 'Core Services',
-          status, // Use API status directly
+          status,
           uptime,
           summaries,
         })
