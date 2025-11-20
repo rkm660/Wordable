@@ -22,10 +22,22 @@ function generateTimeSeries(status: Status, days: number = 30): Array<{ timestam
     const date = new Date(now)
     date.setDate(date.getDate() - i)
     
-    // Generate hourly data points (24 per day)
-    for (let hour = 0; hour < 24; hour++) {
+    // Vary the number of requests per day to simulate different traffic volumes
+    // Base: 24 requests per day (hourly), but vary between 8-48 requests
+    // Use a sine wave pattern to create realistic variation (weekends lower, weekdays higher)
+    const dayOfWeek = date.getDay() // 0 = Sunday, 6 = Saturday
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6
+    const baseRequests = isWeekend ? 12 : 30 // Lower on weekends
+    const variation = Math.sin((i / days) * Math.PI * 4) * 8 // Add some wave pattern
+    const requestsPerDay = Math.max(8, Math.round(baseRequests + variation))
+    
+    // Generate data points for this day
+    for (let j = 0; j < requestsPerDay; j++) {
+      // Distribute requests throughout the day
+      const hour = Math.floor((j / requestsPerDay) * 24)
+      const minute = Math.floor(((j / requestsPerDay) * 24 - hour) * 60)
       const timestamp = new Date(date)
-      timestamp.setHours(hour, 0, 0, 0)
+      timestamp.setHours(hour, minute, 0, 0)
       
       let hourStatus: Status = status
       const rand = Math.random()
