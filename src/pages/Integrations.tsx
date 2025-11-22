@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import {
   CheckCircleIcon,
   XMarkIcon,
@@ -13,6 +14,7 @@ import {
   XCircleIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useProject } from '../contexts/ProjectContext'
 
 type ConnectionType = 'oauth' | 'api_key' | 'username'
 
@@ -28,121 +30,176 @@ interface Integration {
   apiKeyLabel?: string // e.g., "API Key", "Access Token", "Username"
 }
 
-// Mock integrations data
-const mockIntegrations: Integration[] = [
+interface ApiIntegration {
+  key: string
+  title: string
+  status: string
+  description: string
+}
+
+// Mapping for integration metadata (icon, color, connection type, etc.)
+const integrationMetadata: Record<
+  string,
   {
-    id: 'stripe',
-    name: 'Stripe',
-    description: 'Accept payments and manage subscriptions',
+    category: string
+    icon: React.ComponentType<{ className?: string }>
+    color: string
+    connectionType: ConnectionType
+    apiKeyLabel?: string
+  }
+> = {
+  stripe: {
     category: 'Payments',
     icon: CreditCardIcon,
-    connected: true,
     color: 'bg-indigo-500',
     connectionType: 'oauth',
   },
-  {
-    id: 'auth0',
-    name: 'Auth0',
-    description: 'Secure user login and authentication',
+  auth0: {
     category: 'Security',
     icon: ShieldCheckIcon,
-    connected: true,
     color: 'bg-green-500',
     connectionType: 'oauth',
   },
-  {
-    id: 'openai',
-    name: 'OpenAI',
-    description: 'AI-powered features and smart automation',
+  openai: {
     category: 'AI & Automation',
     icon: SparklesIcon,
-    connected: false,
     color: 'bg-emerald-500',
     connectionType: 'api_key',
     apiKeyLabel: 'API Key',
   },
-  {
-    id: 'google-calendar',
-    name: 'Google Calendar',
-    description: 'Sync events and schedule meetings',
+  'google-calendar': {
     category: 'Calendar',
     icon: CalendarIcon,
-    connected: false,
     color: 'bg-blue-500',
     connectionType: 'oauth',
   },
-  {
-    id: 'sendgrid',
-    name: 'SendGrid',
-    description: 'Send transactional emails and notifications',
+  sendgrid: {
     category: 'Communication',
     icon: EnvelopeIcon,
-    connected: true,
     color: 'bg-teal-500',
     connectionType: 'api_key',
     apiKeyLabel: 'API Key',
   },
-  {
-    id: 'twilio',
-    name: 'Twilio',
-    description: 'Send SMS messages and notifications',
+  twilio: {
     category: 'Communication',
     icon: ChatBubbleLeftRightIcon,
-    connected: false,
     color: 'bg-red-500',
     connectionType: 'api_key',
     apiKeyLabel: 'Account SID',
   },
-  {
-    id: 'aws',
-    name: 'AWS',
-    description: 'Cloud storage and hosting services',
+  slack: {
+    category: 'Communication',
+    icon: ChatBubbleLeftRightIcon,
+    color: 'bg-purple-500',
+    connectionType: 'oauth',
+  },
+  aws: {
     category: 'Infrastructure',
     icon: CloudIcon,
-    connected: true,
     color: 'bg-orange-500',
     connectionType: 'api_key',
     apiKeyLabel: 'Access Key',
   },
-  {
-    id: 'slack',
-    name: 'Slack',
-    description: 'Get notifications in your Slack workspace',
-    category: 'Communication',
-    icon: ChatBubbleLeftRightIcon,
-    connected: false,
-    color: 'bg-purple-500',
-    connectionType: 'oauth',
-  },
-  {
-    id: 'github',
-    name: 'GitHub',
-    description: 'Connect your code repository',
+  github: {
     category: 'Development',
     icon: LinkIcon,
-    connected: false,
     color: 'bg-gray-800',
     connectionType: 'api_key',
     apiKeyLabel: 'Personal Access Token',
   },
-  {
-    id: 'jira',
-    name: 'Jira',
-    description: 'Track issues and project management',
+  jira: {
     category: 'Development',
     icon: LinkIcon,
-    connected: false,
     color: 'bg-blue-600',
     connectionType: 'username',
     apiKeyLabel: 'Username',
   },
-]
+}
 
 export default function Integrations() {
-  const [integrations, setIntegrations] = useState<Integration[]>(mockIntegrations)
+  const { getAccessTokenSilently } = useAuth0()
+  const { selectedProject } = useProject()
+  const [integrations, setIntegrations] = useState<Integration[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
   const [apiKeys, setApiKeys] = useState<Record<string, string>>({})
   const [showApiKeyInput, setShowApiKeyInput] = useState<Record<string, boolean>>({})
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+  const fetchIntegrations = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setIntegrations([])
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/integrations`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch integrations')
+      }
+
+      const apiIntegrations: ApiIntegration[] = await response.json()
+
+      // Transform API response to Integration format
+      const transformedIntegrations: Integration[] = apiIntegrations
+        .map((apiIntegration) => {
+          // Derive key from title if key is empty
+          const key = apiIntegration.key || apiIntegration.title.toLowerCase().replace(/\s+/g, '-')
+          const metadata = integrationMetadata[key]
+          if (!metadata) {
+            // Skip integrations we don't have metadata for
+            return null
+          }
+
+          // Map status: "connected" = connected, others = not connected
+          const connected = apiIntegration.status === 'connected'
+
+          return {
+            id: key,
+            name: apiIntegration.title,
+            description: apiIntegration.description,
+            category: metadata.category,
+            icon: metadata.icon,
+            connected,
+            color: metadata.color,
+            connectionType: metadata.connectionType,
+            ...(metadata.apiKeyLabel && { apiKeyLabel: metadata.apiKeyLabel }),
+          }
+        })
+        .filter((integration): integration is Integration => integration !== null)
+
+      setIntegrations(transformedIntegrations)
+    } catch (error) {
+      console.error('Error fetching integrations:', error)
+      setIntegrations([])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedProject, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchIntegrations()
+  }, [fetchIntegrations])
 
   const handleConnect = async (integrationId: string) => {
     const integration = integrations.find((i) => i.id === integrationId)
@@ -267,6 +324,22 @@ export default function Integrations() {
     return acc
   }, {} as Record<string, Integration[]>)
 
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Connect third-party tools and services required for your app
+          </p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <p className="text-sm text-gray-500">Loading integrations...</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -276,8 +349,14 @@ export default function Integrations() {
         </p>
       </div>
 
-      {/* Integrations by Category */}
-      {Object.entries(integrationsByCategory).map(([category, categoryIntegrations]) => (
+      {integrations.length === 0 ? (
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <p className="text-sm text-gray-500">No integrations available for this project.</p>
+        </div>
+      ) : (
+        <>
+          {/* Integrations by Category */}
+          {Object.entries(integrationsByCategory).map(([category, categoryIntegrations]) => (
         <div key={category} className="bg-white rounded-lg border border-gray-200 shadow-sm">
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">{category}</h2>
@@ -469,6 +548,8 @@ export default function Integrations() {
           </div>
         </div>
       ))}
+        </>
+      )}
     </div>
   )
 }
