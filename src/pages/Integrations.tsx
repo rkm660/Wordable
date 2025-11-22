@@ -19,7 +19,8 @@ import { useProject } from '../contexts/ProjectContext'
 type ConnectionType = 'oauth' | 'api_key' | 'username'
 
 interface Integration {
-  id: string
+  id: string // Integration key (e.g., "stripe", "slack")
+  dbId: number // Database ID for API calls
   name: string
   description: string
   category: string
@@ -31,6 +32,7 @@ interface Integration {
 }
 
 interface ApiIntegration {
+  id: number
   key: string
   title: string
   status: string
@@ -116,6 +118,15 @@ const integrationMetadata: Record<
   },
 }
 
+const toastStyle = {
+  background: '#ffffff',
+  color: '#111827',
+  padding: '12px 16px',
+  borderRadius: '6px',
+  fontSize: '12px',
+  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+} as const
+
 export default function Integrations() {
   const { getAccessTokenSilently } = useAuth0()
   const { selectedProject } = useProject()
@@ -125,6 +136,81 @@ export default function Integrations() {
   const [apiKeys, setApiKeys] = useState<Record<string, string>>({})
   const [showApiKeyInput, setShowApiKeyInput] = useState<Record<string, boolean>>({})
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+  const getAccessToken = useCallback(async () => {
+    return await getAccessTokenSilently({
+      authorizationParams: {
+        audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+        scope: 'openid profile email',
+      },
+    })
+  }, [getAccessTokenSilently])
+
+  const updateIntegrationStatus = useCallback(
+    (integrationId: string, connected: boolean) => {
+      setIntegrations((prev) =>
+        prev.map((int) => (int.id === integrationId ? { ...int, connected } : int))
+      )
+    },
+    []
+  )
+
+  const closeApiKeyInput = useCallback((integrationId: string) => {
+    setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: false }))
+    setApiKeys((prev) => {
+      const newKeys = { ...prev }
+      delete newKeys[integrationId]
+      return newKeys
+    })
+  }, [])
+
+  const ApiKeyInputForm = ({
+    integration,
+    isLoading,
+    onSubmit,
+  }: {
+    integration: Integration
+    isLoading: boolean
+    onSubmit: () => void
+  }) => (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSubmit()
+      }}
+      className="flex items-center space-x-2"
+    >
+      <input
+        type={integration.connectionType === 'username' ? 'text' : 'password'}
+        placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
+        value={apiKeys[integration.id] || ''}
+        onChange={(e) =>
+          setApiKeys((prev) => ({
+            ...prev,
+            [integration.id]: e.target.value,
+          }))
+        }
+        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
+        autoFocus
+        disabled={isLoading}
+      />
+      <button
+        type="submit"
+        disabled={isLoading || !apiKeys[integration.id]?.trim()}
+        className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+      >
+        {isLoading ? (integration.connected ? 'Updating...' : 'Connecting...') : (integration.connected ? 'Update' : 'Connect')}
+      </button>
+      <button
+        type="button"
+        onClick={() => closeApiKeyInput(integration.id)}
+        className="p-2 text-gray-400 hover:text-gray-600"
+        disabled={isLoading}
+      >
+        <XMarkIcon className="h-4 w-4" />
+      </button>
+    </form>
+  )
 
   const fetchIntegrations = useCallback(async () => {
     if (!selectedProject?.id) {
@@ -136,12 +222,7 @@ export default function Integrations() {
     setIsLoading(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(
         `${API_BASE_URL}/api/projects/${selectedProject.id}/integrations`,
@@ -176,6 +257,7 @@ export default function Integrations() {
 
           return {
             id: key,
+            dbId: apiIntegration.id,
             name: apiIntegration.title,
             description: apiIntegration.description,
             category: metadata.category,
@@ -204,20 +286,17 @@ export default function Integrations() {
   const handleConnect = async (integrationId: string) => {
     const integration = integrations.find((i) => i.id === integrationId)
     
+    if (!integration || !selectedProject?.id) {
+      return
+    }
+    
     // For API key/username integrations, check if key is provided
-    if (integration?.connectionType !== 'oauth') {
+    if (integration.connectionType !== 'oauth') {
       if (!apiKeys[integrationId]?.trim()) {
-        toast.error(`Please enter your ${integration?.apiKeyLabel || 'credentials'}`, {
+        toast.error(`Please enter your ${integration.apiKeyLabel || 'credentials'}`, {
           duration: 5000,
           position: 'top-right',
-          style: {
-            background: '#ffffff',
-            color: '#111827',
-            padding: '12px 16px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-          },
+          style: toastStyle,
           icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
         })
         return
@@ -227,54 +306,69 @@ export default function Integrations() {
     setIsConnecting(integrationId)
     
     try {
-      // Simulate connection process - replace with actual API call when available
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      
-      setIntegrations((prev) =>
-        prev.map((integration) =>
-          integration.id === integrationId
-            ? { ...integration, connected: true }
-            : integration
-        )
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const payload: { status: string; key?: string } = {
+        status: 'connected',
+      }
+
+      // Include key if it's an API key/username integration
+      if (integration.connectionType !== 'oauth' && apiKeys[integrationId]) {
+        payload.key = apiKeys[integrationId]
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/integrations/${integration.dbId}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(payload),
+        }
       )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to update integration')
+      }
+
+      await response.json() // Consume response
+
+      updateIntegrationStatus(integrationId, true)
       
       setIsConnecting(null)
       setShowApiKeyInput((prev) => ({ ...prev, [integrationId]: false }))
-      const wasConnected = integration?.connected
+      setApiKeys((prev) => {
+        const newKeys = { ...prev }
+        delete newKeys[integrationId]
+        return newKeys
+      })
       
-      // Only show success after successful connection
+      const wasConnected = integration.connected
+      
       toast.success(
-        wasConnected
-          ? `${integration?.name} updated!`
-          : `${integration?.name} connected!`,
+        wasConnected ? `${integration.name} updated!` : `${integration.name} connected!`,
         {
           duration: 5000,
           position: 'top-right',
-          style: {
-            background: '#ffffff',
-            color: '#111827',
-            padding: '12px 16px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-          },
+          style: toastStyle,
           icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
         }
       )
     } catch (error) {
       console.error('Error connecting integration:', error)
       setIsConnecting(null)
-      toast.error(`Failed to connect ${integration?.name}. Please try again.`, {
+      toast.error(`Failed to connect ${integration.name}. Please try again.`, {
         duration: 5000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyle,
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
     }
@@ -285,34 +379,56 @@ export default function Integrations() {
       return
     }
 
+    const integration = integrations.find((i) => i.id === integrationId)
+    
+    if (!integration || !selectedProject?.id) {
+      return
+    }
+
     setIsConnecting(integrationId)
     
-    // Simulate disconnection process
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    
-    setIntegrations((prev) =>
-      prev.map((integration) =>
-        integration.id === integrationId
-          ? { ...integration, connected: false }
-          : integration
+    try {
+      const accessToken = await getAccessToken()
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/integrations/${integration.dbId}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            status: 'not_connected',
+          }),
+        }
       )
-    )
-    
-    setIsConnecting(null)
-    const integration = integrations.find((i) => i.id === integrationId)
-    toast.success(`${integration?.name} disconnected`, {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to disconnect integration')
+      }
+
+      await response.json() // Consume response
+      updateIntegrationStatus(integrationId, false)
+      setIsConnecting(null)
+      
+      toast.success(`${integration.name} disconnected`, {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyle,
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error disconnecting integration:', error)
+      setIsConnecting(null)
+      toast.error(`Failed to disconnect ${integration.name}. Please try again.`, {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyle,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
   }
 
   // Group integrations by category
@@ -324,15 +440,19 @@ export default function Integrations() {
     return acc
   }, {} as Record<string, Integration[]>)
 
+  const pageHeader = (
+    <div>
+      <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
+      <p className="mt-1 text-sm text-gray-500">
+        Connect third-party tools and services required for your app
+      </p>
+    </div>
+  )
+
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Connect third-party tools and services required for your app
-          </p>
-        </div>
+        {pageHeader}
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">Loading integrations...</p>
         </div>
@@ -342,12 +462,7 @@ export default function Integrations() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Connect third-party tools and services required for your app
-        </p>
-      </div>
+      {pageHeader}
 
       {integrations.length === 0 ? (
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
@@ -415,50 +530,11 @@ export default function Integrations() {
                             </button>
                           </>
                         ) : showApiKeyInput[integration.id] ? (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault()
-                              handleConnect(integration.id)
-                            }}
-                            className="flex items-center space-x-2"
-                          >
-                            <input
-                              type={integration.connectionType === 'username' ? 'text' : 'password'}
-                              placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
-                              value={apiKeys[integration.id] || ''}
-                              onChange={(e) =>
-                                setApiKeys((prev) => ({
-                                  ...prev,
-                                  [integration.id]: e.target.value,
-                                }))
-                              }
-                              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
-                              autoFocus
-                              disabled={isLoading}
-                            />
-                            <button
-                              type="submit"
-                              disabled={isLoading || !apiKeys[integration.id]?.trim()}
-                              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-                            >
-                              {isLoading ? 'Updating...' : 'Update'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: false }))
-                                setApiKeys((prev) => {
-                                  const newKeys = { ...prev }
-                                  delete newKeys[integration.id]
-                                  return newKeys
-                                })
-                              }}
-                              className="p-2 text-gray-400 hover:text-gray-600"
-                              disabled={isLoading}
-                            >
-                              <XMarkIcon className="h-4 w-4" />
-                            </button>
-                          </form>
+                          <ApiKeyInputForm
+                            integration={integration}
+                            isLoading={isLoading}
+                            onSubmit={() => handleConnect(integration.id)}
+                          />
                         ) : (
                           <div className="flex items-center space-x-2">
                             <button
@@ -487,50 +563,11 @@ export default function Integrations() {
                           <span>{isLoading ? 'Connecting...' : 'Connect'}</span>
                         </button>
                       ) : showApiKeyInput[integration.id] ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            handleConnect(integration.id)
-                          }}
-                          className="flex items-center space-x-2"
-                        >
-                          <input
-                            type={integration.connectionType === 'username' ? 'text' : 'password'}
-                            placeholder={`Enter your ${integration.apiKeyLabel || 'credentials'}`}
-                            value={apiKeys[integration.id] || ''}
-                            onChange={(e) =>
-                              setApiKeys((prev) => ({
-                                ...prev,
-                                [integration.id]: e.target.value,
-                              }))
-                            }
-                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent w-64"
-                            autoFocus
-                            disabled={isLoading}
-                          />
-                          <button
-                            type="submit"
-                            disabled={isLoading || !apiKeys[integration.id]?.trim()}
-                            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-                          >
-                            {isLoading ? 'Connecting...' : 'Connect'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: false }))
-                              setApiKeys((prev) => {
-                                const newKeys = { ...prev }
-                                delete newKeys[integration.id]
-                                return newKeys
-                              })
-                            }}
-                            className="p-2 text-gray-400 hover:text-gray-600"
-                            disabled={isLoading}
-                          >
-                            <XMarkIcon className="h-4 w-4" />
-                          </button>
-                        </form>
+                        <ApiKeyInputForm
+                          integration={integration}
+                          isLoading={isLoading}
+                          onSubmit={() => handleConnect(integration.id)}
+                        />
                       ) : (
                         <button
                           onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
