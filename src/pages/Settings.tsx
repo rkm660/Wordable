@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import {
   BellIcon,
@@ -31,9 +31,15 @@ interface NotificationPreferences {
 }
 
 interface ConfigEntry {
-  id: string
+  id: number
   key: string
   value: string
+}
+
+interface ApiConfiguration {
+  id: number
+  setting_name: string
+  setting_value: string
 }
 
 interface Project {
@@ -85,17 +91,14 @@ export default function Settings() {
     },
   })
 
-  const [configs, setConfigs] = useState<ConfigEntry[]>([
-    { id: '1', key: 'API_URL', value: 'https://api.example.com' },
-    { id: '2', key: 'ENVIRONMENT', value: 'production' },
-    { id: '3', key: 'MAX_RETRIES', value: '3' },
-  ])
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [configs, setConfigs] = useState<ConfigEntry[]>([])
+  const [configsLoading, setConfigsLoading] = useState(true)
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')
   const [isAdding, setIsAdding] = useState(false)
-
   const [isSaving, setIsSaving] = useState(false)
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   // Check if project name matches exactly
   const projectNameMatches = selectedProject ? projectNameInput.trim() === selectedProject.name : false
@@ -109,6 +112,61 @@ export default function Settings() {
       })
     }
   }, [selectedProject])
+
+  // Fetch configurations
+  const fetchConfigurations = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setConfigs([])
+      setConfigsLoading(false)
+      return
+    }
+
+    setConfigsLoading(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/configurations`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch configurations')
+      }
+
+      const apiConfigs: ApiConfiguration[] = await response.json()
+
+      // Transform API response to ConfigEntry format
+      const transformedConfigs: ConfigEntry[] = apiConfigs.map((config) => ({
+        id: config.id,
+        key: config.setting_name,
+        value: config.setting_value,
+      }))
+
+      setConfigs(transformedConfigs)
+    } catch (error) {
+      console.error('Error fetching configurations:', error)
+      setConfigs([])
+    } finally {
+      setConfigsLoading(false)
+    }
+  }, [selectedProject?.id, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchConfigurations()
+  }, [fetchConfigurations])
 
   // Handle project update
   const handleUpdateProject = async () => {
@@ -373,7 +431,7 @@ export default function Settings() {
     })
   }
 
-  const handleAddConfig = () => {
+  const handleAddConfig = async () => {
     if (!newKey.trim() || !newValue.trim()) {
       toast.error('Please enter both setting name and value', {
         duration: 3000,
@@ -388,6 +446,10 @@ export default function Settings() {
         },
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
+      return
+    }
+
+    if (!selectedProject?.id) {
       return
     }
 
@@ -408,49 +470,160 @@ export default function Settings() {
       return
     }
 
-    const newConfig: ConfigEntry = {
-      id: Date.now().toString(),
-      key: newKey.trim(),
-      value: newValue.trim(),
+    setIsSaving(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/configurations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            setting_name: newKey.trim(),
+            setting_value: newValue.trim(),
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to add configuration')
+      }
+
+      const newConfig: ApiConfiguration = await response.json()
+
+      // Add to local state
+      setConfigs([
+        ...configs,
+        {
+          id: newConfig.id,
+          key: newConfig.setting_name,
+          value: newConfig.setting_value,
+        },
+      ])
+
+      setNewKey('')
+      setNewValue('')
+      setIsAdding(false)
+      
+      toast.success('Configuration added', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error adding configuration:', error)
+      toast.error('Failed to add configuration. Please try again.', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDeleteConfig = async (id: number) => {
+    if (!selectedProject?.id) {
+      return
     }
 
-    setConfigs([...configs, newConfig])
-    setNewKey('')
-    setNewValue('')
-    setIsAdding(false)
-    toast.success('Configuration added', {
-      duration: 3000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+    const config = configs.find(c => c.id === id)
+    if (!config) {
+      return
+    }
+
+    setIsSaving(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/configurations/${id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || errorData.message || 'Failed to delete configuration')
+      }
+
+      await response.json() // Consume response
+
+      // Remove from local state
+      setConfigs(configs.filter(c => c.id !== id))
+      
+      toast.success('Configuration removed', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error deleting configuration:', error)
+      toast.error('Failed to delete configuration. Please try again.', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
-  const handleDeleteConfig = (id: string) => {
-    setConfigs(configs.filter(c => c.id !== id))
-    toast.success('Configuration removed', {
-      duration: 3000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-  }
-
-  const handleUpdateConfig = (id: string, key: string, value: string) => {
+  const handleUpdateConfig = async (id: number, key: string, value: string) => {
     if (!key.trim() || !value.trim()) {
       toast.error('Please enter both setting name and value', {
         duration: 3000,
@@ -465,6 +638,10 @@ export default function Settings() {
         },
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
+      return
+    }
+
+    if (!selectedProject?.id) {
       return
     }
 
@@ -485,23 +662,77 @@ export default function Settings() {
       return
     }
 
-    setConfigs(configs.map(c => 
-      c.id === id ? { ...c, key: key.trim(), value: value.trim() } : c
-    ))
-    setEditingId(null)
-    toast.success('Configuration updated', {
-      duration: 3000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+    setIsSaving(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/configurations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            setting_name: key.trim(),
+            setting_value: value.trim(),
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to update configuration')
+      }
+
+      const updatedConfig: ApiConfiguration = await response.json()
+
+      // Update local state
+      setConfigs(configs.map(c => 
+        c.id === id 
+          ? { id: updatedConfig.id, key: updatedConfig.setting_name, value: updatedConfig.setting_value }
+          : c
+      ))
+      setEditingId(null)
+      
+      toast.success('Configuration updated', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error updating configuration:', error)
+      toast.error('Failed to update configuration. Please try again.', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const ToggleSwitch = ({
@@ -697,7 +928,11 @@ export default function Settings() {
             )}
 
             {/* Configuration Entries */}
-            {configs.length === 0 ? (
+            {configsLoading ? (
+              <div className="py-12 text-center">
+                <p className="text-sm text-gray-500">Loading configurations...</p>
+              </div>
+            ) : configs.length === 0 ? (
               <div className="py-12 text-center">
                 <KeyIcon className="mx-auto h-12 w-12 text-gray-400" />
                 <h3 className="mt-4 text-sm font-medium text-gray-900">No configuration entries</h3>
