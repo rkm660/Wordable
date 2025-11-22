@@ -244,10 +244,17 @@ export default function Integrations() {
       // Transform API response to Integration format
       const transformedIntegrations: Integration[] = apiIntegrations
         .map((apiIntegration) => {
-          // Derive key from title if key is empty
-          const key = apiIntegration.key || apiIntegration.title.toLowerCase().replace(/\s+/g, '-')
-          const metadata = integrationMetadata[key]
+          // Always derive metadata key from title (not from API key field)
+          // The API key field stores the actual credential, not the integration identifier
+          // Handle variations: "GitHub" -> "github", "Google Calendar" -> "google-calendar"
+          const metadataKey = apiIntegration.title
+            .toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/[^a-z0-9-]/g, '')
+          
+          const metadata = integrationMetadata[metadataKey]
           if (!metadata) {
+            console.warn(`No metadata found for integration: ${apiIntegration.title} (derived key: ${metadataKey})`)
             // Skip integrations we don't have metadata for
             return null
           }
@@ -256,7 +263,7 @@ export default function Integrations() {
           const connected = apiIntegration.status === 'connected'
 
           return {
-            id: key,
+            id: metadataKey,
             dbId: apiIntegration.id,
             name: apiIntegration.title,
             description: apiIntegration.description,
