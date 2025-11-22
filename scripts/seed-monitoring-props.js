@@ -2,9 +2,9 @@
 
 /**
  * Script to seed ProjectProperty table with monitoring services for a project
- * Usage: node scripts/seed-project-properties.js [PROJECT_ID]
+ * Usage: node scripts/seed-monitoring-props.js [PROJECT_ID]
  * 
- * Example: node scripts/seed-project-properties.js 19
+ * Example: node scripts/seed-monitoring-props.js 19
  */
 
 import { createClient } from '@supabase/supabase-js'
@@ -58,9 +58,9 @@ const monitoringServices = [
   },
 ]
 
-async function seedProjectProperties() {
+async function seedMonitoringProperties() {
   try {
-    console.log(`Seeding ProjectProperty for project ID ${projectId}...`)
+    console.log(`Seeding ProjectProperty (monitoring) for project ID ${projectId}...`)
     console.log(`Supabase URL: ${SUPABASE_URL}`)
     console.log('')
 
@@ -118,5 +118,5 @@ async function seedProjectProperties() {
   }
 }
 
-seedProjectProperties()
+seedMonitoringProperties()
 
