@@ -669,13 +669,58 @@ export default function MainLayout() {
   const handleFileUploads = async (files: File[]) => {
     if (files.length === 0 || !selectedProject?.id) return
 
+    const totalFiles = files.length
     let successCount = 0
+    let currentIndex = 0
+
+    // Show initial loading toast
+    const toastId = toast.loading(`0/${totalFiles} files uploaded`, {
+      duration: Infinity,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+    })
 
     for (const file of files) {
+      currentIndex++
       try {
         await uploadFile(file)
         successCount++
+        // Update toast with progress
+        toast.loading(`${successCount}/${totalFiles} files uploaded`, {
+          id: toastId,
+          duration: Infinity,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+        })
       } catch {
+        // Update toast even on error to show progress
+        toast.loading(`${successCount}/${totalFiles} files uploaded`, {
+          id: toastId,
+          duration: Infinity,
+          position: 'top-right',
+          style: {
+            background: '#ffffff',
+            color: '#111827',
+            padding: '12px 16px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          },
+        })
         toast.error('File invalid or too large. Please email this file to your engineer directly.', {
           duration: 6000,
           position: 'top-right',
@@ -692,9 +737,11 @@ export default function MainLayout() {
       }
     }
 
+    // Show success message before dismissing
     if (successCount > 0) {
-      toast.success(`${successCount} file(s) uploaded successfully!`, {
-        duration: 5000,
+      toast.success(`${successCount}/${totalFiles} files uploaded`, {
+        id: toastId,
+        duration: 3000,
         position: 'top-right',
         style: {
           background: '#ffffff',
@@ -707,6 +754,9 @@ export default function MainLayout() {
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
       window.dispatchEvent(new CustomEvent('files-uploaded'))
+    } else {
+      // Dismiss if no files were uploaded successfully
+      toast.dismiss(toastId)
     }
   }
 
@@ -1450,6 +1500,22 @@ export default function MainLayout() {
           })}
         </div>
 
+        {/* Upload Status */}
+        {uploadingFiles.size > 0 && (
+          <div className="space-y-2">
+            <div className="bg-primary-50 rounded-lg p-2 border border-primary-200">
+              <div className="flex items-center">
+                <svg className="h-4 w-4 text-primary-600 mr-2 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span className="text-xs text-primary-700 font-medium">
+                  Uploading {uploadingFiles.size} file(s)...
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Upload Section */}
         <div className="border-t border-gray-200 px-2 py-3">
           <div className="space-y-3">
@@ -1486,21 +1552,6 @@ export default function MainLayout() {
               />
             </div>
 
-            {/* Upload Status */}
-            {uploadingFiles.size > 0 && (
-              <div className="space-y-2">
-                <div className="bg-primary-50 rounded-lg p-2 border border-primary-200">
-                  <div className="flex items-center">
-                    <svg className="h-4 w-4 text-primary-600 mr-2 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <span className="text-xs text-primary-700 font-medium">
-                      Uploading {uploadingFiles.size} file(s)...
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
