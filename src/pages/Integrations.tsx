@@ -367,7 +367,7 @@ export default function Integrations() {
       toast.error(`Failed to connect ${integration.name}. Please try again.`, {
         duration: 5000,
         position: 'top-right',
-        style: toastStyle,
+        style: toastStyles,
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
     }
@@ -415,7 +415,7 @@ export default function Integrations() {
       toast.success(`${integration.name} disconnected`, {
         duration: 5000,
         position: 'top-right',
-        style: toastStyle,
+        style: toastStyles,
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     } catch (error) {
@@ -424,7 +424,7 @@ export default function Integrations() {
       toast.error(`Failed to disconnect ${integration.name}. Please try again.`, {
         duration: 5000,
         position: 'top-right',
-        style: toastStyle,
+        style: toastStyles,
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
     }
