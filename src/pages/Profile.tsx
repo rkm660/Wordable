@@ -23,12 +23,14 @@ interface UserProfile {
 }
 
 interface ApiUserProperty {
-  id: number
-  category: string
+  id: number | null
+  category: string | null
   company?: string
   phone_number?: string
   website?: string
   bio?: string
+  member_since?: string
+  account_id?: string
 }
 
 export default function Profile() {
@@ -53,6 +55,86 @@ export default function Profile() {
     bio: '',
   })
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+  const [accountId, setAccountId] = useState<string>('')
+  const [memberSince, setMemberSince] = useState<string>('')
+
+  // Format phone number (US format: +1-XXX-XXX-XXXX)
+  const formatPhoneNumber = (value: string): string => {
+    // Remove all non-digit characters
+    const digits = value.replace(/\D/g, '')
+    
+    // If starts with 1, treat as US number with country code
+    if (digits.length > 0 && digits[0] === '1') {
+      const rest = digits.slice(1)
+      if (rest.length <= 3) {
+        return `+1-${rest}`
+      } else if (rest.length <= 6) {
+        return `+1-${rest.slice(0, 3)}-${rest.slice(3)}`
+      } else if (rest.length <= 10) {
+        return `+1-${rest.slice(0, 3)}-${rest.slice(3, 6)}-${rest.slice(6)}`
+      } else {
+        // Too many digits, truncate to 10
+        return `+1-${rest.slice(0, 3)}-${rest.slice(3, 6)}-${rest.slice(6, 10)}`
+      }
+    } else {
+      // No country code, assume US number
+      if (digits.length <= 3) {
+        return digits
+      } else if (digits.length <= 6) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}`
+      } else if (digits.length <= 10) {
+        return `+1-${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
+      } else {
+        // Too many digits, truncate to 10
+        return `+1-${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`
+      }
+    }
+  }
+
+  // Validate phone number (10 digits for US number, 11 if starts with 1)
+  const isValidPhoneNumber = (value: string): boolean => {
+    const digits = value.replace(/\D/g, '')
+    // Must have 10 digits (US number) or 11 digits (with country code 1)
+    if (digits.length === 10) return true
+    if (digits.length === 11 && digits[0] === '1') return true
+    return false
+  }
+
+  // Validate website URL format
+  const isValidWebsite = (value: string): boolean => {
+    if (!value.trim()) return true // Empty is valid (optional field)
+    
+    try {
+      // Try to create a URL object - this validates the format
+      const url = new URL(value)
+      // Check if it's http or https
+      return url.protocol === 'http:' || url.protocol === 'https:'
+    } catch {
+      // If URL constructor throws, try adding https:// prefix
+      try {
+        const urlWithProtocol = value.startsWith('http://') || value.startsWith('https://') 
+          ? value 
+          : `https://${value}`
+        const url = new URL(urlWithProtocol)
+        return url.protocol === 'http:' || url.protocol === 'https:'
+      } catch {
+        return false
+      }
+    }
+  }
+
+  // Format website URL (add https:// if missing)
+  const formatWebsite = (value: string): string => {
+    if (!value.trim()) return value
+    
+    // If already has protocol, return as is
+    if (value.startsWith('http://') || value.startsWith('https://')) {
+      return value
+    }
+    
+    // Otherwise add https://
+    return `https://${value}`
+  }
 
   const fetchUserProperties = useCallback(async () => {
     if (!user) {
@@ -95,6 +177,14 @@ export default function Profile() {
 
       setProfile(updatedProfile)
       setOriginalProfile(updatedProfile)
+      
+      // Set account info from response
+      if (userProperty?.account_id) {
+        setAccountId(userProperty.account_id)
+      }
+      if (userProperty?.member_since) {
+        setMemberSince(userProperty.member_since)
+      }
     } catch (error) {
       console.error('Error fetching user properties:', error)
       toast.error('Failed to load profile data', {
@@ -126,6 +216,42 @@ export default function Profile() {
   const handleSave = async () => {
     if (!user) return
 
+    // Validate phone number if provided
+    if (profile.phone && !isValidPhoneNumber(profile.phone)) {
+      toast.error('Please enter a valid phone number (10 digits)', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
+    // Validate website if provided
+    if (profile.website && !isValidWebsite(profile.website)) {
+      toast.error('Please enter a valid website URL (e.g., https://example.com)', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     setIsSaving(true)
     try {
       const accessToken = await getAccessTokenSilently({
@@ -135,6 +261,10 @@ export default function Profile() {
         },
       })
 
+      // Format phone number and website before sending
+      const formattedPhone = profile.phone ? formatPhoneNumber(profile.phone) : null
+      const formattedWebsite = profile.website ? formatWebsite(profile.website) : null
+
       const response = await fetch(`${API_BASE_URL}/api/users/me/properties`, {
         method: 'PATCH',
         headers: {
@@ -143,8 +273,8 @@ export default function Profile() {
         },
         body: JSON.stringify({
           company: profile.company || null,
-          phone_number: profile.phone || null,
-          website: profile.website || null,
+          phone_number: formattedPhone || null,
+          website: formattedWebsite || null,
           bio: profile.bio || null,
         }),
       })
@@ -167,6 +297,15 @@ export default function Profile() {
 
       setProfile(updatedProfile)
       setOriginalProfile(updatedProfile)
+      
+      // Update account info from response
+      if (updatedProperty.account_id) {
+        setAccountId(updatedProperty.account_id)
+      }
+      if (updatedProperty.member_since) {
+        setMemberSince(updatedProperty.member_since)
+      }
+      
       setIsEditing(false)
 
       toast.success('Profile updated', {
@@ -369,7 +508,11 @@ export default function Profile() {
                       type="tel"
                       id="phone"
                       value={profile.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                      onChange={(e) => {
+                        const formatted = formatPhoneNumber(e.target.value)
+                        handleInputChange('phone', formatted)
+                      }}
+                      placeholder="+1-555-123-4567"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
@@ -395,21 +538,36 @@ export default function Profile() {
                       type="url"
                       id="website"
                       value={profile.website}
-                      onChange={(e) => handleInputChange('website', e.target.value)}
+                      onChange={(e) => {
+                        // Allow user to type freely, but format on blur
+                        handleInputChange('website', e.target.value)
+                      }}
+                      onBlur={(e) => {
+                        // Format website URL when user leaves the field
+                        if (e.target.value.trim()) {
+                          const formatted = formatWebsite(e.target.value)
+                          handleInputChange('website', formatted)
+                        }
+                      }}
+                      placeholder="https://example.com"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-gray-900">
                     <GlobeAltIcon className="h-5 w-5 text-gray-400" />
-                    <a
-                      href={profile.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary-600 hover:text-primary-700 hover:underline"
-                    >
-                      {profile.website}
-                    </a>
+                    {profile.website ? (
+                      <a
+                        href={formatWebsite(profile.website)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary-600 hover:text-primary-700 hover:underline"
+                      >
+                        {profile.website}
+                      </a>
+                    ) : (
+                      <span className="text-gray-400">No website</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -449,7 +607,9 @@ export default function Profile() {
                 <p className="text-sm font-medium text-gray-900">Account ID</p>
                 <p className="text-xs text-gray-500 mt-0.5">Unique identifier for your account</p>
               </div>
-              <span className="text-sm font-mono text-gray-600">{user?.sub ? user.sub.replace(/\D/g, '').slice(-6).padStart(6, '0') : '123456'}</span>
+              <span className="text-sm font-mono text-gray-600">
+                {accountId || (user?.sub ? user.sub : 'N/A')}
+              </span>
             </div>
             <div className="flex items-center justify-between py-3 border-b border-gray-100">
               <div>
@@ -457,9 +617,16 @@ export default function Profile() {
                 <p className="text-xs text-gray-500 mt-0.5">When you joined Lively</p>
               </div>
               <span className="text-sm text-gray-600">
-                {user?.created_at
+                {memberSince
+                  ? new Date(memberSince).toLocaleDateString('en-US', {
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })
+                  : user?.created_at
                   ? new Date(user.created_at).toLocaleDateString('en-US', {
                       month: 'long',
+                      day: 'numeric',
                       year: 'numeric',
                     })
                   : 'N/A'}
