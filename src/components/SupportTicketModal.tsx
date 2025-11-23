@@ -2,24 +2,82 @@ import { Fragment, useState } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XMarkIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useAuth0 } from '@auth0/auth0-react'
 
 type SupportTicketModalProps = {
   isOpen: boolean
   onClose: () => void
+  selectedProject?: { id: number } | null
 }
 
-export default function SupportTicketModal({ isOpen, onClose }: SupportTicketModalProps) {
+interface TicketResponse {
+  success: boolean
+  message: string
+  ticket: {
+    id: number
+    created_at: string
+    updated_at: string
+    project_id: number
+    subject: string
+    message: string
+  }
+}
+
+export default function SupportTicketModal({ isOpen, onClose, selectedProject }: SupportTicketModalProps) {
+  const { getAccessTokenSilently } = useAuth0()
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    if (!selectedProject?.id) {
+      toast.error('Please select a project first', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
-      // Simulate API call - replace with actual API call when available
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/tickets`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          subject: subject || null,
+          message: message || null,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || errorData.message || 'Failed to submit support ticket')
+      }
+
+      const data: TicketResponse = await response.json()
       
       // Only show success after successful submission
       toast.success('Support ticket submitted', {
@@ -42,7 +100,7 @@ export default function SupportTicketModal({ isOpen, onClose }: SupportTicketMod
       onClose()
     } catch (error) {
       console.error('Failed to submit ticket:', error)
-      toast.error('Failed to submit support ticket. Please try again.', {
+      toast.error(error instanceof Error ? error.message : 'Failed to submit support ticket. Please try again.', {
         duration: 5000,
         position: 'top-right',
         style: {

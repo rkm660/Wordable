@@ -1830,6 +1830,7 @@ export default function MainLayout() {
       <SupportTicketModal
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
+        selectedProject={selectedProject}
       />
     </div>
   )

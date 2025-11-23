@@ -262,8 +262,8 @@ export default function Profile() {
       })
 
       // Format phone number and website before sending
-      const formattedPhone = profile.phone ? formatPhoneNumber(profile.phone) : null
-      const formattedWebsite = profile.website ? formatWebsite(profile.website) : null
+      const formattedPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
+      const formattedWebsite = profile.website ? formatWebsite(profile.website) : ''
 
       const response = await fetch(`${API_BASE_URL}/api/users/me/properties`, {
         method: 'PATCH',
@@ -272,10 +272,10 @@ export default function Profile() {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          company: profile.company || null,
-          phone_number: formattedPhone || null,
-          website: formattedWebsite || null,
-          bio: profile.bio || null,
+          company: profile.company || '',
+          phone_number: formattedPhone || '',
+          website: formattedWebsite || '',
+          bio: profile.bio || '',
         }),
       })
 
@@ -431,13 +431,14 @@ export default function Profile() {
                       id="name"
                       value={profile.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
+                      placeholder="Enter your name"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-gray-900">
                     <UserIcon className="h-5 w-5 text-gray-400" />
-                    <span>{profile.name}</span>
+                    <span>{profile.name || <span className="text-gray-400 italic">Enter your name</span>}</span>
                   </div>
                 )}
               </div>
@@ -457,13 +458,14 @@ export default function Profile() {
                       id="email"
                       value={profile.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
+                      placeholder="Enter your email"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-gray-900">
                     <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                    <span>{profile.email}</span>
+                    <span>{profile.email || <span className="text-gray-400 italic">Enter your email</span>}</span>
                   </div>
                 )}
               </div>
@@ -483,13 +485,14 @@ export default function Profile() {
                       id="company"
                       value={profile.company}
                       onChange={(e) => handleInputChange('company', e.target.value)}
+                      placeholder="Enter company name"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-gray-900">
                     <BuildingOfficeIcon className="h-5 w-5 text-gray-400" />
-                    <span>{profile.company}</span>
+                    <span>{profile.company || <span className="text-gray-400 italic">Enter company name</span>}</span>
                   </div>
                 )}
               </div>
@@ -512,14 +515,14 @@ export default function Profile() {
                         const formatted = formatPhoneNumber(e.target.value)
                         handleInputChange('phone', formatted)
                       }}
-                      placeholder="+1-555-123-4567"
+                      placeholder="Enter phone number"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-gray-900">
                     <PhoneIcon className="h-5 w-5 text-gray-400" />
-                    <span>{profile.phone}</span>
+                    <span>{profile.phone || <span className="text-gray-400 italic">Enter phone number</span>}</span>
                   </div>
                 )}
               </div>
@@ -549,7 +552,7 @@ export default function Profile() {
                           handleInputChange('website', formatted)
                         }
                       }}
-                      placeholder="https://example.com"
+                      placeholder="Enter website"
                       className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
                     />
                   </div>
@@ -566,7 +569,7 @@ export default function Profile() {
                         {profile.website}
                       </a>
                     ) : (
-                      <span className="text-gray-400">No website</span>
+                      <span className="text-gray-400 italic">Enter website</span>
                     )}
                   </div>
                 )}
@@ -584,10 +587,11 @@ export default function Profile() {
                   rows={4}
                   value={profile.bio}
                   onChange={(e) => handleInputChange('bio', e.target.value)}
+                  placeholder="Enter bio"
                   className="block w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white resize-none"
                 />
               ) : (
-                <p className="text-gray-900">{profile.bio}</p>
+                <p className="text-gray-900">{profile.bio || <span className="text-gray-400 italic">Enter bio</span>}</p>
               )}
             </div>
           </div>
