@@ -4,7 +4,6 @@ import MainLayout from './layouts/MainLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoadingSpinner from './components/LoadingSpinner'
 import AuthCallback from './components/AuthCallback'
-import { FilesProvider } from './contexts/FilesContext'
 
 // Pages
 import Home from './pages/Home'
@@ -29,7 +28,7 @@ function App() {
   }
 
   return (
-    <FilesProvider>
+    <>
       <AuthCallback />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -52,7 +51,7 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </FilesProvider>
+    </>
   )
 }
 
