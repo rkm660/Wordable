@@ -197,6 +197,9 @@ export default function Files() {
         throw new Error('Failed to delete file')
       }
 
+      // Remove file from UI immediately
+      setFiles((prev) => prev.filter((file) => file.id !== fileId))
+
       toast.success('File deleted successfully', {
         duration: 3000,
         position: 'top-right',
@@ -210,9 +213,6 @@ export default function Files() {
         },
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
-
-      // Refresh files list
-      await fetchFiles()
     } catch (err) {
       console.error('Error deleting file:', err)
       toast.error('Failed to delete file. Please try again.', {
