@@ -4,8 +4,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { BellIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+import { API_BASE_URL, toastStyles, classNames } from '../utils/constants'
 
 interface ApiNotification {
   id: number
@@ -214,21 +213,10 @@ export default function Notifications() {
       toast.success('All notifications marked as read', {
         duration: 3000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyles,
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     }
-  }
-
-  function classNames(...classes: string[]) {
-    return classes.filter(Boolean).join(' ')
   }
 
   return (

@@ -3,6 +3,7 @@ import { Dialog, Transition } from '@headlessui/react'
 import { XMarkIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useAuth0 } from '@auth0/auth0-react'
+import { API_BASE_URL, toastStyles } from '../utils/constants'
 
 type SupportTicketModalProps = {
   isOpen: boolean
@@ -28,7 +29,6 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,14 +37,7 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
       toast.error('Please select a project first', {
         duration: 3000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyles,
         icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
       })
       return
@@ -83,14 +76,7 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
       toast.success('Support ticket submitted', {
         duration: 5000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyles,
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
 
@@ -103,14 +89,7 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
       toast.error(error instanceof Error ? error.message : 'Failed to submit support ticket. Please try again.', {
         duration: 5000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyles,
         icon: <XMarkIcon className="h-5 w-5 text-red-600" />,
       })
     } finally {

@@ -118,14 +118,7 @@ const integrationMetadata: Record<
   },
 }
 
-const toastStyle = {
-  background: '#ffffff',
-  color: '#111827',
-  padding: '12px 16px',
-  borderRadius: '6px',
-  fontSize: '12px',
-  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-} as const
+import { toastStyles, API_BASE_URL } from '../utils/constants'
 
 export default function Integrations() {
   const { getAccessTokenSilently } = useAuth0()
@@ -135,7 +128,6 @@ export default function Integrations() {
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
   const [apiKeys, setApiKeys] = useState<Record<string, string>>({})
   const [showApiKeyInput, setShowApiKeyInput] = useState<Record<string, boolean>>({})
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   const getAccessToken = useCallback(async () => {
     return await getAccessTokenSilently({
@@ -303,7 +295,7 @@ export default function Integrations() {
         toast.error(`Please enter your ${integration.apiKeyLabel || 'credentials'}`, {
           duration: 5000,
           position: 'top-right',
-          style: toastStyle,
+          style: toastStyles,
           icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
         })
         return
@@ -365,7 +357,7 @@ export default function Integrations() {
         {
           duration: 5000,
           position: 'top-right',
-          style: toastStyle,
+          style: toastStyles,
           icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
         }
       )
