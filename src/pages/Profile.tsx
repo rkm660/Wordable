@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import {
   UserIcon,
@@ -22,55 +22,190 @@ interface UserProfile {
   bio: string
 }
 
+interface ApiUserProperty {
+  id: number
+  category: string
+  company?: string
+  phone_number?: string
+  website?: string
+  bio?: string
+}
+
 export default function Profile() {
-  const { user } = useAuth0()
+  const { user, getAccessTokenSilently } = useAuth0()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [profile, setProfile] = useState<UserProfile>({
-    name: user?.name || 'Sarah Chen',
-    email: user?.email || 'sarah.chen@example.com',
-    company: 'Acme Corporation',
-    phone: '+1 (555) 123-4567',
-    website: 'https://acmecorp.com',
-    bio: 'Product manager and entrepreneur passionate about building great software.',
+    name: user?.name || '',
+    email: user?.email || '',
+    company: '',
+    phone: '',
+    website: '',
+    bio: '',
   })
+  const [originalProfile, setOriginalProfile] = useState<UserProfile>({
+    name: user?.name || '',
+    email: user?.email || '',
+    company: '',
+    phone: '',
+    website: '',
+    bio: '',
+  })
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+  const fetchUserProperties = useCallback(async () => {
+    if (!user) {
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/users/me/properties`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch user properties')
+      }
+
+      const data: ApiUserProperty[] = await response.json()
+      const userProperty = data && data.length > 0 ? data[0] : null
+
+      const updatedProfile: UserProfile = {
+        name: user?.name || '',
+        email: user?.email || '',
+        company: userProperty?.company || '',
+        phone: userProperty?.phone_number || '',
+        website: userProperty?.website || '',
+        bio: userProperty?.bio || '',
+      }
+
+      setProfile(updatedProfile)
+      setOriginalProfile(updatedProfile)
+    } catch (error) {
+      console.error('Error fetching user properties:', error)
+      toast.error('Failed to load profile data', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }, [user, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchUserProperties()
+  }, [fetchUserProperties])
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
     setProfile((prev) => ({ ...prev, [field]: value }))
   }
 
   const handleSave = async () => {
+    if (!user) return
+
     setIsSaving(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsSaving(false)
-    setIsEditing(false)
-    toast.success('Profile updated', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/users/me/properties`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          company: profile.company || null,
+          phone_number: profile.phone || null,
+          website: profile.website || null,
+          bio: profile.bio || null,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || errorData.message || 'Failed to update profile')
+      }
+
+      const updatedProperty: ApiUserProperty = await response.json()
+
+      // Update profile with response data
+      const updatedProfile: UserProfile = {
+        ...profile,
+        company: updatedProperty.company || '',
+        phone: updatedProperty.phone_number || '',
+        website: updatedProperty.website || '',
+        bio: updatedProperty.bio || '',
+      }
+
+      setProfile(updatedProfile)
+      setOriginalProfile(updatedProfile)
+      setIsEditing(false)
+
+      toast.success('Profile updated', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error updating profile:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to update profile. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleCancel = () => {
     setIsEditing(false)
     // Reset to original values
-    setProfile({
-      name: user?.name || 'Sarah Chen',
-      email: user?.email || 'sarah.chen@example.com',
-      company: 'Acme Corporation',
-      phone: '+1 (555) 123-4567',
-      website: 'https://acmecorp.com',
-      bio: 'Product manager and entrepreneur passionate about building great software.',
-    })
+    setProfile(originalProfile)
   }
 
   return (
@@ -110,6 +245,12 @@ export default function Profile() {
           </div>
         </div>
         <div className="p-8">
+          {isLoading ? (
+            <div className="py-12 text-center">
+              <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-r-transparent"></div>
+              <p className="mt-4 text-sm font-medium text-gray-500">Loading profile...</p>
+            </div>
+          ) : (
           <div className="space-y-6">
             {/* Profile Picture */}
             <div className="flex items-center space-x-6">
@@ -292,6 +433,7 @@ export default function Profile() {
               )}
             </div>
           </div>
+          )}
         </div>
       </div>
 
