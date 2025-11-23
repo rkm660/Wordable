@@ -100,6 +100,21 @@ export default function Settings() {
   const [isSaving, setIsSaving] = useState(false)
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
+  // Convert setting name to all uppercase
+  const capitalizeSettingName = (name: string): string => {
+    return name.trim().toUpperCase()
+  }
+
+  // Filter to allow only alphanumeric characters, spaces, and underscores
+  const filterAlphanumeric = (value: string): string => {
+    return value.replace(/[^a-zA-Z0-9\s_]/g, '')
+  }
+
+  // Validate that key contains only alphanumeric characters, spaces, and underscores
+  const isValidKey = (key: string): boolean => {
+    return /^[a-zA-Z0-9\s_]+$/.test(key.trim())
+  }
+
   // Check if project name matches exactly
   const projectNameMatches = selectedProject ? projectNameInput.trim() === selectedProject.name : false
 
@@ -449,6 +464,23 @@ export default function Settings() {
       return
     }
 
+    if (!isValidKey(newKey)) {
+      toast.error('Setting name can only contain letters, numbers, spaces, and underscores', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     if (!selectedProject?.id) {
       return
     }
@@ -489,7 +521,7 @@ export default function Settings() {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            setting_name: newKey.trim(),
+            setting_name: capitalizeSettingName(newKey),
             setting_value: newValue.trim(),
           }),
         }
@@ -501,13 +533,14 @@ export default function Settings() {
       }
 
       const newConfig: ApiConfiguration = await response.json()
+      const capitalizedName = capitalizeSettingName(newKey)
 
       // Add to local state
       setConfigs([
         ...configs,
         {
           id: newConfig.id,
-          key: newConfig.setting_name,
+          key: newConfig.setting_name || capitalizedName,
           value: newConfig.setting_value,
         },
       ])
@@ -641,6 +674,23 @@ export default function Settings() {
       return
     }
 
+    if (!isValidKey(key)) {
+      toast.error('Setting name can only contain letters, numbers, spaces, and underscores', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     if (!selectedProject?.id) {
       return
     }
@@ -681,7 +731,7 @@ export default function Settings() {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            setting_name: key.trim(),
+            setting_name: capitalizeSettingName(key),
             setting_value: value.trim(),
           }),
         }
@@ -693,11 +743,12 @@ export default function Settings() {
       }
 
       const updatedConfig: ApiConfiguration = await response.json()
+      const capitalizedName = capitalizeSettingName(key)
 
       // Update local state
       setConfigs(configs.map(c => 
         c.id === id 
-          ? { id: updatedConfig.id, key: updatedConfig.setting_name, value: updatedConfig.setting_value }
+          ? { id: updatedConfig.id, key: updatedConfig.setting_name || capitalizedName, value: updatedConfig.setting_value }
           : c
       ))
       setEditingId(null)
@@ -868,7 +919,7 @@ export default function Settings() {
                       id="new-key"
                       type="text"
                       value={newKey}
-                      onChange={(e) => setNewKey(e.target.value)}
+                      onChange={(e) => setNewKey(filterAlphanumeric(e.target.value))}
                       placeholder="e.g., API URL"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       onKeyPress={(e) => {
@@ -951,8 +1002,9 @@ export default function Settings() {
                           type="text"
                           value={config.key}
                           onChange={(e) => {
+                            const filteredValue = filterAlphanumeric(e.target.value)
                             setConfigs(configs.map(c => 
-                              c.id === config.id ? { ...c, key: e.target.value } : c
+                              c.id === config.id ? { ...c, key: filteredValue } : c
                             ))
                           }}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -1034,7 +1086,8 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Notification Preferences */}
+      {/* Notification Preferences - Hidden for now */}
+      {false && (
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center space-x-3">
@@ -1137,6 +1190,7 @@ export default function Settings() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Delete Project */}
       {selectedProject ? (
