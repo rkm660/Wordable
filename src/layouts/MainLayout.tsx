@@ -32,7 +32,7 @@ import {
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 import { API_BASE_URL } from '../utils/constants'
-import { normalizeStatus } from '../utils/projectStatus'
+import { normalizeStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -1464,11 +1464,29 @@ export default function MainLayout() {
         <div className="mt-2 flex-1 px-2">
           {navigation
             .filter((item) => {
+              const normalizedStatus = normalizeStatus(selectedProject?.status)
+              const lifecycleStage = mapStatusToLifecycleStage(selectedProject?.status)
+              const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
+              
               // Hide Chat tab when project is queued
-              const isQueued = normalizeStatus(selectedProject?.status) === 'queue'
-              if (isQueued && item.name === 'Chat') {
+              if (normalizedStatus === 'queue' && item.name === 'Chat') {
                 return false
               }
+              
+              // Hide Billing tab before "quoted" stage (queue, assigned, scoped)
+              // Billing should be visible from "quoted" onwards (quoted, approved, and all post-launch statuses)
+              if (item.name === 'Billing') {
+                // If it's a pre-launch stage, check if it's before "quoted" (index < 3)
+                // "quoted" is at index 3 in the lifecycle stages
+                if (lifecycleStage && stageIndex < 3) {
+                  return false
+                }
+                // If it's not a pre-launch stage (post-launch or completed), show it
+                if (!lifecycleStage) {
+                  return true
+                }
+              }
+              
               return true
             })
             .map((item) => {

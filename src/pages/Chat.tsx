@@ -6,6 +6,7 @@ import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 import { API_BASE_URL } from '../utils/constants'
 import { normalizeStatus } from '../utils/projectStatus'
+import NotFound from './NotFound'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 interface Message {
@@ -67,8 +68,12 @@ export default function Chat() {
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   
-  // Check if project is in queued status
+  // Check if project is in queued status - show 404 if queued
   const isQueued = normalizeStatus(selectedProject?.status) === 'queue'
+  
+  if (isQueued) {
+    return <NotFound />
+  }
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
