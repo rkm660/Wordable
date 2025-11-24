@@ -168,7 +168,7 @@ export default function Billing() {
     { name: 'Hosting', amount: 50.00 },
     { name: 'Billing Service', amount: 10.00 },
   ]
-  const maintenanceCost = 500.00 // Flat maintenance/labor cost
+  const maintenanceCost = 250.00 // Flat maintenance/labor cost
   const totalAmount = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
