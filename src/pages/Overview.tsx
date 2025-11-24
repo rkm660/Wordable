@@ -11,10 +11,6 @@ import {
   UserIcon,
   FireIcon,
   ListBulletIcon,
-  RectangleStackIcon,
-  UserGroupIcon,
-  DocumentTextIcon,
-  CurrencyDollarIcon,
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
 import { ProjectLifecycleStage, getStageInfo, getStageIndex, LIFECYCLE_STAGES } from '../utils/projectLifecycle'
@@ -550,24 +546,6 @@ export default function Overview() {
     ? new Date(selectedProject.estimated_launch_date)
     : null
 
-  // Get lifecycle stage icon
-  const getLifecycleIcon = (stage: ProjectLifecycleStage) => {
-    switch (stage) {
-      case 'queue':
-        return RectangleStackIcon
-      case 'assigned':
-        return UserGroupIcon
-      case 'scoped':
-        return DocumentTextIcon
-      case 'quoted':
-        return CurrencyDollarIcon
-      case 'approved':
-        return CheckCircleIcon
-      default:
-        return ClockIcon
-    }
-  }
-
   return (
     <div className="space-y-6 pb-8">
       <div>
@@ -587,12 +565,9 @@ export default function Overview() {
             <div>
               {isPreStart && stageInfo ? (
                 <>
-                  <div className="flex items-center space-x-2 mb-2">
-                    {(() => {
-                      const StageIcon = getLifecycleIcon(lifecycleStage!)
-                      return <StageIcon className="h-4 w-4 text-primary-600" />
-                    })()}
-                    <span className="text-sm font-medium text-gray-700">Current Stage</span>
+                  <div className="flex items-center space-x-3 mb-3">
+                    <div className="h-3 w-3 rounded-full bg-primary-500" />
+                    <span className="text-sm font-medium text-gray-700">Status</span>
                   </div>
                   <div className="flex items-center space-x-2 mb-3">
                     <p className="text-2xl font-bold text-gray-900">{stageInfo.label}</p>
