@@ -1,16 +1,16 @@
 #!/bin/bash
 
-# Script to seed mock activities into the database for project ID 13
-# Usage: ./scripts/seed-activities.sh <AUTH0_TOKEN>
+# Script to seed mock activities into the database
+# Usage: ./scripts/seed-activities.sh <AUTH0_TOKEN> [PROJECT_ID]
 
-API_BASE_URL="${API_BASE_URL:-http://localhost:8080}"
-PROJECT_ID=19
+API_BASE_URL="${API_BASE_URL:-https://lively-api-staging.fly.dev}"
 AUTH_TOKEN="${1:-${AUTH0_TOKEN}}"
+PROJECT_ID="${2:-19}"
 
 if [ -z "$AUTH_TOKEN" ]; then
   echo "Error: AUTH0_TOKEN is required"
-  echo "Usage: ./scripts/seed-activities.sh <AUTH0_TOKEN>"
-  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-activities.sh"
+  echo "Usage: ./scripts/seed-activities.sh <AUTH0_TOKEN> [PROJECT_ID]"
+  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-activities.sh [PROJECT_ID]"
   exit 1
 fi
 

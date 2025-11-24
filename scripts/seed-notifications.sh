@@ -1,16 +1,16 @@
 #!/bin/bash
 
-# Script to seed mock notifications into the database for project ID 13
-# Usage: ./scripts/seed-notifications.sh <AUTH0_TOKEN>
+# Script to seed mock notifications into the database
+# Usage: ./scripts/seed-notifications.sh <AUTH0_TOKEN> [PROJECT_ID]
 
-API_BASE_URL="${API_BASE_URL:-http://localhost:8080}"
-PROJECT_ID=13
+API_BASE_URL="${API_BASE_URL:-https://lively-api-staging.fly.dev}"
 AUTH_TOKEN="${1:-${AUTH0_TOKEN}}"
+PROJECT_ID="${2:-13}"
 
 if [ -z "$AUTH_TOKEN" ]; then
   echo "Error: AUTH0_TOKEN is required"
-  echo "Usage: ./scripts/seed-notifications.sh <AUTH0_TOKEN>"
-  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-notifications.sh"
+  echo "Usage: ./scripts/seed-notifications.sh <AUTH0_TOKEN> [PROJECT_ID]"
+  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-notifications.sh [PROJECT_ID]"
   exit 1
 fi
 

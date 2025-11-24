@@ -1,17 +1,17 @@
 #!/bin/bash
 
-# Script to seed mock tasks from Tasks.tsx into the database for project ID 8
-# Usage: ./scripts/seed-tasks.sh <AUTH0_TOKEN>
+# Script to seed mock tasks from Tasks.tsx into the database
+# Usage: ./scripts/seed-tasks.sh <AUTH0_TOKEN> [PROJECT_ID]
 
-API_BASE_URL="${API_BASE_URL:-http://localhost:8080}"
-PROJECT_ID=19
-TRELLO_BOARD_ID="trello_board_123"
+API_BASE_URL="${API_BASE_URL:-https://lively-api-staging.fly.dev}"
 AUTH_TOKEN="${1:-${AUTH0_TOKEN}}"
+PROJECT_ID="${2:-19}"
+TRELLO_BOARD_ID="trello_board_123"
 
 if [ -z "$AUTH_TOKEN" ]; then
   echo "Error: AUTH0_TOKEN is required"
-  echo "Usage: ./scripts/seed-tasks.sh <AUTH0_TOKEN>"
-  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-tasks.sh"
+  echo "Usage: ./scripts/seed-tasks.sh <AUTH0_TOKEN> [PROJECT_ID]"
+  echo "   or: AUTH0_TOKEN=<token> ./scripts/seed-tasks.sh [PROJECT_ID]"
   exit 1
 fi
 
