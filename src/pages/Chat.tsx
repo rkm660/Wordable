@@ -69,7 +69,7 @@ export default function Chat() {
   const [isLoading, setIsLoading] = useState(true)
   
   // Check if project is in queued status - show 404 if queued
-  const isQueued = normalizeStatus(selectedProject?.status) === 'queue'
+  const isQueued = normalizeStatus(selectedProject?.status) === 'queued'
   
   if (isQueued) {
     return <NotFound />

@@ -603,20 +603,22 @@ export default function Overview() {
                       </div>
                     </div>
                     {/* Stage labels aligned with markers */}
-                    <div className="flex items-center justify-between pt-0.5">
+                    <div className="relative pt-0.5 h-4">
                       {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
                         const isCurrent = getStageIndex(lifecycleStage) === idx
                         // Use shorter labels for display
                         const displayLabel = stage.stage === 'quoted' ? 'Quoted' : 
                                             stage.stage === 'approved' ? 'Approved' :
                                             stage.label.split(' ')[0]
+                        // Calculate position to match dots: 15% at start, 90% at end, evenly distributed
+                        const position = 15 + (idx / 4) * 75
                         return (
                           <div 
                             key={stage.stage} 
-                            className="flex-1 text-center"
+                            className="absolute text-center"
                             style={{ 
-                              marginLeft: idx === 0 ? '0' : '0',
-                              marginRight: idx === 4 ? '0' : '0'
+                              left: `${position}%`,
+                              transform: 'translateX(-50%)'
                             }}
                           >
                             <span className={`text-[10px] leading-tight ${

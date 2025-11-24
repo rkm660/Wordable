@@ -4,7 +4,7 @@
  * This module provides a unified system for managing project statuses across the application.
  * 
  * Status Categories:
- * - Pre-Launch (Lifecycle Stages): queue → assigned → scoped → quoted → approved
+ * - Pre-Launch (Lifecycle Stages): queued → assigned → scoped → quoted → approved
  * - Post-Launch (Project Health): on-track, at-risk, behind
  * - Final: completed
  */
@@ -17,7 +17,7 @@
  * Pre-launch lifecycle stages that projects go through before development begins
  */
 export type ProjectLifecycleStage = 
-  | 'queue'           // Project added to queue
+  | 'queued'          // Project added to queue
   | 'assigned'        // Assigned to engineer
   | 'scoped'          // Engineer has scoped the project
   | 'quoted'          // Quote sent to client
@@ -51,7 +51,7 @@ export interface LifecycleStageInfo {
 
 export const LIFECYCLE_STAGES: readonly LifecycleStageInfo[] = [
   {
-    stage: 'queue',
+    stage: 'queued',
     label: 'Queued',
     description: 'Your project has been added to our queue and is waiting to be assigned to an engineer.',
     icon: 'queue',
@@ -87,7 +87,7 @@ export const LIFECYCLE_STAGES: readonly LifecycleStageInfo[] = [
 // ============================================================================
 
 export const PRE_LAUNCH_STATUSES: readonly ProjectLifecycleStage[] = [
-  'queue',
+  'queued',
   'assigned',
   'scoped',
   'quoted',

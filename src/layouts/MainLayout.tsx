@@ -60,7 +60,7 @@ interface Project {
   specified_launch_date: string | null
   estimated_launch_date: string | null
   status: string | null
-  lifecycle_stage?: string | null // 'queue' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
+  lifecycle_stage?: string | null // 'queued' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
   created_at: string
 }
 
@@ -1406,7 +1406,7 @@ export default function MainLayout() {
         </div>
 
         {/* Your Engineer Section */}
-        {normalizeStatus(selectedProject?.status) !== 'queue' && (
+        {normalizeStatus(selectedProject?.status) !== 'queued' && (
           <div className="border-b border-gray-200 px-3 py-3">
             <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
               Your Engineer
@@ -1469,11 +1469,11 @@ export default function MainLayout() {
               const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
               
               // Hide Chat tab when project is queued
-              if (normalizedStatus === 'queue' && item.name === 'Chat') {
+              if (normalizedStatus === 'queued' && item.name === 'Chat') {
                 return false
               }
               
-              // Hide Billing tab before "quoted" stage (queue, assigned, scoped)
+              // Hide Billing tab before "quoted" stage (queued, assigned, scoped)
               // Billing should be visible from "quoted" onwards (quoted, approved, and all post-launch statuses)
               if (item.name === 'Billing') {
                 // If it's a pre-launch stage, check if it's before "quoted" (index < 3)
