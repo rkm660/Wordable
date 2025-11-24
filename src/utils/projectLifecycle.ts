@@ -4,7 +4,6 @@ export type ProjectLifecycleStage =
   | 'scoped'          // Engineer has scoped the project
   | 'quoted'          // Quote sent to client
   | 'approved'        // Client approved quote
-  | 'in-progress'     // Active development (current app state)
 
 export interface LifecycleStageInfo {
   stage: ProjectLifecycleStage
@@ -43,12 +42,6 @@ export const LIFECYCLE_STAGES: LifecycleStageInfo[] = [
     label: 'Approved',
     description: 'You\'ve approved the quote. Development will begin shortly.',
     icon: 'approved',
-  },
-  {
-    stage: 'in-progress',
-    label: 'In Progress',
-    description: 'Your project is actively being developed. Track progress below.',
-    icon: 'in-progress',
   },
 ]
 

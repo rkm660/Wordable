@@ -527,14 +527,33 @@ export default function Overview() {
     return acc
   }, {} as Record<string, number>)
 
-  // Get lifecycle stage from project (can be overridden by sidebar test control)
-  const testLifecycleStage = localStorage.getItem('testLifecycleStage') as ProjectLifecycleStage | null
-  const lifecycleStage = (testLifecycleStage || selectedProject?.lifecycle_stage) as ProjectLifecycleStage | null | undefined
-  const stageInfo = getStageInfo(lifecycleStage)
-  const isPreStart = lifecycleStage && lifecycleStage !== 'in-progress'
+  // Map status from DB to lifecycle stage
+  // Status values: 'queue', 'assigned', 'scoped', 'quoted', 'approved', 'on-track', 'at-risk', 'behind'
+  const mapStatusToLifecycleStage = (status: string | null | undefined): ProjectLifecycleStage | null => {
+    if (!status) return null
+    
+    const normalizedStatus = status.toLowerCase()
+    
+    // Pre-start lifecycle stages
+    if (normalizedStatus === 'queue') return 'queue'
+    if (normalizedStatus === 'assigned') return 'assigned'
+    if (normalizedStatus === 'scoped') return 'scoped'
+    if (normalizedStatus === 'quoted') return 'quoted'
+    if (normalizedStatus === 'approved') return 'approved'
+    
+    // Post-start status values (on-track, at-risk, behind) are not lifecycle stages
+    // They are project health statuses, not shown in lifecycle progress
+    
+    return null
+  }
   
-  // Project status from database, fallback to calculated status if not available
-  // Only show project status if in-progress, otherwise show lifecycle stage
+  // Get lifecycle stage from project status column
+  const lifecycleStage = mapStatusToLifecycleStage(selectedProject?.status)
+  const stageInfo = getStageInfo(lifecycleStage)
+  const isPreStart = !!lifecycleStage
+  
+  // Project status from database (for in-progress projects: on-track, at-risk, behind)
+  // For pre-start projects, status contains the lifecycle stage
   const projectStatus = !selectedProject || isLoading 
     ? null 
     : isPreStart 
@@ -582,10 +601,6 @@ export default function Overview() {
                   
                   {/* Mini progress indicator */}
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>Project Setup</span>
-                      <span>{Math.round(15 + (getStageIndex(lifecycleStage) / 4) * 75)}%</span>
-                    </div>
                     <div className="relative h-2">
                       <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
                         <div 
