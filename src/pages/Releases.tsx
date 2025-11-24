@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { API_BASE_URL } from '../utils/constants'
 import {
   RocketLaunchIcon,
   EyeIcon,
@@ -41,8 +42,6 @@ interface Release {
   deployedBy: string
   environment: 'production' | 'staging' | 'preview'
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 // Map API status to UI status
 const mapApiStatusToUI = (apiStatus: string): Release['status'] => {

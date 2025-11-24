@@ -31,6 +31,7 @@ import {
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
+import { API_BASE_URL } from '../utils/constants'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -95,8 +96,6 @@ export default function MainLayout() {
   const [currentStep, setCurrentStep] = useState(1)
   const [unreadMessageCount, setUnreadMessageCount] = useState(0)
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
-  
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   interface ApiNotification {
     id: number
@@ -457,7 +456,6 @@ export default function MainLayout() {
         return // Don't show toast for network errors on refresh
       }
 
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
       const response = await fetch(`${API_BASE_URL}/api/projects`, {
         method: 'GET',
         headers: {
@@ -858,7 +856,6 @@ export default function MainLayout() {
         specified_launch_date: launchDate,
       }
 
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
       const response = await fetch(`${API_BASE_URL}/api/projects`, {
         method: 'POST',
         headers: {

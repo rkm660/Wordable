@@ -4,8 +4,7 @@ import { CalendarIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+import { API_BASE_URL } from '../utils/constants'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 interface Message {

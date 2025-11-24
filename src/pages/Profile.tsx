@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { API_BASE_URL } from '../utils/constants'
 import {
   UserIcon,
   EnvelopeIcon,
@@ -54,7 +55,6 @@ export default function Profile() {
     website: '',
     bio: '',
   })
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
   const [accountId, setAccountId] = useState<string>('')
   const [memberSince, setMemberSince] = useState<string>('')
 
@@ -149,7 +149,7 @@ export default function Profile() {
           audience: import.meta.env.VITE_AUTH0_AUDIENCE,
           scope: 'openid profile email',
         },
-      })
+  })
 
       const response = await fetch(`${API_BASE_URL}/api/users/me/properties`, {
         method: 'GET',
@@ -199,7 +199,7 @@ export default function Profile() {
           boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
         },
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
-      })
+  })
     } finally {
       setIsLoading(false)
     }
@@ -306,21 +306,21 @@ export default function Profile() {
         setMemberSince(updatedProperty.member_since)
       }
       
-      setIsEditing(false)
+    setIsEditing(false)
 
-      toast.success('Profile updated', {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
+    toast.success('Profile updated', {
+      duration: 5000,
+      position: 'top-right',
+      style: {
+        background: '#ffffff',
+        color: '#111827',
+        padding: '12px 16px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+      },
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
     } catch (error) {
       console.error('Error updating profile:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to update profile. Please try again.', {
@@ -560,14 +560,14 @@ export default function Profile() {
                   <div className="flex items-center space-x-2 text-gray-900">
                     <GlobeAltIcon className="h-5 w-5 text-gray-400" />
                     {profile.website ? (
-                      <a
+                    <a
                         href={formatWebsite(profile.website)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary-600 hover:text-primary-700 hover:underline"
-                      >
-                        {profile.website}
-                      </a>
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary-600 hover:text-primary-700 hover:underline"
+                    >
+                      {profile.website}
+                    </a>
                     ) : (
                       <span className="text-gray-400 italic">Enter website</span>
                     )}

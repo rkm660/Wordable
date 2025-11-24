@@ -4,6 +4,7 @@ import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { API_BASE_URL } from '../utils/constants'
 
 interface ApiFile {
   id: number
@@ -30,8 +31,6 @@ interface FileItem {
   uploadedAt: Date
   path?: string
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return bytes + ' B'

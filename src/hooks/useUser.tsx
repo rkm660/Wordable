@@ -2,6 +2,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { toast } from 'react-hot-toast'
 import { useRef, useState, useCallback } from 'react'
 import { XCircleIcon } from '@heroicons/react/24/outline'
+import { API_BASE_URL } from '../utils/constants'
 
 interface UserCreatePayload {
   auth_zero_user_id: string
@@ -25,8 +26,6 @@ interface UserResponse {
   success: boolean
   user: UserData
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 export const useUser = () => {
   const { user, getAccessTokenSilently } = useAuth0()

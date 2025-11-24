@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
+import { API_BASE_URL } from '../utils/constants'
 
 interface Service {
   id: string
@@ -25,7 +26,7 @@ function getStatusIcon(status: string) {
   if (status === 'Service Unavailable') {
     return <XCircleIcon className="h-5 w-5 text-red-500" />
   } else if (status === 'Some Issues') {
-    return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />
+      return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />
   }
   return <CheckCircleIcon className="h-5 w-5 text-green-500" />
 }
@@ -35,7 +36,7 @@ function getStatusBadge(status: string) {
   if (status === 'Service Unavailable') {
     return `${baseClasses} bg-red-100 text-red-800`
   } else if (status === 'Some Issues') {
-    return `${baseClasses} bg-yellow-100 text-yellow-800`
+      return `${baseClasses} bg-yellow-100 text-yellow-800`
   }
   return `${baseClasses} bg-green-100 text-green-800`
 }
@@ -114,22 +115,22 @@ function TimeSeriesChart({
             >
               {/* Stacked bar: green for success, red for failure */}
               {hasData ? (
-                <div className="flex-1 flex flex-col-reverse w-full rounded-t">
-                  {/* Success portion (green) */}
-                  {successRatio > 0 && (
-                    <div
-                      className="bg-green-500 w-full transition-all"
-                      style={{ height: `${successRatio * 100}%` }}
-                    />
-                  )}
-                  {/* Failed portion (red) */}
-                  {failedRatio > 0 && (
-                    <div
-                      className="bg-red-500 w-full transition-all"
-                      style={{ height: `${failedRatio * 100}%` }}
-                    />
-                  )}
-                </div>
+              <div className="flex-1 flex flex-col-reverse w-full rounded-t">
+                {/* Success portion (green) */}
+                {successRatio > 0 && (
+                  <div
+                    className="bg-green-500 w-full transition-all"
+                    style={{ height: `${successRatio * 100}%` }}
+                  />
+                )}
+                {/* Failed portion (red) */}
+                {failedRatio > 0 && (
+                  <div
+                    className="bg-red-500 w-full transition-all"
+                    style={{ height: `${failedRatio * 100}%` }}
+                  />
+                )}
+              </div>
               ) : (
                 <div className="flex-1 w-full rounded-t bg-gray-100 opacity-50" />
               )}
@@ -138,11 +139,11 @@ function TimeSeriesChart({
               <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-[9999]">
                 <div>{formattedDate}</div>
                 {hasData ? (
-                  <div className="mt-1 pt-1 border-t border-gray-700">
-                    <div className="text-green-400">Success: {day.success}</div>
-                    <div className="text-red-400">Failed: {day.failed}</div>
-                    <div className="text-gray-400 mt-1">Total: {day.total}</div>
-                  </div>
+                <div className="mt-1 pt-1 border-t border-gray-700">
+                  <div className="text-green-400">Success: {day.success}</div>
+                  <div className="text-red-400">Failed: {day.failed}</div>
+                  <div className="text-gray-400 mt-1">Total: {day.total}</div>
+                </div>
                 ) : (
                   <div className="mt-1 pt-1 border-t border-gray-700">
                     <div className="text-gray-400">No data</div>
@@ -167,7 +168,6 @@ export default function Monitoring() {
   const [isLoading, setIsLoading] = useState(true)
   const [overallUptime, setOverallUptime] = useState(0)
   const [overallStatus, setOverallStatus] = useState<string>('All Systems Normal')
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
   const fetchMonitoringData = useCallback(async () => {
     if (!selectedProject?.id) {

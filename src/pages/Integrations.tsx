@@ -37,85 +37,25 @@ interface ApiIntegration {
   title: string
   status: string
   description: string
-}
-
-// Mapping for integration metadata (icon, color, connection type, etc.)
-const integrationMetadata: Record<
-  string,
-  {
-    category: string
-    icon: React.ComponentType<{ className?: string }>
-    color: string
-    connectionType: ConnectionType
+  icon?: string
+  color?: string
+  mappings?: {
+    category?: string
+    type?: ConnectionType
     apiKeyLabel?: string
   }
-> = {
-  stripe: {
-    category: 'Payments',
-    icon: CreditCardIcon,
-    color: 'bg-indigo-500',
-    connectionType: 'oauth',
-  },
-  auth0: {
-    category: 'Security',
-    icon: ShieldCheckIcon,
-    color: 'bg-green-500',
-    connectionType: 'oauth',
-  },
-  openai: {
-    category: 'AI & Automation',
-    icon: SparklesIcon,
-    color: 'bg-emerald-500',
-    connectionType: 'api_key',
-    apiKeyLabel: 'API Key',
-  },
-  'google-calendar': {
-    category: 'Calendar',
-    icon: CalendarIcon,
-    color: 'bg-blue-500',
-    connectionType: 'oauth',
-  },
-  sendgrid: {
-    category: 'Communication',
-    icon: EnvelopeIcon,
-    color: 'bg-teal-500',
-    connectionType: 'api_key',
-    apiKeyLabel: 'API Key',
-  },
-  twilio: {
-    category: 'Communication',
-    icon: ChatBubbleLeftRightIcon,
-    color: 'bg-red-500',
-    connectionType: 'api_key',
-    apiKeyLabel: 'Account SID',
-  },
-  slack: {
-    category: 'Communication',
-    icon: ChatBubbleLeftRightIcon,
-    color: 'bg-purple-500',
-    connectionType: 'oauth',
-  },
-  aws: {
-    category: 'Infrastructure',
-    icon: CloudIcon,
-    color: 'bg-orange-500',
-    connectionType: 'api_key',
-    apiKeyLabel: 'Access Key',
-  },
-  github: {
-    category: 'Development',
-    icon: LinkIcon,
-    color: 'bg-gray-800',
-    connectionType: 'api_key',
-    apiKeyLabel: 'Personal Access Token',
-  },
-  jira: {
-    category: 'Development',
-    icon: LinkIcon,
-    color: 'bg-blue-600',
-    connectionType: 'username',
-    apiKeyLabel: 'Username',
-  },
+}
+
+// Mapping from icon name strings to React components
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  CreditCardIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  CalendarIcon,
+  EnvelopeIcon,
+  ChatBubbleLeftRightIcon,
+  CloudIcon,
+  LinkIcon,
 }
 
 import { toastStyles, API_BASE_URL } from '../utils/constants'
@@ -244,10 +184,32 @@ export default function Integrations() {
             .replace(/\s+/g, '-')
             .replace(/[^a-z0-9-]/g, '')
           
-          const metadata = integrationMetadata[metadataKey]
-          if (!metadata) {
-            console.warn(`No metadata found for integration: ${apiIntegration.title} (derived key: ${metadataKey})`)
-            // Skip integrations we don't have metadata for
+          // Get metadata from API response
+          // Icon and color are at top level, category and type should be in mappings
+          const mappings = apiIntegration.mappings || {}
+          const iconName = apiIntegration.icon
+          const color = apiIntegration.color
+          const category = mappings.category
+          const connectionType = mappings.type
+          const apiKeyLabel = mappings.apiKeyLabel
+
+          // Validate required fields - all must come from DB
+          if (!category || !iconName || !color || !connectionType) {
+            console.warn(`Missing required metadata for integration: ${apiIntegration.title} (derived key: ${metadataKey})`, {
+              category,
+              iconName,
+              color,
+              connectionType,
+              mappings,
+            })
+            // Skip integrations with missing required metadata
+            return null
+          }
+
+          // Get icon component from icon name
+          const IconComponent = iconMap[iconName]
+          if (!IconComponent) {
+            console.warn(`Unknown icon name: ${iconName} for integration: ${apiIntegration.title}`)
             return null
           }
 
@@ -259,12 +221,12 @@ export default function Integrations() {
             dbId: apiIntegration.id,
             name: apiIntegration.title,
             description: apiIntegration.description,
-            category: metadata.category,
-            icon: metadata.icon,
+            category,
+            icon: IconComponent,
             connected,
-            color: metadata.color,
-            connectionType: metadata.connectionType,
-            ...(metadata.apiKeyLabel && { apiKeyLabel: metadata.apiKeyLabel }),
+            color,
+            connectionType,
+            ...(apiKeyLabel && { apiKeyLabel }),
           }
         })
         .filter((integration): integration is Integration => integration !== null)
@@ -410,14 +372,14 @@ export default function Integrations() {
 
       await response.json() // Consume response
       updateIntegrationStatus(integrationId, false)
-      setIsConnecting(null)
+    setIsConnecting(null)
       
       toast.success(`${integration.name} disconnected`, {
-        duration: 5000,
-        position: 'top-right',
+      duration: 5000,
+      position: 'top-right',
         style: toastStyles,
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
+      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+    })
     } catch (error) {
       console.error('Error disconnecting integration:', error)
       setIsConnecting(null)
@@ -440,12 +402,12 @@ export default function Integrations() {
   }, {} as Record<string, Integration[]>)
 
   const pageHeader = (
-    <div>
-      <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        Connect third-party tools and services required for your app
-      </p>
-    </div>
+      <div>
+        <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Connect third-party tools and services required for your app
+        </p>
+      </div>
   )
 
   if (isLoading) {
@@ -469,8 +431,8 @@ export default function Integrations() {
         </div>
       ) : (
         <>
-          {/* Integrations by Category */}
-          {Object.entries(integrationsByCategory).map(([category, categoryIntegrations]) => (
+      {/* Integrations by Category */}
+      {Object.entries(integrationsByCategory).map(([category, categoryIntegrations]) => (
         <div key={category} className="bg-white rounded-lg border border-gray-200 shadow-sm">
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">{category}</h2>

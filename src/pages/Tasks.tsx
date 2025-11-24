@@ -3,6 +3,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { ArrowPathIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
+import { API_BASE_URL } from '../utils/constants'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 
@@ -91,8 +92,6 @@ const mapCategory = (apiCategory: string): CardCategory => {
   // Default to 'feature' for everything else (backend, frontend, feature, etc.)
   return 'feature'
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 // Initialize empty lists structure
 const emptyLists: List[] = [
