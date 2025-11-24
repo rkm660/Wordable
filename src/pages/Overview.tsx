@@ -681,23 +681,27 @@ export default function Overview() {
             <div>
               <div className="flex items-center space-x-2 mb-3">
                 <CalendarIcon className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">Estimated Completion</span>
+                <span className="text-sm font-medium text-gray-700">
+                  {projectStatus?.toLowerCase() === 'completed' ? 'Completed Date' : 'Estimated Completion'}
+                </span>
               </div>
               {estimatedCompletion ? (
                 <>
                   <p className="text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {(() => {
-                      const daysRemaining = Math.ceil((estimatedCompletion.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-                      if (daysRemaining < 0) {
-                        return `${Math.abs(daysRemaining)} days overdue`
-                      } else if (daysRemaining === 0) {
-                        return 'Due today'
-                      } else {
-                        return `${daysRemaining} days remaining`
-                      }
-                    })()}
-                  </p>
+                  {projectStatus?.toLowerCase() !== 'completed' && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(() => {
+                        const daysRemaining = Math.ceil((estimatedCompletion.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+                        if (daysRemaining < 0) {
+                          return `${Math.abs(daysRemaining)} days overdue`
+                        } else if (daysRemaining === 0) {
+                          return 'Due today'
+                        } else {
+                          return `${daysRemaining} days remaining`
+                        }
+                      })()}
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className="text-2xl font-bold text-gray-400">TBD</p>

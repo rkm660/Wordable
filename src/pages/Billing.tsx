@@ -147,8 +147,8 @@ export default function Billing() {
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices] = useState<Invoice[]>(mockInvoices)
   
-  // Determine if project is in maintenance status
-  const isMaintenance = selectedProject?.status?.toLowerCase() === 'maintenance'
+  // Determine if project is in completed status
+  const isCompleted = selectedProject?.status?.toLowerCase() === 'completed'
   
   // Mock infrastructure costs - these would come from the database
   const infrastructureCosts = [
@@ -327,18 +327,18 @@ export default function Billing() {
         </p>
       </div>
 
-      {/* Build Cost / Current Plan and Payment Method */}
+      {/* Build Cost / Maintenance Plan and Payment Method */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Build Cost (Pre-Start) or Current Plan (Maintenance) */}
+        {/* Build Cost (Pre-Start) or Maintenance Plan (Completed) */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <h2 className="text-xl font-semibold text-gray-900">
-              {isMaintenance ? 'Current Plan' : 'Build Cost'}
+              {isCompleted ? 'Maintenance Plan' : 'Build Cost'}
             </h2>
           </div>
-            <div className="p-8">
-              <div className="space-y-6">
-                {isMaintenance ? (
+          <div className="p-8">
+            <div className="space-y-6">
+              {isCompleted ? (
                   <>
                     <div>
                       <div className="flex items-baseline space-x-3 mb-1">
@@ -401,7 +401,7 @@ export default function Billing() {
                     </div>
                   </>
                 )}
-              {isMaintenance && (
+              {isCompleted && (
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                   <div className="flex items-center space-x-2.5 text-gray-600">
                     <CalendarIcon className="h-5 w-5 text-gray-400" />
@@ -411,7 +411,7 @@ export default function Billing() {
                   </div>
                 </div>
               )}
-              {isMaintenance && (
+              {isCompleted && (
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                   <span className="text-sm font-medium text-gray-700">Autopay</span>
                   <button
