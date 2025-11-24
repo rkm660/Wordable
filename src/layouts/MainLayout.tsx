@@ -32,6 +32,7 @@ import {
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 import { API_BASE_URL } from '../utils/constants'
+import { normalizeStatus } from '../utils/projectStatus'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -1405,34 +1406,35 @@ export default function MainLayout() {
         </div>
 
         {/* Your Engineer Section */}
-        <div className="border-b border-gray-200 px-3 py-3">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-            Your Engineer
-          </div>
-          <div className="flex items-center gap-3 p-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
-            <div className="flex-shrink-0">
-              <img
-                src={mockEngineer.avatar}
-                alt={mockEngineer.name}
-                className="h-12 w-12 rounded-full border-2 border-white shadow-sm"
-              />
+        {normalizeStatus(selectedProject?.status) !== 'queue' && (
+          <div className="border-b border-gray-200 px-3 py-3">
+            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+              Your Engineer
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-gray-900 truncate">
-                {mockEngineer.name}
+            <div className="flex items-center gap-3 p-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
+              <div className="flex-shrink-0">
+                <img
+                  src={mockEngineer.avatar}
+                  alt={mockEngineer.name}
+                  className="h-12 w-12 rounded-full border-2 border-white shadow-sm"
+                />
               </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <div className="flex items-center gap-1">
-                  <StarIcon className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
-                  <span className="text-xs font-medium text-gray-700">
-                    {mockEngineer.rating}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    ({mockEngineer.reviews})
-                  </span>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold text-gray-900 truncate">
+                  {mockEngineer.name}
                 </div>
-                <a
-                  href="https://github.com/rkm660"
+                <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex items-center gap-1">
+                    <StarIcon className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
+                    <span className="text-xs font-medium text-gray-700">
+                      {mockEngineer.rating}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      ({mockEngineer.reviews})
+                    </span>
+                  </div>
+                  <a
+                    href="https://github.com/rkm660"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -1457,9 +1459,19 @@ export default function MainLayout() {
             </div>
           </div>
         </div>
+        )}
         
         <div className="mt-2 flex-1 px-2">
-          {navigation.map((item) => {
+          {navigation
+            .filter((item) => {
+              // Hide Chat tab when project is queued
+              const isQueued = normalizeStatus(selectedProject?.status) === 'queue'
+              if (isQueued && item.name === 'Chat') {
+                return false
+              }
+              return true
+            })
+            .map((item) => {
             const isChatItem = item.name === 'Chat'
             const showUnreadBadge = isChatItem && unreadMessageCount > 0 && location.pathname !== '/chat'
             

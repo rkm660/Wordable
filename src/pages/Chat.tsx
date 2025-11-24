@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 import { API_BASE_URL } from '../utils/constants'
+import { normalizeStatus } from '../utils/projectStatus'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 interface Message {
@@ -65,6 +66,9 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  
+  // Check if project is in queued status
+  const isQueued = normalizeStatus(selectedProject?.status) === 'queue'
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -433,23 +437,25 @@ export default function Chat() {
   return (
     <div className="flex fixed top-14 left-0 md:left-56 right-0 bottom-0 m-6 rounded-lg border border-gray-200 bg-white shadow-sm z-10 flex-col">
       <div className="p-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center space-x-3">
-          {mockEngineer.avatar ? (
-            <img
-              src={mockEngineer.avatar}
-              alt={mockEngineer.name}
-              className="h-10 w-10 rounded-full"
-            />
-          ) : (
-            <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-white font-semibold">
-              {mockEngineer.name.charAt(0)}
+        {!isQueued && (
+          <div className="flex items-center space-x-3">
+            {mockEngineer.avatar ? (
+              <img
+                src={mockEngineer.avatar}
+                alt={mockEngineer.name}
+                className="h-10 w-10 rounded-full"
+              />
+            ) : (
+              <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-white font-semibold">
+                {mockEngineer.name.charAt(0)}
+              </div>
+            )}
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">{mockEngineer.name}</h2>
+              <p className="text-sm text-gray-500">Lively Engineer</p>
             </div>
-          )}
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">{mockEngineer.name}</h2>
-            <p className="text-sm text-gray-500">Lively Engineer</p>
           </div>
-        </div>
+        )}
         <div className="flex items-center space-x-2">
           <a
             href="mailto:support@lively.com"
