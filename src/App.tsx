@@ -11,7 +11,7 @@ import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
 import Profile from './pages/Profile'
 import Overview from './pages/Overview'
-import Chat from './pages/Chat'
+import ChatRoute from './components/ChatRoute'
 import Tasks from './pages/Tasks'
 import Files from './pages/Files'
 import Releases from './pages/Releases'
@@ -36,7 +36,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/overview" element={<Overview />} />
-            <Route path="/chat" element={<Chat />} />
+            <Route path="/chat" element={<ChatRoute />} />
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/files" element={<Files />} />
             <Route path="/releases" element={<Releases />} />
