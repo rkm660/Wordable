@@ -14,7 +14,6 @@ import {
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
 import {
-  ProjectLifecycleStage,
   getStageInfo,
   getStageIndex,
   LIFECYCLE_STAGES,
