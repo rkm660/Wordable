@@ -11,6 +11,7 @@ import {
   PencilIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { useProject } from '../contexts/ProjectContext'
 
 interface PaymentMethod {
   type: 'card'
@@ -156,10 +157,19 @@ function getStatusBadge(status: Invoice['status']) {
 }
 
 export default function Billing() {
-  const [projects] = useState<Project[]>(mockProjects)
+  const { selectedProject } = useProject()
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices] = useState<Invoice[]>(mockInvoices)
-  const totalAmount = getTotalAmount(projects)
+  
+  // Mock infrastructure costs - these would come from the database
+  const infrastructureCosts = [
+    { name: 'Database', amount: 25.00 },
+    { name: 'Authentication', amount: 15.00 },
+    { name: 'Hosting', amount: 50.00 },
+    { name: 'Billing Service', amount: 10.00 },
+  ]
+  const maintenanceCost = 500.00 // Flat maintenance/labor cost
+  const totalAmount = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const [cardData, setCardData] = useState<PaymentMethod>({
@@ -335,20 +345,28 @@ export default function Billing() {
                   <span className="text-base text-gray-500 font-medium">per month</span>
                 </div>
                 <p className="text-sm text-gray-500 mt-2">
-                  Total across {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+                  Total for {selectedProject?.name || 'this project'}
                 </p>
               </div>
 
-              {/* Projects List */}
+              {/* Infrastructure Costs */}
               <div className="pt-4 border-t border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">Projects</h3>
+                <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
                 <div className="space-y-2">
-                  {projects.map((project) => (
-                    <div key={project.id} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-700">{project.name}</span>
-                      <span className="text-sm font-semibold text-gray-900">{formatCurrency(project.amount)}</span>
+                  {infrastructureCosts.map((cost, index) => (
+                    <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-xs text-gray-700">{cost.name}</span>
+                      <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Maintenance Cost */}
+              <div className="pt-4 border-t border-gray-100">
+                <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                  <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
+                  <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
                 </div>
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-gray-100">

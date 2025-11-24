@@ -22,7 +22,7 @@ export const LIFECYCLE_STAGES: LifecycleStageInfo[] = [
   {
     stage: 'assigned',
     label: 'Assigned',
-    description: 'An engineer has been assigned to your project and will begin scoping soon.',
+    description: 'An engineer has been assigned to your project and will begin sizing your project.',
     icon: 'assigned',
   },
   {
@@ -33,14 +33,14 @@ export const LIFECYCLE_STAGES: LifecycleStageInfo[] = [
   },
   {
     stage: 'quoted',
-    label: 'Quote Ready',
+    label: 'Quoted',
     description: 'A detailed quote has been prepared and sent to you for review.',
     icon: 'quoted',
   },
   {
     stage: 'approved',
     label: 'Approved',
-    description: 'You\'ve approved the quote. Development will begin shortly.',
+    description: 'We\'ve received your payment. Development will begin shortly.',
     icon: 'approved',
   },
 ]
