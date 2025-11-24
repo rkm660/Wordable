@@ -100,16 +100,6 @@ export const POST_LAUNCH_STATUSES: readonly PostLaunchStatus[] = [
   'behind',
 ] as const
 
-export const FINAL_STATUSES: readonly FinalStatus[] = [
-  'completed',
-] as const
-
-export const ALL_STATUSES: readonly ProjectStatus[] = [
-  ...PRE_LAUNCH_STATUSES,
-  ...POST_LAUNCH_STATUSES,
-  ...FINAL_STATUSES,
-] as const
-
 // ============================================================================
 // UTILITY FUNCTIONS - LIFECYCLE STAGES
 // ============================================================================
@@ -161,15 +151,6 @@ export function isPreLaunchStatus(status: string | null | undefined): boolean {
   const normalized = normalizeStatus(status)
   if (!normalized) return false
   return PRE_LAUNCH_STATUSES.includes(normalized as ProjectLifecycleStage)
-}
-
-/**
- * Check if a status is a post-launch health status
- */
-export function isPostLaunchStatus(status: string | null | undefined): boolean {
-  const normalized = normalizeStatus(status)
-  if (!normalized) return false
-  return POST_LAUNCH_STATUSES.includes(normalized as PostLaunchStatus)
 }
 
 /**
@@ -232,30 +213,3 @@ export function getStatusColor(status: string | null | undefined): string {
   }
 }
 
-/**
- * Get a human-readable label for a status
- */
-export function getStatusLabel(status: string | null | undefined): string {
-  const normalized = normalizeStatus(status)
-  if (!normalized) return 'Unknown'
-  
-  // Pre-launch stages - use metadata from LIFECYCLE_STAGES
-  if (isPreLaunchStatus(normalized)) {
-    const stageInfo = getStageInfo(normalized as ProjectLifecycleStage)
-    return stageInfo?.label || normalized.charAt(0).toUpperCase() + normalized.slice(1)
-  }
-  
-  // Post-launch and final statuses
-  switch (normalized) {
-    case 'on-track':
-      return 'On Track'
-    case 'at-risk':
-      return 'At Risk'
-    case 'behind':
-      return 'Behind'
-    case 'completed':
-      return 'Completed'
-    default:
-      return normalized
-  }
-}
