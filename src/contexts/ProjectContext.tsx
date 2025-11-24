@@ -10,6 +10,7 @@ interface Project {
   specified_launch_date: string | null
   estimated_launch_date: string | null
   status: string | null
+  lifecycle_stage?: string | null // 'queue' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
   created_at: string
 }
 

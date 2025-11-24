@@ -11,8 +11,13 @@ import {
   UserIcon,
   FireIcon,
   ListBulletIcon,
+  RectangleStackIcon,
+  UserGroupIcon,
+  DocumentTextIcon,
+  CurrencyDollarIcon,
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
+import { ProjectLifecycleStage, getStageInfo, getStageIndex, LIFECYCLE_STAGES } from '../utils/projectLifecycle'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 
@@ -526,16 +531,42 @@ export default function Overview() {
     return acc
   }, {} as Record<string, number>)
 
+  // Get lifecycle stage from project (can be overridden by sidebar test control)
+  const testLifecycleStage = localStorage.getItem('testLifecycleStage') as ProjectLifecycleStage | null
+  const lifecycleStage = (testLifecycleStage || selectedProject?.lifecycle_stage) as ProjectLifecycleStage | null | undefined
+  const stageInfo = getStageInfo(lifecycleStage)
+  const isPreStart = lifecycleStage && lifecycleStage !== 'in-progress'
+  
   // Project status from database, fallback to calculated status if not available
-  // Show empty while loading (no project selected or tasks still loading)
+  // Only show project status if in-progress, otherwise show lifecycle stage
   const projectStatus = !selectedProject || isLoading 
     ? null 
-    : selectedProject.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
+    : isPreStart 
+      ? null 
+      : selectedProject.status || (completionPercentage >= 80 ? 'on-track' : completionPercentage >= 60 ? 'at-risk' : 'behind')
   
   // Use estimated_launch_date from database
   const estimatedCompletion = selectedProject?.estimated_launch_date 
     ? new Date(selectedProject.estimated_launch_date)
     : null
+
+  // Get lifecycle stage icon
+  const getLifecycleIcon = (stage: ProjectLifecycleStage) => {
+    switch (stage) {
+      case 'queue':
+        return RectangleStackIcon
+      case 'assigned':
+        return UserGroupIcon
+      case 'scoped':
+        return DocumentTextIcon
+      case 'quoted':
+        return CurrencyDollarIcon
+      case 'approved':
+        return CheckCircleIcon
+      default:
+        return ClockIcon
+    }
+  }
 
   return (
     <div className="space-y-6 pb-8">
@@ -554,20 +585,76 @@ export default function Overview() {
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <div className="flex items-center space-x-3 mb-3">
-                {projectStatus ? (
-                  <div
-                    className={`h-3 w-3 rounded-full ${getStatusColor(projectStatus)}`}
-                  />
-                ) : (
-                  <div className="h-3 w-3 rounded-full bg-gray-200" />
-                )}
-                <span className="text-sm font-medium text-gray-700">Status</span>
-              </div>
-              {projectStatus ? (
-                <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
+              {isPreStart && stageInfo ? (
+                <>
+                  <div className="flex items-center space-x-2 mb-2">
+                    {(() => {
+                      const StageIcon = getLifecycleIcon(lifecycleStage!)
+                      return <StageIcon className="h-4 w-4 text-primary-600" />
+                    })()}
+                    <span className="text-sm font-medium text-gray-700">Current Stage</span>
+                  </div>
+                  <div className="flex items-center space-x-2 mb-3">
+                    <p className="text-2xl font-bold text-gray-900">{stageInfo.label}</p>
+                    <div className="group relative">
+                      <InformationCircleIcon className="h-4 w-4 text-gray-400 cursor-help" />
+                      <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block z-10 w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg">
+                        {stageInfo.description}
+                        <div className="absolute left-2 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Mini progress indicator */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <span>Project Setup</span>
+                      <span>{Math.round(((getStageIndex(lifecycleStage) + 1) / LIFECYCLE_STAGES.length) * 100)}%</span>
+                    </div>
+                    <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-primary-500 transition-all duration-500"
+                        style={{ width: `${((getStageIndex(lifecycleStage) + 1) / LIFECYCLE_STAGES.length) * 100}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
+                        const isCompleted = getStageIndex(lifecycleStage) >= idx
+                        const isCurrent = getStageIndex(lifecycleStage) === idx
+                        return (
+                          <div key={stage.stage} className="flex flex-col items-center flex-1">
+                            <div className={`h-1.5 w-1.5 rounded-full mb-0.5 ${
+                              isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-400 ring-1 ring-primary-200' : 'bg-gray-300'
+                            }`} />
+                            <span className={`text-[10px] text-center leading-tight ${
+                              isCurrent ? 'text-primary-600 font-medium' : isCompleted ? 'text-gray-600' : 'text-gray-400'
+                            }`}>
+                              {stage.label.split(' ')[0]}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </>
               ) : (
-                <p className="text-2xl font-bold text-gray-400">—</p>
+                <>
+                  <div className="flex items-center space-x-3 mb-3">
+                    {projectStatus ? (
+                      <div
+                        className={`h-3 w-3 rounded-full ${getStatusColor(projectStatus)}`}
+                      />
+                    ) : (
+                      <div className="h-3 w-3 rounded-full bg-gray-200" />
+                    )}
+                    <span className="text-sm font-medium text-gray-700">Status</span>
+                  </div>
+                  {projectStatus ? (
+                    <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
+                  ) : (
+                    <p className="text-2xl font-bold text-gray-400">—</p>
+                  )}
+                </>
               )}
             </div>
             <div>

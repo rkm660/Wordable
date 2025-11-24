@@ -32,6 +32,7 @@ import {
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
 import { API_BASE_URL } from '../utils/constants'
+import { ProjectLifecycleStage, LIFECYCLE_STAGES } from '../utils/projectLifecycle'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -59,6 +60,7 @@ interface Project {
   specified_launch_date: string | null
   estimated_launch_date: string | null
   status: string | null
+  lifecycle_stage?: string | null // 'queue' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
   created_at: string
 }
 
@@ -96,6 +98,26 @@ export default function MainLayout() {
   const [currentStep, setCurrentStep] = useState(1)
   const [unreadMessageCount, setUnreadMessageCount] = useState(0)
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  
+  // TEMPORARY: For visual testing lifecycle stages - Remove once backend is ready
+  const [testLifecycleStage, setTestLifecycleStage] = useState<ProjectLifecycleStage | null>(() => {
+    const stored = localStorage.getItem('testLifecycleStage')
+    return stored as ProjectLifecycleStage | null
+  })
+
+  const handleTestStageChange = (stage: ProjectLifecycleStage | 'null') => {
+    const newStage = stage === 'null' ? null : stage
+    setTestLifecycleStage(newStage)
+    if (newStage) {
+      localStorage.setItem('testLifecycleStage', newStage)
+    } else {
+      localStorage.removeItem('testLifecycleStage')
+    }
+    // Update selectedProject lifecycle_stage for immediate UI update
+    if (selectedProject) {
+      setSelectedProject({ ...selectedProject, lifecycle_stage: newStage })
+    }
+  }
 
   interface ApiNotification {
     id: number
@@ -1496,6 +1518,35 @@ export default function MainLayout() {
             )
           })}
         </div>
+
+        {/* TEMPORARY: Dev-only lifecycle stage tester */}
+        {import.meta.env.DEV && (
+          <div className="mt-auto border-t border-gray-200 px-3 py-3 bg-gray-50">
+            <div className="mb-2">
+              <label htmlFor="lifecycle-stage-test" className="block text-xs font-medium text-gray-600 mb-1.5">
+                🧪 Test Lifecycle Stage
+              </label>
+              <select
+                id="lifecycle-stage-test"
+                value={testLifecycleStage || 'null'}
+                onChange={(e) => handleTestStageChange(e.target.value as ProjectLifecycleStage | 'null')}
+                className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+              >
+                <option value="null">Use DB value</option>
+                {LIFECYCLE_STAGES.map((stage) => (
+                  <option key={stage.stage} value={stage.stage}>
+                    {stage.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {testLifecycleStage && (
+              <p className="text-xs text-gray-500 italic">
+                Overriding: {LIFECYCLE_STAGES.find(s => s.stage === testLifecycleStage)?.label}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Upload Status */}
         {uploadingFiles.size > 0 && (
