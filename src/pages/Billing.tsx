@@ -22,11 +22,6 @@ interface PaymentMethod {
   name: string
 }
 
-interface Project {
-  id: string
-  name: string
-  amount: number
-}
 
 interface Invoice {
   id: string
@@ -42,20 +37,11 @@ interface Invoice {
 }
 
 // Mock data
-const mockProjects: Project[] = [
-  { id: '1', name: 'Project Alpha', amount: 250.00 },
-  { id: '2', name: 'Project Beta', amount: 250.00 },
-]
-
 const mockServicePlan = {
   billingCycle: 'monthly',
   nextBillingDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
   status: 'active',
   autopay: true,
-}
-
-const getTotalAmount = (projects: Project[]) => {
-  return projects.reduce((sum, project) => sum + project.amount, 0)
 }
 
 const mockInvoices: Invoice[] = [
@@ -161,6 +147,21 @@ export default function Billing() {
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices] = useState<Invoice[]>(mockInvoices)
   
+  // Determine if project is pre-start or post-start based on status
+  const mapStatusToLifecycleStage = (status: string | null | undefined): string | null => {
+    if (!status) return null
+    const normalizedStatus = status.toLowerCase()
+    // Pre-start lifecycle stages
+    if (['queue', 'assigned', 'scoped', 'quoted', 'approved'].includes(normalizedStatus)) {
+      return normalizedStatus
+    }
+    return null
+  }
+  
+  const lifecycleStage = selectedProject?.status ? mapStatusToLifecycleStage(selectedProject.status) : null
+  const isPreStart = !!lifecycleStage // If status maps to a lifecycle stage, it's pre-start
+  const isPostStart = selectedProject?.status && ['on-track', 'at-risk', 'behind'].includes(selectedProject.status.toLowerCase())
+  
   // Mock infrastructure costs - these would come from the database
   const infrastructureCosts = [
     { name: 'Database', amount: 25.00 },
@@ -169,7 +170,17 @@ export default function Billing() {
     { name: 'Billing Service', amount: 10.00 },
   ]
   const maintenanceCost = 250.00 // Flat maintenance/labor cost
-  const totalAmount = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
+  
+  // Mock build costs for upfront payment
+  const buildCosts = [
+    { name: 'Design & Architecture', amount: 2000.00 },
+    { name: 'Development', amount: 5000.00 },
+    { name: 'Testing & QA', amount: 1000.00 },
+    { name: 'Deployment Setup', amount: 500.00 },
+  ]
+  
+  const monthlyTotal = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
+  const buildTotal = buildCosts.reduce((sum, cost) => sum + cost.amount, 0)
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const [cardData, setCardData] = useState<PaymentMethod>({
@@ -328,54 +339,92 @@ export default function Billing() {
         </p>
       </div>
 
-      {/* Current Plan and Payment Method */}
+      {/* Build Cost / Current Plan and Payment Method */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Current Plan */}
+        {/* Build Cost (Pre-Start) or Current Plan (Post-Start) */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <h2 className="text-xl font-semibold text-gray-900">Current Plan</h2>
+            <h2 className="text-xl font-semibold text-gray-900">
+              {isPreStart ? 'Build Cost' : 'Current Plan'}
+            </h2>
           </div>
           <div className="p-8">
             <div className="space-y-6">
-              <div>
-                <div className="flex items-baseline space-x-3 mb-1">
-                  <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                    {formatCurrency(totalAmount)}
-                  </span>
-                  <span className="text-base text-gray-500 font-medium">per month</span>
-                </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  Total for {selectedProject?.name || 'this project'}
-                </p>
-              </div>
-
-              {/* Infrastructure Costs */}
-              <div className="pt-4 border-t border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
-                <div className="space-y-2">
-                  {infrastructureCosts.map((cost, index) => (
-                    <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                      <span className="text-xs text-gray-700">{cost.name}</span>
-                      <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+              {isPreStart ? (
+                <>
+                  <div>
+                    <div className="flex items-baseline space-x-3 mb-1">
+                      <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                        {formatCurrency(buildTotal)}
+                      </span>
+                      <span className="text-base text-gray-500 font-medium">one-time</span>
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Total cost for {selectedProject?.name || 'this project'}
+                    </p>
+                  </div>
 
-              {/* Maintenance Cost */}
-              <div className="pt-4 border-t border-gray-100">
-                <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                  <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
-                  <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
+                  {/* Build Costs */}
+                  <div className="pt-4 border-t border-gray-100">
+                    <h3 className="text-sm font-semibold text-gray-900 mb-3">Build Breakdown</h3>
+                    <div className="space-y-2">
+                      {buildCosts.map((cost, index) => (
+                        <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                          <span className="text-xs text-gray-700">{cost.name}</span>
+                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <div className="flex items-baseline space-x-3 mb-1">
+                      <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                        {formatCurrency(monthlyTotal)}
+                      </span>
+                      <span className="text-base text-gray-500 font-medium">per month</span>
+                    </div>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Total for {selectedProject?.name || 'this project'}
+                    </p>
+                  </div>
+
+                  {/* Platform Services */}
+                  <div className="pt-4 border-t border-gray-100">
+                    <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
+                    <div className="space-y-2">
+                      {infrastructureCosts.map((cost, index) => (
+                        <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                          <span className="text-xs text-gray-700">{cost.name}</span>
+                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Engineering & Support */}
+                  <div className="pt-4 border-t border-gray-100">
+                    <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                      <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
+                      <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {isPostStart && (
+                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                  <div className="flex items-center space-x-2.5 text-gray-600">
+                    <CalendarIcon className="h-5 w-5 text-gray-400" />
+                    <span className="text-sm">
+                      Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <div className="flex items-center space-x-2.5 text-gray-600">
-                  <CalendarIcon className="h-5 w-5 text-gray-400" />
-                  <span className="text-sm">
-                    Next invoice: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
-                  </span>
-                </div>
+                <div className="flex-1" />
                 <button
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
                 >
@@ -383,23 +432,25 @@ export default function Billing() {
                   <span>Pay Now</span>
                 </button>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <span className="text-sm font-medium text-gray-700">Autopay</span>
-                <button
-                  onClick={handleToggleAutopay}
-                  className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                    servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                  }`}
-                  role="switch"
-                  aria-checked={servicePlan.autopay}
-                >
-                  <span
-                    className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                      servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+              {isPostStart && (
+                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                  <span className="text-sm font-medium text-gray-700">Autopay</span>
+                  <button
+                    onClick={handleToggleAutopay}
+                    className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                      servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
                     }`}
-                  />
-                </button>
-              </div>
+                    role="switch"
+                    aria-checked={servicePlan.autopay}
+                  >
+                    <span
+                      className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                        servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
