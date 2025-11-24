@@ -411,15 +411,6 @@ export default function Billing() {
                   </div>
                 </div>
               )}
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <div className="flex-1" />
-                <button
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
-                >
-                  <CurrencyDollarIcon className="h-4 w-4" />
-                  <span>Pay Now</span>
-                </button>
-              </div>
               {isMaintenance && (
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                   <span className="text-sm font-medium text-gray-700">Autopay</span>
@@ -439,6 +430,15 @@ export default function Billing() {
                   </button>
                 </div>
               )}
+              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <div className="flex-1" />
+                <button
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                >
+                  <CurrencyDollarIcon className="h-4 w-4" />
+                  <span>Pay Now</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
