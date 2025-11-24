@@ -12,6 +12,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
+import { isCompletedStatus } from '../utils/projectStatus'
 
 interface PaymentMethod {
   type: 'card'
@@ -148,7 +149,7 @@ export default function Billing() {
   const [invoices] = useState<Invoice[]>(mockInvoices)
   
   // Determine if project is in completed status
-  const isCompleted = selectedProject?.status?.toLowerCase() === 'completed'
+  const isCompleted = isCompletedStatus(selectedProject?.status)
   
   // Mock infrastructure costs - these would come from the database
   const infrastructureCosts = [
@@ -327,13 +328,13 @@ export default function Billing() {
         </p>
       </div>
 
-      {/* Build Cost / Maintenance Plan and Payment Method */}
+      {/* Build Plan / Maintenance Plan and Payment Method */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Build Cost (Pre-Start) or Maintenance Plan (Completed) */}
+        {/* Build Plan (Pre-Start) or Maintenance Plan (Completed) */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <h2 className="text-xl font-semibold text-gray-900">
-              {isCompleted ? 'Maintenance Plan' : 'Build Cost'}
+              {isCompleted ? 'Maintenance Plan' : 'Build Plan'}
             </h2>
           </div>
           <div className="p-8">

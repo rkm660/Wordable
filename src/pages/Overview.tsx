@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
 import { ProjectLifecycleStage, getStageInfo, getStageIndex, LIFECYCLE_STAGES } from '../utils/projectLifecycle'
+import { mapStatusToLifecycleStage, getStatusColor, isPreLaunchStatus, isCompletedStatus } from '../utils/projectStatus'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 
@@ -217,23 +218,7 @@ function getImpactBorderColor(severity: string): string {
   }
 }
 
-function getStatusColor(status: string): string {
-  const normalized = status.toLowerCase()
-  switch (normalized) {
-    case 'on-track':
-    case 'completed':
-      return 'bg-green-500'
-    case 'at-risk':
-      return 'bg-yellow-500'
-    case 'behind':
-    case 'blocked':
-      return 'bg-red-500'
-    case 'not-started':
-      return 'bg-gray-500'
-      default:
-      return 'bg-gray-500'
-  }
-}
+// Status color function moved to utils/projectStatus.ts
 
 
 export default function Overview() {
@@ -528,30 +513,10 @@ export default function Overview() {
     return acc
   }, {} as Record<string, number>)
 
-  // Map status from DB to lifecycle stage
-  // Status values: 'queue', 'assigned', 'scoped', 'quoted', 'approved', 'on-track', 'at-risk', 'behind'
-  const mapStatusToLifecycleStage = (status: string | null | undefined): ProjectLifecycleStage | null => {
-    if (!status) return null
-    
-    const normalizedStatus = status.toLowerCase()
-    
-    // Pre-start lifecycle stages
-    if (normalizedStatus === 'queue') return 'queue'
-    if (normalizedStatus === 'assigned') return 'assigned'
-    if (normalizedStatus === 'scoped') return 'scoped'
-    if (normalizedStatus === 'quoted') return 'quoted'
-    if (normalizedStatus === 'approved') return 'approved'
-    
-    // Post-start status values (on-track, at-risk, behind) are not lifecycle stages
-    // They are project health statuses, not shown in lifecycle progress
-    
-    return null
-  }
-  
   // Get lifecycle stage from project status column
   const lifecycleStage = mapStatusToLifecycleStage(selectedProject?.status)
   const stageInfo = getStageInfo(lifecycleStage)
-  const isPreStart = !!lifecycleStage
+  const isPreStart = isPreLaunchStatus(selectedProject?.status)
   
   // Project status from database (for in-progress projects: on-track, at-risk, behind)
   // For pre-start projects, status contains the lifecycle stage
@@ -682,13 +647,13 @@ export default function Overview() {
               <div className="flex items-center space-x-2 mb-3">
                 <CalendarIcon className="h-4 w-4 text-gray-400" />
                 <span className="text-sm font-medium text-gray-700">
-                  {projectStatus?.toLowerCase() === 'completed' ? 'Completed Date' : 'Estimated Completion'}
+                  {isCompletedStatus(projectStatus) ? 'Completed Date' : 'Estimated Completion'}
                 </span>
               </div>
               {estimatedCompletion ? (
                 <>
                   <p className="text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
-                  {projectStatus?.toLowerCase() !== 'completed' && (
+                  {!isCompletedStatus(projectStatus) && (
                     <p className="text-xs text-gray-500 mt-1">
                       {(() => {
                         const daysRemaining = Math.ceil((estimatedCompletion.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
