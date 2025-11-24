@@ -584,27 +584,57 @@ export default function Overview() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-gray-500">
                       <span>Project Setup</span>
-                      <span>{Math.round(((getStageIndex(lifecycleStage) + 1) / LIFECYCLE_STAGES.length) * 100)}%</span>
+                      <span>{Math.round(15 + (getStageIndex(lifecycleStage) / 4) * 75)}%</span>
                     </div>
-                    <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-primary-500 transition-all duration-500"
-                        style={{ width: `${((getStageIndex(lifecycleStage) + 1) / LIFECYCLE_STAGES.length) * 100}%` }}
-                      />
+                    <div className="relative h-2">
+                      <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-primary-500 transition-all duration-500"
+                          style={{ width: `${15 + (getStageIndex(lifecycleStage) / 4) * 75}%` }}
+                        />
+                      </div>
+                      {/* Stage markers positioned absolutely to align with progress bar */}
+                      <div className="absolute top-0 left-0 right-0 h-1.5 flex items-center pointer-events-none">
+                        {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
+                          const isCompleted = getStageIndex(lifecycleStage) > idx
+                          const isCurrent = getStageIndex(lifecycleStage) === idx
+                          // Calculate position: 15% at start, 90% at end, evenly distributed
+                          const position = 15 + (idx / 4) * 75
+                          return (
+                            <div 
+                              key={stage.stage} 
+                              className="absolute"
+                              style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
+                            >
+                              <div className={`h-2 w-2 rounded-full ${
+                                isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-500 ring-2 ring-primary-200' : 'bg-gray-300'
+                              }`} />
+                            </div>
+                          )
+                        })}
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1">
+                    {/* Stage labels aligned with markers */}
+                    <div className="flex items-center justify-between pt-0.5">
                       {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
-                        const isCompleted = getStageIndex(lifecycleStage) >= idx
                         const isCurrent = getStageIndex(lifecycleStage) === idx
+                        // Use shorter labels for display
+                        const displayLabel = stage.stage === 'quoted' ? 'Quoted' : 
+                                            stage.stage === 'approved' ? 'Approved' :
+                                            stage.label.split(' ')[0]
                         return (
-                          <div key={stage.stage} className="flex flex-col items-center flex-1">
-                            <div className={`h-1.5 w-1.5 rounded-full mb-0.5 ${
-                              isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-400 ring-1 ring-primary-200' : 'bg-gray-300'
-                            }`} />
-                            <span className={`text-[10px] text-center leading-tight ${
-                              isCurrent ? 'text-primary-600 font-medium' : isCompleted ? 'text-gray-600' : 'text-gray-400'
+                          <div 
+                            key={stage.stage} 
+                            className="flex-1 text-center"
+                            style={{ 
+                              marginLeft: idx === 0 ? '0' : '0',
+                              marginRight: idx === 4 ? '0' : '0'
+                            }}
+                          >
+                            <span className={`text-[10px] leading-tight ${
+                              isCurrent ? 'text-primary-600 font-medium' : 'text-gray-500'
                             }`}>
-                              {stage.label.split(' ')[0]}
+                              {displayLabel}
                             </span>
                           </div>
                         )
