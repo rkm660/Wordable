@@ -1,6 +1,6 @@
 import { CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline'
 import { CheckCircleIcon as CheckCircleIconSolid } from '@heroicons/react/24/solid'
-import { ProjectLifecycleStage, LIFECYCLE_STAGES, getStageIndex, isStageComplete } from '../utils/projectLifecycle'
+import { ProjectLifecycleStage, LIFECYCLE_STAGES, getStageIndex, isStageComplete } from '../utils/projectStatus'
 
 interface ProjectLifecycleTimelineProps {
   currentStage: ProjectLifecycleStage | null | undefined

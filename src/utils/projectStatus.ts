@@ -1,38 +1,92 @@
-import { ProjectLifecycleStage } from './projectLifecycle'
-
 /**
- * Project Status Types
+ * Project Status System
  * 
- * Pre-Launch (Lifecycle Stages):
- * - queue: Project added to queue
- * - assigned: Assigned to engineer
- * - scoped: Engineer has scoped the project
- * - quoted: Quote sent to client
- * - approved: Client approved quote
+ * This module provides a unified system for managing project statuses across the application.
  * 
- * Post-Launch (Project Health):
- * - on-track: Project is on track
- * - at-risk: Project is at risk
- * - behind: Project is behind schedule
- * 
- * Final:
- * - completed: Project is completed
+ * Status Categories:
+ * - Pre-Launch (Lifecycle Stages): queue → assigned → scoped → quoted → approved
+ * - Post-Launch (Project Health): on-track, at-risk, behind
+ * - Final: completed
  */
 
-// Pre-launch lifecycle stages (from projectLifecycle.ts)
-export type PreLaunchStatus = ProjectLifecycleStage
+// ============================================================================
+// TYPE DEFINITIONS
+// ============================================================================
 
-// Post-launch project health statuses
+/**
+ * Pre-launch lifecycle stages that projects go through before development begins
+ */
+export type ProjectLifecycleStage = 
+  | 'queue'           // Project added to queue
+  | 'assigned'        // Assigned to engineer
+  | 'scoped'          // Engineer has scoped the project
+  | 'quoted'          // Quote sent to client
+  | 'approved'        // Client approved quote
+
+/**
+ * Post-launch project health statuses (during active development)
+ */
 export type PostLaunchStatus = 'on-track' | 'at-risk' | 'behind'
 
-// Final status
+/**
+ * Final project status
+ */
 export type FinalStatus = 'completed'
 
-// All possible project statuses
-export type ProjectStatus = PreLaunchStatus | PostLaunchStatus | FinalStatus
+/**
+ * All possible project statuses
+ */
+export type ProjectStatus = ProjectLifecycleStage | PostLaunchStatus | FinalStatus
 
-// Status constants
-export const PRE_LAUNCH_STATUSES: readonly PreLaunchStatus[] = [
+// ============================================================================
+// LIFECYCLE STAGE METADATA
+// ============================================================================
+
+export interface LifecycleStageInfo {
+  stage: ProjectLifecycleStage
+  label: string
+  description: string
+  icon: string
+}
+
+export const LIFECYCLE_STAGES: readonly LifecycleStageInfo[] = [
+  {
+    stage: 'queue',
+    label: 'Queued',
+    description: 'Your project has been added to our queue and is waiting to be assigned to an engineer.',
+    icon: 'queue',
+  },
+  {
+    stage: 'assigned',
+    label: 'Assigned',
+    description: 'An engineer has been assigned to your project and will begin sizing your project.',
+    icon: 'assigned',
+  },
+  {
+    stage: 'scoped',
+    label: 'Scoped',
+    description: 'The engineer has completed scoping your project and is preparing a quote.',
+    icon: 'scoped',
+  },
+  {
+    stage: 'quoted',
+    label: 'Quoted',
+    description: 'A detailed quote has been prepared and sent to you for review.',
+    icon: 'quoted',
+  },
+  {
+    stage: 'approved',
+    label: 'Approved',
+    description: 'We\'ve received your payment. Development will begin shortly.',
+    icon: 'approved',
+  },
+] as const
+
+// ============================================================================
+// STATUS CONSTANTS
+// ============================================================================
+
+export const PRE_LAUNCH_STATUSES: readonly ProjectLifecycleStage[] = [
   'queue',
   'assigned',
   'scoped',
@@ -56,12 +110,48 @@ export const ALL_STATUSES: readonly ProjectStatus[] = [
   ...FINAL_STATUSES,
 ] as const
 
+// ============================================================================
+// UTILITY FUNCTIONS - LIFECYCLE STAGES
+// ============================================================================
+
 /**
- * Normalize a status string to lowercase
+ * Get metadata for a lifecycle stage
+ */
+export function getStageInfo(stage: ProjectLifecycleStage | null | undefined): LifecycleStageInfo | null {
+  if (!stage) return null
+  return LIFECYCLE_STAGES.find(s => s.stage === stage) || null
+}
+
+/**
+ * Get the index of a lifecycle stage in the progression order
+ */
+export function getStageIndex(stage: ProjectLifecycleStage | null | undefined): number {
+  if (!stage) return -1
+  return LIFECYCLE_STAGES.findIndex(s => s.stage === stage)
+}
+
+/**
+ * Check if a lifecycle stage has been completed (reached or passed)
+ */
+export function isStageComplete(
+  currentStage: ProjectLifecycleStage | null | undefined,
+  checkStage: ProjectLifecycleStage
+): boolean {
+  const currentIndex = getStageIndex(currentStage)
+  const checkIndex = getStageIndex(checkStage)
+  return currentIndex >= checkIndex && currentIndex >= 0
+}
+
+// ============================================================================
+// UTILITY FUNCTIONS - STATUS CLASSIFICATION
+// ============================================================================
+
+/**
+ * Normalize a status string to lowercase for consistent comparison
  */
 export function normalizeStatus(status: string | null | undefined): string | null {
   if (!status) return null
-  return status.toLowerCase()
+  return status.toLowerCase().trim()
 }
 
 /**
@@ -70,7 +160,7 @@ export function normalizeStatus(status: string | null | undefined): string | nul
 export function isPreLaunchStatus(status: string | null | undefined): boolean {
   const normalized = normalizeStatus(status)
   if (!normalized) return false
-  return PRE_LAUNCH_STATUSES.includes(normalized as PreLaunchStatus)
+  return PRE_LAUNCH_STATUSES.includes(normalized as ProjectLifecycleStage)
 }
 
 /**
@@ -102,15 +192,19 @@ export function mapStatusToLifecycleStage(
   if (!normalized) return null
   
   // Check if it's a valid pre-launch lifecycle stage
-  if (PRE_LAUNCH_STATUSES.includes(normalized as PreLaunchStatus)) {
+  if (PRE_LAUNCH_STATUSES.includes(normalized as ProjectLifecycleStage)) {
     return normalized as ProjectLifecycleStage
   }
   
   return null
 }
 
+// ============================================================================
+// UTILITY FUNCTIONS - STATUS DISPLAY
+// ============================================================================
+
 /**
- * Get the color class for a status
+ * Get the Tailwind CSS color class for a status
  */
 export function getStatusColor(status: string | null | undefined): string {
   const normalized = normalizeStatus(status)
@@ -145,10 +239,10 @@ export function getStatusLabel(status: string | null | undefined): string {
   const normalized = normalizeStatus(status)
   if (!normalized) return 'Unknown'
   
-  // Pre-launch stages have labels in projectLifecycle.ts
+  // Pre-launch stages - use metadata from LIFECYCLE_STAGES
   if (isPreLaunchStatus(normalized)) {
-    // These will be handled by getStageInfo from projectLifecycle.ts
-    return normalized.charAt(0).toUpperCase() + normalized.slice(1)
+    const stageInfo = getStageInfo(normalized as ProjectLifecycleStage)
+    return stageInfo?.label || normalized.charAt(0).toUpperCase() + normalized.slice(1)
   }
   
   // Post-launch and final statuses
@@ -165,4 +259,3 @@ export function getStatusLabel(status: string | null | undefined): string {
       return normalized
   }
 }
-

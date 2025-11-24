@@ -13,8 +13,16 @@ import {
   ListBulletIcon,
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
-import { ProjectLifecycleStage, getStageInfo, getStageIndex, LIFECYCLE_STAGES } from '../utils/projectLifecycle'
-import { mapStatusToLifecycleStage, getStatusColor, isPreLaunchStatus, isCompletedStatus } from '../utils/projectStatus'
+import {
+  ProjectLifecycleStage,
+  getStageInfo,
+  getStageIndex,
+  LIFECYCLE_STAGES,
+  mapStatusToLifecycleStage,
+  getStatusColor,
+  isPreLaunchStatus,
+  isCompletedStatus,
+} from '../utils/projectStatus'
 
 type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
 

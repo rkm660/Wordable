@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/outline'
-import { ProjectLifecycleStage, getStageInfo } from '../utils/projectLifecycle'
+import { ProjectLifecycleStage, getStageInfo } from '../utils/projectStatus'
 
 interface ProjectLifecycleBannerProps {
   currentStage: ProjectLifecycleStage | null | undefined
