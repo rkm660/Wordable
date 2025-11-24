@@ -225,6 +225,7 @@ function getStatusColor(status: string): string {
       return 'bg-green-500'
     case 'at-risk':
       return 'bg-yellow-500'
+    case 'behind':
     case 'blocked':
       return 'bg-red-500'
     case 'not-started':
