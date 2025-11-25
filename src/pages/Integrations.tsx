@@ -213,11 +213,10 @@ export default function Integrations() {
             return null
           }
 
-          // Get icon component from icon name
-          const IconComponent = iconMap[iconName]
-          if (!IconComponent) {
-            console.warn(`Unknown icon name: ${iconName} for integration: ${apiIntegration.title}`)
-            return null
+          // Get icon component from icon name, use fallback if not found
+          const IconComponent = iconMap[iconName] || FallbackIcon
+          if (!iconMap[iconName]) {
+            console.warn(`Unknown icon name: ${iconName} for integration: ${apiIntegration.title}, using fallback`)
           }
 
           // Map status: "connected" = connected, others = not connected
@@ -446,7 +445,7 @@ export default function Integrations() {
           </div>
           <div className="divide-y divide-gray-200">
             {categoryIntegrations.map((integration) => {
-              const Icon = integration.icon
+              const Icon = integration.icon || FallbackIcon
               const isLoading = isConnecting === integration.id
 
               return (
