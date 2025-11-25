@@ -38,8 +38,6 @@ interface ApiIntegration {
   title: string
   status: string
   description: string
-  icon?: string
-  color?: string
   category?: string
   type?: ConnectionType
   apiKeyLabel?: string
@@ -47,8 +45,6 @@ interface ApiIntegration {
     category?: string
     type?: ConnectionType
     apiKeyLabel?: string
-    icon?: string
-    color?: string
   }
 }
 
@@ -64,8 +60,9 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   LinkIcon,
 }
 
-// Fallback icon for missing icons
-const FallbackIcon = PuzzlePieceIcon
+// Standard icon and color for all integrations
+const StandardIcon = PuzzlePieceIcon
+const standardColor = 'bg-primary-500'
 
 import { toastStyles, API_BASE_URL } from '../utils/constants'
 
@@ -193,31 +190,25 @@ export default function Integrations() {
             .replace(/\s+/g, '-')
             .replace(/[^a-z0-9-]/g, '')
           
-          // Get metadata from API response
-          // All metadata is at top level
-          const iconName = apiIntegration.icon
-          const color = apiIntegration.color
+          // Get metadata from API response (category, type, apiKeyLabel)
+          // Icon and color are now standardized in frontend, not from DB
           const category = apiIntegration.category
           const connectionType = apiIntegration.type
           const apiKeyLabel = apiIntegration.apiKeyLabel
 
-          // Validate required fields - all must come from DB
-          if (!category || !iconName || !color || !connectionType) {
+          // Validate required fields
+          if (!category || !connectionType) {
             console.warn(`Missing required metadata for integration: ${apiIntegration.title} (derived key: ${metadataKey})`, {
               category,
-              iconName,
-              color,
               connectionType,
             })
             // Skip integrations with missing required metadata
             return null
           }
 
-          // Get icon component from icon name, use fallback if not found
-          const IconComponent = iconMap[iconName] || FallbackIcon
-          if (!iconMap[iconName]) {
-            console.warn(`Unknown icon name: ${iconName} for integration: ${apiIntegration.title}, using fallback`)
-          }
+          // Use standard icon and color for all integrations
+          const IconComponent = StandardIcon
+          const color = standardColor
 
           // Map status: "connected" = connected, others = not connected
           const connected = apiIntegration.status === 'connected'
