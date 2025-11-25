@@ -204,7 +204,6 @@ export default function Integrations() {
               iconName,
               color,
               connectionType,
-              mappings,
             })
             // Skip integrations with missing required metadata
             return null
