@@ -64,14 +64,6 @@ function isSameDay(date1: Date, date2: Date): boolean {
 export default function Chat() {
   const { user, getAccessTokenSilently } = useAuth0()
   const { selectedProject } = useProject()
-  
-  // Check if project is in queued status - redirect to overview if queued
-  const isQueued = selectedProject && normalizeStatus(selectedProject.status) === 'queued'
-  
-  if (isQueued) {
-    return <Navigate to="/overview" replace />
-  }
-  
   const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -88,6 +80,13 @@ export default function Chat() {
   const isInitialLoadRef = useRef(true)
   const isUserScrollingRef = useRef(false)
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  
+  // Check if project is in queued status - redirect to overview if queued
+  const isQueued = selectedProject && normalizeStatus(selectedProject.status) === 'queued'
+  
+  if (isQueued) {
+    return <Navigate to="/overview" replace />
+  }
 
   const isNearBottom = (): boolean => {
     if (!messagesContainerRef.current) return true
