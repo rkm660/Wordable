@@ -133,11 +133,12 @@ export default function Tasks() {
         },
       })
 
-      const data: ApiTasksResponse = await response.json()
-
       if (!response.ok) {
-        throw new Error(data.detail || `Failed to fetch tasks: ${response.statusText}`)
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error((errorData as any).detail || errorData.message || `Failed to fetch tasks: ${response.statusText}`)
       }
+
+      const data: ApiTasksResponse = await response.json()
 
       // Group tasks by status into lists
       const groupedLists: List[] = [

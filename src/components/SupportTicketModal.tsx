@@ -11,19 +11,6 @@ type SupportTicketModalProps = {
   selectedProject?: { id: number } | null
 }
 
-interface TicketResponse {
-  success: boolean
-  message: string
-  ticket: {
-    id: number
-    created_at: string
-    updated_at: string
-    project_id: number
-    subject: string
-    message: string
-  }
-}
-
 export default function SupportTicketModal({ isOpen, onClose, selectedProject }: SupportTicketModalProps) {
   const { getAccessTokenSilently } = useAuth0()
   const [subject, setSubject] = useState('')
@@ -70,7 +57,7 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
         throw new Error(errorData.detail || errorData.message || 'Failed to submit support ticket')
       }
 
-      const data: TicketResponse = await response.json()
+      await response.json() // Response is successful, no need to store it
       
       // Only show success after successful submission
       toast.success('Support ticket submitted', {
