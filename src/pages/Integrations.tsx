@@ -3,16 +3,9 @@ import { useAuth0 } from '@auth0/auth0-react'
 import {
   CheckCircleIcon,
   XMarkIcon,
-  LinkIcon,
-  CreditCardIcon,
-  CalendarIcon,
-  EnvelopeIcon,
-  ChatBubbleLeftRightIcon,
-  CloudIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
   XCircleIcon,
   PuzzlePieceIcon,
+  LinkIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
@@ -46,18 +39,6 @@ interface ApiIntegration {
     type?: ConnectionType
     apiKeyLabel?: string
   }
-}
-
-// Mapping from icon name strings to React components
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  CreditCardIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
-  CalendarIcon,
-  EnvelopeIcon,
-  ChatBubbleLeftRightIcon,
-  CloudIcon,
-  LinkIcon,
 }
 
 // Standard icon and color for all integrations
@@ -219,12 +200,12 @@ export default function Integrations() {
             name: apiIntegration.title,
             description: apiIntegration.description,
             category,
-            icon: IconComponent,
+            icon: IconComponent as React.ComponentType<{ className?: string }>,
             connected,
             color,
             connectionType,
             ...(apiKeyLabel && { apiKeyLabel }),
-          }
+          } as Integration
         })
         .filter((integration): integration is Integration => integration !== null)
 
@@ -436,7 +417,7 @@ export default function Integrations() {
           </div>
           <div className="divide-y divide-gray-200">
             {categoryIntegrations.map((integration) => {
-              const Icon = integration.icon || FallbackIcon
+              const Icon = integration.icon || StandardIcon
               const isLoading = isConnecting === integration.id
 
               return (
