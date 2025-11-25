@@ -39,10 +39,15 @@ interface ApiIntegration {
   description: string
   icon?: string
   color?: string
+  category?: string
+  type?: ConnectionType
+  apiKeyLabel?: string
   mappings?: {
     category?: string
     type?: ConnectionType
     apiKeyLabel?: string
+    icon?: string
+    color?: string
   }
 }
 
@@ -185,13 +190,12 @@ export default function Integrations() {
             .replace(/[^a-z0-9-]/g, '')
           
           // Get metadata from API response
-          // Icon and color are at top level, category and type should be in mappings
-          const mappings = apiIntegration.mappings || {}
+          // All metadata is at top level
           const iconName = apiIntegration.icon
           const color = apiIntegration.color
-          const category = mappings.category
-          const connectionType = mappings.type
-          const apiKeyLabel = mappings.apiKeyLabel
+          const category = apiIntegration.category
+          const connectionType = apiIntegration.type
+          const apiKeyLabel = apiIntegration.apiKeyLabel
 
           // Validate required fields - all must come from DB
           if (!category || !iconName || !color || !connectionType) {

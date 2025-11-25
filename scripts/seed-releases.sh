@@ -5,7 +5,7 @@
 
 API_BASE_URL="${API_BASE_URL:-https://lively-api-staging.fly.dev}"
 AUTH_TOKEN="${1:-${AUTH0_TOKEN}}"
-PROJECT_ID="${2:-17}"
+PROJECT_ID="${2:-29}"
 
 if [ -z "$AUTH_TOKEN" ]; then
   echo "Error: AUTH0_TOKEN is required"
