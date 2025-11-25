@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   SparklesIcon,
   XCircleIcon,
+  PuzzlePieceIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
@@ -62,6 +63,9 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   CloudIcon,
   LinkIcon,
 }
+
+// Fallback icon for missing icons
+const FallbackIcon = PuzzlePieceIcon
 
 import { toastStyles, API_BASE_URL } from '../utils/constants'
 
