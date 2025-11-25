@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import {
   CreditCardIcon,
   ArrowDownTrayIcon,
@@ -13,7 +14,6 @@ import {
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
-import NotFound from './NotFound'
 
 interface PaymentMethod {
   type: 'card'
@@ -146,18 +146,19 @@ function getStatusBadge(status: Invoice['status']) {
 
 export default function Billing() {
   const { selectedProject } = useProject()
-  const [servicePlan, setServicePlan] = useState(mockServicePlan)
-  const [invoices] = useState<Invoice[]>(mockInvoices)
   
-  // Check if project is before "quoted" stage - show 404 if so
-  const lifecycleStage = mapStatusToLifecycleStage(selectedProject?.status)
+  // Check if project is before "quoted" stage - redirect to overview if so (queued, assigned, scoped)
+  const lifecycleStage = selectedProject ? mapStatusToLifecycleStage(selectedProject.status) : null
   const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
-  // "quoted" is at index 3, so hide if index < 3 (queued, assigned, scoped)
+  // "quoted" is at index 3, so redirect if index < 3 (queued, assigned, scoped)
   const isBeforeQuoted = lifecycleStage && stageIndex < 3
   
   if (isBeforeQuoted) {
-    return <NotFound />
+    return <Navigate to="/overview" replace />
   }
+  
+  const [servicePlan, setServicePlan] = useState(mockServicePlan)
+  const [invoices] = useState<Invoice[]>(mockInvoices)
   
   // Determine if project is in completed status
   const isCompleted = isCompletedStatus(selectedProject?.status)

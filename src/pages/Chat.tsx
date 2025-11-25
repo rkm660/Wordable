@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { Navigate } from 'react-router-dom'
 import { CalendarIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 import { API_BASE_URL } from '../utils/constants'
 import { normalizeStatus } from '../utils/projectStatus'
-import NotFound from './NotFound'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 interface Message {
@@ -64,16 +64,17 @@ function isSameDay(date1: Date, date2: Date): boolean {
 export default function Chat() {
   const { user, getAccessTokenSilently } = useAuth0()
   const { selectedProject } = useProject()
+  
+  // Check if project is in queued status - redirect to overview if queued
+  const isQueued = selectedProject && normalizeStatus(selectedProject.status) === 'queued'
+  
+  if (isQueued) {
+    return <Navigate to="/overview" replace />
+  }
+  
   const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
-  
-  // Check if project is in queued status - show 404 if queued
-  const isQueued = normalizeStatus(selectedProject?.status) === 'queued'
-  
-  if (isQueued) {
-    return <NotFound />
-  }
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
