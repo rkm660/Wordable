@@ -412,6 +412,30 @@ export default function Billing() {
                         ))}
                       </div>
                     </div>
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                      <div className="flex-1" />
+                      <button
+                        onClick={() => {
+                          toast.success('Payment submitted', {
+                            duration: 5000,
+                            position: 'top-right',
+                            style: {
+                              background: '#ffffff',
+                              color: '#111827',
+                              padding: '12px 16px',
+                              borderRadius: '6px',
+                              fontSize: '12px',
+                              boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+                            },
+                            icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+                          })
+                        }}
+                        className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                      >
+                        <CurrencyDollarIcon className="h-4 w-4" />
+                        <span>Pay Now</span>
+                      </button>
+                    </div>
                   </>
                 )}
               {isCompleted && (
