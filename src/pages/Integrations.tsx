@@ -390,7 +390,7 @@ export default function Integrations() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         {pageHeader}
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">Loading integrations...</p>
@@ -412,9 +412,9 @@ export default function Integrations() {
       {/* Integrations by Category */}
       {Object.entries(integrationsByCategory).map(([category, categoryIntegrations]) => (
         <div key={category} className="bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="p-6 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-900">{category}</h2>
-          </div>
+        <div className="p-4 md:p-6 border-b border-gray-200">
+          <h2 className="text-base md:text-lg font-semibold text-gray-900">{category}</h2>
+        </div>
           <div className="divide-y divide-gray-200">
             {categoryIntegrations.map((integration) => {
               const Icon = integration.icon || StandardIcon
@@ -423,10 +423,10 @@ export default function Integrations() {
               return (
                 <div
                   key={integration.id}
-                  className="p-6 hover:bg-gray-50 transition-colors"
+                  className="p-4 md:p-6 hover:bg-gray-50 transition-colors"
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-start space-x-4 flex-1">
+                  <div className="flex flex-col md:flex-row items-start justify-between gap-4">
+                    <div className="flex items-start space-x-4 flex-1 w-full md:w-auto">
                       <div
                         className={`${integration.color} p-3 rounded-lg flex-shrink-0`}
                       >
@@ -447,14 +447,14 @@ export default function Integrations() {
                         <p className="text-sm text-gray-500 mt-1">{integration.description}</p>
                       </div>
                     </div>
-                    <div className="ml-4 flex items-center space-x-2">
+                    <div className="w-full md:w-auto flex items-center space-x-2 flex-shrink-0">
                       {integration.connected ? (
                         integration.connectionType === 'oauth' ? (
                           <>
                             <button
                               onClick={() => handleConnect(integration.id)}
                               disabled={isLoading}
-                              className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                              className="flex items-center space-x-2 px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium min-h-[44px]"
                             >
                               <LinkIcon className="h-4 w-4" />
                               <span>{isLoading ? 'Updating...' : 'Update'}</span>
@@ -478,7 +478,7 @@ export default function Integrations() {
                           <div className="flex items-center space-x-2">
                             <button
                               onClick={() => setShowApiKeyInput((prev) => ({ ...prev, [integration.id]: true }))}
-                              className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                              className="flex items-center space-x-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium min-h-[44px]"
                             >
                               <span>Update {integration.apiKeyLabel || 'Credentials'}</span>
                             </button>
@@ -496,7 +496,7 @@ export default function Integrations() {
                         <button
                           onClick={() => handleConnect(integration.id)}
                           disabled={isLoading}
-                          className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                          className="flex items-center space-x-2 px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium min-h-[44px]"
                         >
                           <LinkIcon className="h-4 w-4" />
                           <span>{isLoading ? 'Connecting...' : 'Connect'}</span>

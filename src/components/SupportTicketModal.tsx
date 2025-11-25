@@ -111,10 +111,10 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
               leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
               <Dialog.Panel className="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
-                <div className="absolute right-0 top-0 hidden pr-4 pt-4 sm:block">
+                <div className="absolute right-0 top-0 pr-4 pt-4">
                   <button
                     type="button"
-                    className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none"
+                    className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none p-2 -m-2"
                     onClick={onClose}
                   >
                     <span className="sr-only">Close</span>
@@ -170,7 +170,7 @@ export default function SupportTicketModal({ isOpen, onClose, selectedProject }:
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="inline-flex w-full justify-center rounded-md bg-primary-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50"
+                      className="inline-flex w-full justify-center rounded-md bg-primary-600 px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50 min-h-[44px]"
                     >
                       {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
                     </button>

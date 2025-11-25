@@ -334,7 +334,7 @@ export default function Billing() {
   }
 
   return (
-    <div className="space-y-8 pb-8">
+      <div className="space-y-6 md:space-y-8 pb-6 md:pb-8">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Billing</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -346,12 +346,12 @@ export default function Billing() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Build Plan (Pre-Start) or Maintenance Plan (Completed) */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <h2 className="text-xl font-semibold text-gray-900">
               {isCompleted ? 'Maintenance Plan' : 'Build Plan'}
             </h2>
           </div>
-          <div className="p-8">
+          <div className="p-4 md:p-8">
             <div className="space-y-6">
               {isCompleted ? (
                   <>
@@ -419,7 +419,7 @@ export default function Billing() {
                       {isBuildPlanPaid ? (
                         <button
                           disabled
-                          className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
+                          className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
                         >
                           <CheckCircleIcon className="h-4 w-4" />
                           <span>Paid</span>
@@ -442,7 +442,7 @@ export default function Billing() {
                               icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
                             })
                           }}
-                          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                          className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
                         >
                           <CurrencyDollarIcon className="h-4 w-4" />
                           <span>Pay Now</span>

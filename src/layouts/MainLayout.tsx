@@ -1088,7 +1088,7 @@ export default function MainLayout() {
           {isMobileView ? (
             <button
               type="button"
-              className="bg-white text-gray-500 hover:text-gray-600"
+              className="bg-white text-gray-500 hover:text-gray-600 p-2 -m-2 min-h-[44px] min-w-[44px] flex items-center justify-center"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               <span className="sr-only">Toggle sidebar</span>
@@ -1099,8 +1099,8 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/overview" className="flex items-center gap-3 group">
-              <img src="/logo.svg" alt="Lively" className="h-12 w-auto" />
+            <Link to="/overview" className="flex items-center gap-2 md:gap-3 group">
+              <img src="/logo.svg" alt="Lively" className="h-8 md:h-12 w-auto" />
               <div className="hidden lg:flex items-center gap-3">
                 <div className="h-6 w-px bg-gray-300"></div>
                 <span className="text-sm font-medium italic text-gray-500 group-hover:text-gray-700 transition-colors">
@@ -1115,7 +1115,7 @@ export default function MainLayout() {
           {/* Preview Production Button */}
           <button
             onClick={() => window.open('https://app.lively.com', '_blank')}
-            className="flex items-center space-x-2 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+            className="flex items-center space-x-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm min-h-[44px]"
             title="Preview production"
           >
             <EyeIcon className="h-5 w-5" />
@@ -1127,7 +1127,7 @@ export default function MainLayout() {
             <div>
               <Menu.Button 
                 onClick={() => fetchNotifications()}
-                className="relative flex items-center rounded-full bg-white text-sm p-1.5 hover:bg-gray-50 transition-colors"
+                className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
               >
                 <span className="sr-only">View notifications</span>
                 <BellIcon className="h-6 w-6 text-gray-600" />
@@ -1147,7 +1147,7 @@ export default function MainLayout() {
               leaveFrom="transform opacity-100 scale-100"
               leaveTo="transform opacity-0 scale-95"
             >
-              <Menu.Items className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
+              <Menu.Items className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
                 <div className="px-4 py-2 border-b border-gray-200">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
@@ -1228,7 +1228,7 @@ export default function MainLayout() {
           {/* Profile Menu */}
         <Menu as="div" className="relative">
           <div>
-            <Menu.Button className="flex items-center rounded-full bg-white text-sm">
+            <Menu.Button className="flex items-center rounded-full bg-white text-sm p-2 -m-2 min-h-[44px] min-w-[44px] justify-center">
               <span className="sr-only">Open user menu</span>
               {user?.picture ? (
                 <img
@@ -1250,7 +1250,7 @@ export default function MainLayout() {
             leaveFrom="transform opacity-100 scale-100"
             leaveTo="transform opacity-0 scale-95"
           >
-            <Menu.Items className="absolute right-0 z-10 mt-2 w-64 origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+            <Menu.Items className="absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
               {/* User Info Section */}
               <div className="px-4 pb-3">
                 <div className="flex items-center gap-3">
@@ -1320,7 +1320,7 @@ export default function MainLayout() {
       {!isNewProjectOpen && (
       <nav
         className={classNames(
-          'fixed left-0 z-30 flex h-[calc(100%-3.5rem)] w-56 transform flex-col bg-white shadow-lg transition-transform duration-200 ease-in-out',
+          'fixed left-0 z-30 flex h-[calc(100%-3.5rem)] w-56 md:w-56 transform flex-col bg-white shadow-lg transition-transform duration-200 ease-in-out',
           isMobileView ? (isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0',
           'top-14' // Always below header
         )}
@@ -1509,7 +1509,7 @@ export default function MainLayout() {
                     isActive
                       ? 'bg-primary-50 text-primary-600'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-                    'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
+                    'group flex items-center rounded-md px-3 py-2.5 text-sm font-medium min-h-[44px]'
                   )
                 }
               >
@@ -1603,10 +1603,10 @@ export default function MainLayout() {
         isNewProjectOpen ? 'pl-0 h-screen overflow-hidden' : (isMobileView ? 'pl-0' : 'pl-56')
       )}>
         <main className={classNames(
-          isNewProjectOpen ? 'h-full p-6' : 'p-4'
+          isNewProjectOpen ? 'h-full p-4 md:p-6' : 'p-4 md:p-6'
         )}>
           <div className={classNames(
-            'mx-auto max-w-7xl sm:px-6 lg:px-8',
+            'mx-auto max-w-7xl',
             isNewProjectOpen ? 'h-full flex flex-col' : ''
           )}>
             {isNewProjectOpen ? (
