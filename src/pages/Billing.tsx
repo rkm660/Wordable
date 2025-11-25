@@ -465,7 +465,7 @@ export default function Billing() {
                     className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
                   >
                     <CurrencyDollarIcon className="h-4 w-4" />
-                    <span>Subscribe</span>
+                    <span>Pay Now</span>
                   </button>
                 </div>
               )}
