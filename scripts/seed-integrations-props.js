@@ -24,7 +24,7 @@ if (isNaN(projectId)) {
 // Initialize Supabase client
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
-// Integrations based on mockIntegrations from Integrations.tsx
+// Integrations - icon and color are now standardized in frontend, not stored in DB
 const integrations = [
   {
     category: 'Payments',
@@ -33,8 +33,6 @@ const integrations = [
     status: 'connected',
     type: 'oauth',
     key: '',
-    icon: 'CreditCardIcon',
-    color: 'bg-indigo-500',
   },
   {
     category: 'Security',
@@ -43,8 +41,6 @@ const integrations = [
     status: 'connected',
     type: 'oauth',
     key: '',
-    icon: 'ShieldCheckIcon',
-    color: 'bg-green-500',
   },
   {
     category: 'AI & Automation',
@@ -53,8 +49,6 @@ const integrations = [
     status: 'not_connected',
     type: 'api_key',
     key: '',
-    icon: 'SparklesIcon',
-    color: 'bg-emerald-500',
     apiKeyLabel: 'API Key',
   },
   {
@@ -64,8 +58,6 @@ const integrations = [
     status: 'not_connected',
     type: 'oauth',
     key: '',
-    icon: 'CalendarIcon',
-    color: 'bg-blue-500',
   },
   {
     category: 'Communication',
@@ -74,8 +66,6 @@ const integrations = [
     status: 'connected',
     type: 'api_key',
     key: '',
-    icon: 'EnvelopeIcon',
-    color: 'bg-teal-500',
     apiKeyLabel: 'API Key',
   },
   {
@@ -85,8 +75,6 @@ const integrations = [
     status: 'not_connected',
     type: 'api_key',
     key: '',
-    icon: 'ChatBubbleLeftRightIcon',
-    color: 'bg-red-500',
     apiKeyLabel: 'Account SID',
   },
   {
@@ -96,8 +84,6 @@ const integrations = [
     status: 'not_connected',
     type: 'oauth',
     key: '',
-    icon: 'ChatBubbleLeftRightIcon',
-    color: 'bg-purple-500',
   },
   {
     category: 'Infrastructure',
@@ -106,8 +92,6 @@ const integrations = [
     status: 'connected',
     type: 'api_key',
     key: '',
-    icon: 'CloudIcon',
-    color: 'bg-orange-500',
     apiKeyLabel: 'Access Key',
   },
   {
@@ -117,8 +101,6 @@ const integrations = [
     status: 'not_connected',
     type: 'api_key',
     key: '',
-    icon: 'LinkIcon',
-    color: 'bg-gray-800',
     apiKeyLabel: 'Personal Access Token',
   },
   {
@@ -128,8 +110,6 @@ const integrations = [
     status: 'not_connected',
     type: 'username',
     key: '',
-    icon: 'LinkIcon',
-    color: 'bg-blue-600',
     apiKeyLabel: 'Username',
   },
 ]
@@ -160,7 +140,7 @@ async function seedIntegrationsProperties() {
     console.log(`Found project: "${project.name}" (ID: ${project.id})`)
     console.log('')
 
-    // Insert integrations
+    // Insert integrations (icon and color are now standardized in frontend, not stored)
     const propertiesToInsert = integrations.map((integration) => ({
       project_id: projectId,
       category: 'integrations',
@@ -171,8 +151,6 @@ async function seedIntegrationsProperties() {
         status: integration.status,
         type: integration.type,
         key: integration.key,
-        icon: integration.icon,
-        color: integration.color,
         ...(integration.apiKeyLabel && { apiKeyLabel: integration.apiKeyLabel }),
       },
     }))
