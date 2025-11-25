@@ -12,7 +12,8 @@ import {
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
-import { isCompletedStatus } from '../utils/projectStatus'
+import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
+import NotFound from './NotFound'
 
 interface PaymentMethod {
   type: 'card'
@@ -147,6 +148,16 @@ export default function Billing() {
   const { selectedProject } = useProject()
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices] = useState<Invoice[]>(mockInvoices)
+  
+  // Check if project is before "quoted" stage - show 404 if so
+  const lifecycleStage = mapStatusToLifecycleStage(selectedProject?.status)
+  const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
+  // "quoted" is at index 3, so hide if index < 3 (queued, assigned, scoped)
+  const isBeforeQuoted = lifecycleStage && stageIndex < 3
+  
+  if (isBeforeQuoted) {
+    return <NotFound />
+  }
   
   // Determine if project is in completed status
   const isCompleted = isCompletedStatus(selectedProject?.status)
@@ -384,7 +395,7 @@ export default function Billing() {
                         <span className="text-base text-gray-500 font-medium">one-time</span>
                       </div>
                       <p className="text-sm text-gray-500 mt-2">
-                        Total cost for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
+                        Total upfront cost for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
                       </p>
                     </div>
 
