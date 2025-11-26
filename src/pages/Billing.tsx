@@ -58,7 +58,7 @@ interface Invoice {
   id: string
   date: Date
   amount: number
-  status: 'paid' | 'pending' | 'failed'
+  status: 'paid' | 'pending' | 'open' | 'failed'
   description: string
   invoiceNumber: string
   invoicePdf: string | null
@@ -96,6 +96,8 @@ function getStatusBadge(status: Invoice['status']) {
   switch (status) {
     case 'paid':
       return `${baseClasses} bg-emerald-50 text-emerald-700 border border-emerald-200`
+    case 'open':
+      return `${baseClasses} bg-blue-50 text-blue-700 border border-blue-200`
     case 'pending':
       return `${baseClasses} bg-amber-50 text-amber-700 border border-amber-200`
     case 'failed':
@@ -260,16 +262,18 @@ export default function Billing() {
   ]
   const maintenanceCost = 250.00 // Flat maintenance/labor cost
   
-  // Mock build costs for upfront payment
-  const buildCosts = [
-    { name: 'Design & Architecture', amount: 2000.00 },
-    { name: 'Development', amount: 5000.00 },
-    { name: 'Testing & QA', amount: 1000.00 },
-    { name: 'Deployment Setup', amount: 500.00 },
-  ]
-  
   const monthlyTotal = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
-  const buildTotal = buildCosts.reduce((sum, cost) => sum + cost.amount, 0)
+  
+  // Find open invoice (should be 0 or 1 when project status is "quoted")
+  const openInvoice = invoices.find(inv => inv.status === 'open')
+  
+  // Use open invoice line items if available, otherwise use empty array
+  const buildCosts = openInvoice?.lineItems?.map(item => ({
+    name: item.description,
+    amount: item.amount,
+  })) || []
+  
+  const buildTotal = openInvoice?.amount || 0
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -282,7 +286,6 @@ export default function Billing() {
   } | null>(null)
   const [isRemovingCard, setIsRemovingCard] = useState(false)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
-  const [isBuildPlanPaid, setIsBuildPlanPaid] = useState(false)
   const [isMaintenancePlanPaid, setIsMaintenancePlanPaid] = useState(false)
 
   // Fetch payment method details
@@ -437,11 +440,13 @@ export default function Billing() {
         if (data.success && data.invoices) {
           // Map API invoices to frontend Invoice format
           const mappedInvoices: Invoice[] = data.invoices.map((apiInvoice: ApiInvoice) => {
-            // Map status: 'open' or 'pending' -> 'pending', 'paid' -> 'paid', others -> 'failed'
-            let status: 'paid' | 'pending' | 'failed' = 'pending'
+            // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
+            let status: 'paid' | 'pending' | 'open' | 'failed' = 'pending'
             if (apiInvoice.status === 'paid') {
               status = 'paid'
-            } else if (apiInvoice.status === 'open' || apiInvoice.status === 'pending') {
+            } else if (apiInvoice.status === 'open') {
+              status = 'open'
+            } else if (apiInvoice.status === 'pending') {
               status = 'pending'
             } else {
               status = 'failed'
@@ -783,33 +788,20 @@ export default function Billing() {
                     </div>
                     <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                       <div className="flex-1" />
-                      {isBuildPlanPaid ? (
-                        <button
-                          disabled
-                          className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
+                      {openInvoice?.hostedInvoiceUrl ? (
+                        <a
+                          href={openInvoice.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
                         >
-                          <CheckCircleIcon className="h-4 w-4" />
-                          <span>Fully Paid</span>
-                        </button>
+                          <CurrencyDollarIcon className="h-4 w-4" />
+                          <span>Pay Now</span>
+                        </a>
                       ) : (
                         <button
-                          onClick={() => {
-                            setIsBuildPlanPaid(true)
-                            toast.success('Payment submitted', {
-                              duration: 5000,
-                              position: 'top-right',
-                              style: {
-                                background: '#ffffff',
-                                color: '#111827',
-                                padding: '12px 16px',
-                                borderRadius: '6px',
-                                fontSize: '12px',
-                                boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-                              },
-                              icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-                            })
-                          }}
-                          className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                          disabled
+                          className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
                         >
                           <CurrencyDollarIcon className="h-4 w-4" />
                           <span>Pay Now</span>
