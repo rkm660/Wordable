@@ -19,7 +19,6 @@ import { useProject } from '../contexts/ProjectContext'
 import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
-// Initialize Stripe
 // Note: For frontend Stripe.js, we need the PUBLISHABLE key (pk_test_...), not the secret key (sk_test_...)
 // The secret key should only be used on the backend. If using STRIPE_SECRET_KEY, ensure it's the publishable key value.
 // In Vite, env vars must be prefixed with VITE_ to be accessible in the frontend
