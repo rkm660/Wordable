@@ -628,43 +628,34 @@ export default function Overview() {
                     <div className="h-3 w-3 rounded-full bg-primary-500" />
                     <span className="text-sm font-medium text-gray-700">Status</span>
                   </div>
-                  <div className="flex items-center space-x-2 mb-3">
-                    <p className="text-2xl font-bold text-gray-900">{stageInfo.label}</p>
-                    <div className="group relative">
-                      <InformationCircleIcon className="h-4 w-4 text-gray-400 cursor-help" />
-                      <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block z-10 w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg">
-                        {stageInfo.description}
-                        <div className="absolute left-2 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Queue number display for queued status */}
-                  {normalizedStatus === 'queued' && (
-                    <div className="mb-3 p-3 bg-primary-50 rounded-lg border border-primary-200">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-xs font-semibold text-primary-900 uppercase tracking-wide mb-1">
-                            Your Position
-                          </p>
-                          {queueLoading ? (
-                            <div className="flex items-center space-x-2">
-                              <svg className="h-4 w-4 text-primary-600 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                              </svg>
-                              <span className="text-sm text-primary-700">Loading...</span>
-                            </div>
-                          ) : queueNumber !== null ? (
-                            <p className="text-lg font-bold text-primary-900">
-                              #{queueNumber}
-                            </p>
-                          ) : (
-                            <p className="text-sm text-primary-700">Not in queue</p>
-                          )}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-2">
+                      <p className="text-2xl font-bold text-gray-900">{stageInfo.label}</p>
+                      <div className="group relative">
+                        <InformationCircleIcon className="h-4 w-4 text-gray-400 cursor-help" />
+                        <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block z-10 w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg">
+                          {stageInfo.description}
+                          <div className="absolute left-2 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                         </div>
                       </div>
                     </div>
-                  )}
+                    
+                    {/* Queue number display for queued status - inline */}
+                    {normalizedStatus === 'queued' && (
+                      <div className="flex items-center space-x-2 px-3 py-1.5 bg-primary-50 rounded-lg border border-primary-200">
+                        <span className="text-xs font-medium text-primary-700">Your Position:</span>
+                        {queueLoading ? (
+                          <svg className="h-4 w-4 text-primary-600 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                        ) : queueNumber !== null ? (
+                          <span className="text-sm font-bold text-primary-900">#{queueNumber}</span>
+                        ) : (
+                          <span className="text-sm text-primary-700">—</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   
                   {/* Mini progress indicator */}
                   <div className="space-y-2">
