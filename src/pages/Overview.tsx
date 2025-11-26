@@ -241,6 +241,11 @@ export default function Overview() {
   const [notesLoading, setNotesLoading] = useState(true)
   const [activity, setActivity] = useState<Activity[]>([])
   const [activityLoading, setActivityLoading] = useState(true)
+  
+  // Queue number state
+  const [queueNumber, setQueueNumber] = useState<number | null>(null)
+  const [totalQueued, setTotalQueued] = useState<number>(0)
+  const [queueLoading, setQueueLoading] = useState(false)
 
   const fetchTasks = useCallback(async () => {
     if (!selectedProject) {
@@ -502,6 +507,82 @@ export default function Overview() {
     fetchActivities()
   }, [fetchActivities])
 
+  // Get normalized status for queue checking
+  const normalizedStatus = selectedProject?.status?.toLowerCase().trim()
+
+  // Fetch queue number
+  const fetchQueueNumber = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setQueueNumber(null)
+      setTotalQueued(0)
+      setQueueLoading(false)
+      return
+    }
+
+    // Only fetch if project is queued
+    const projectStatus = selectedProject?.status?.toLowerCase().trim()
+    if (projectStatus !== 'queued') {
+      setQueueNumber(null)
+      setTotalQueued(0)
+      setQueueLoading(false)
+      return
+    }
+
+    setQueueLoading(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/queue-number`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        setQueueNumber(data.queue_number)
+        setTotalQueued(data.total_queued || 0)
+      } else {
+        setQueueNumber(null)
+        setTotalQueued(0)
+      }
+    } catch (error) {
+      console.error('Error fetching queue number:', error)
+      setQueueNumber(null)
+      setTotalQueued(0)
+    } finally {
+      setQueueLoading(false)
+    }
+  }, [selectedProject?.id, normalizedStatus, getAccessTokenSilently])
+
+  // Poll queue number every 30 seconds when project is queued
+  useEffect(() => {
+    if (normalizedStatus !== 'queued') {
+      setQueueNumber(null)
+      setTotalQueued(0)
+      return
+    }
+
+    // Fetch immediately
+    fetchQueueNumber()
+
+    // Set up polling every 30 seconds
+    const interval = setInterval(() => {
+      fetchQueueNumber()
+    }, 30000)
+
+    return () => clearInterval(interval)
+  }, [normalizedStatus, fetchQueueNumber])
+
   // Calculate statistics from real data
   const totalTasks = lists.reduce((sum, list) => sum + list.cards.length, 0)
   const completedTasks = lists.find((list) => list.id === 'done')?.cards.length || 0
@@ -571,6 +652,33 @@ export default function Overview() {
                       </div>
                     </div>
                   </div>
+                  
+                  {/* Queue number display for queued status */}
+                  {normalizedStatus === 'queued' && (
+                    <div className="mb-3 p-3 bg-primary-50 rounded-lg border border-primary-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-semibold text-primary-900 uppercase tracking-wide mb-1">
+                            Queue Position
+                          </p>
+                          {queueLoading ? (
+                            <div className="flex items-center space-x-2">
+                              <svg className="h-4 w-4 text-primary-600 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                              </svg>
+                              <span className="text-sm text-primary-700">Loading...</span>
+                            </div>
+                          ) : queueNumber !== null ? (
+                            <p className="text-lg font-bold text-primary-900">
+                              #{queueNumber} {totalQueued > 0 && <span className="text-sm font-normal text-primary-700">of {totalQueued}</span>}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-primary-700">Not in queue</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   
                   {/* Mini progress indicator */}
                   <div className="space-y-2">
