@@ -16,7 +16,7 @@ import { toast } from 'react-hot-toast'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { useProject } from '../contexts/ProjectContext'
-import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
+import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
 // Note: For frontend Stripe.js, we need the PUBLISHABLE key (pk_test_...), not the secret key (sk_test_...)
@@ -250,8 +250,9 @@ export default function Billing() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   
-  // Determine if project is in completed status
-  const isCompleted = isCompletedStatus(selectedProject?.status)
+  // Determine if project is in maintenance or completed status
+  const normalizedStatus = selectedProject?.status?.toLowerCase().trim()
+  const isCompleted = normalizedStatus === 'completed' || normalizedStatus === 'maintenance'
   
   // Mock infrastructure costs - these would come from the database
   const infrastructureCosts = [
