@@ -254,6 +254,7 @@ export default function Billing() {
   interface SubscriptionItem {
     price_id: string
     product_name: string
+    category: string
     amount: number
     currency: string
     quantity: number
@@ -279,11 +280,11 @@ export default function Billing() {
   
   // Calculate costs from subscription if available, otherwise use defaults
   const platformServiceItems = subscription?.items.filter(item => 
-    item.product_name !== 'Engineering & Support'
+    item.category === 'Platform Services'
   ) || []
   
   const engineeringSupportItem = subscription?.items.find(item => 
-    item.product_name === 'Engineering & Support'
+    item.category === 'Engineering & Support'
   )
   
   const infrastructureCosts = platformServiceItems.map(item => ({

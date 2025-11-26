@@ -200,6 +200,7 @@ export function getStatusColor(status: string | null | undefined): string {
   switch (normalized) {
     case 'on-track':
     case 'completed':
+    case 'maintenance':
       return 'bg-green-500'
     case 'at-risk':
       return 'bg-yellow-500'
