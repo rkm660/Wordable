@@ -20,7 +20,14 @@ import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
 // Initialize Stripe
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder')
+// Note: For frontend Stripe.js, we need the PUBLISHABLE key (pk_test_...), not the secret key (sk_test_...)
+// The secret key should only be used on the backend. If using STRIPE_SECRET_KEY, ensure it's the publishable key value.
+// In Vite, env vars must be prefixed with VITE_ to be accessible in the frontend
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || import.meta.env.VITE_STRIPE_SECRET_KEY
+if (!stripePublishableKey) {
+  console.warn('Stripe publishable key not found. Please set VITE_STRIPE_PUBLISHABLE_KEY or VITE_STRIPE_SECRET_KEY in your environment variables.')
+}
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
 
 
@@ -163,7 +170,7 @@ function PaymentForm({
     setError(null)
 
     if (!stripe || !elements) {
-      setError('Stripe is not loaded. Please refresh the page.')
+      setError('Stripe is not configured. Please check your environment variables and ensure VITE_STRIPE_PUBLISHABLE_KEY is set.')
       return
     }
 
@@ -842,13 +849,34 @@ export default function Billing() {
             <p className="text-sm text-gray-500">Loading payment method...</p>
           </div>
         ) : showCardForm ? (
-          <Elements stripe={stripePromise}>
-            <PaymentForm
-              onSuccess={handleUpdatePaymentMethod}
-              onCancel={() => setShowCardForm(false)}
-              isSubmitting={isUpdatingPayment}
-            />
-          </Elements>
+          stripePromise ? (
+            <Elements stripe={stripePromise}>
+              <PaymentForm
+                onSuccess={handleUpdatePaymentMethod}
+                onCancel={() => setShowCardForm(false)}
+                isSubmitting={isUpdatingPayment}
+              />
+            </Elements>
+          ) : (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-sm text-red-800 font-semibold mb-2">Stripe Not Configured</p>
+              <p className="text-sm text-red-700">
+                Please set <code className="bg-red-100 px-1 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code> or <code className="bg-red-100 px-1 rounded">VITE_STRIPE_SECRET_KEY</code> in your environment variables.
+                <br />
+                <span className="text-xs text-red-600 mt-1 block">Note: Use the PUBLISHABLE key (pk_test_...) for frontend, not the secret key (sk_test_...)</span>
+                <br />
+                Get your publishable key from{' '}
+                <a 
+                  href="https://dashboard.stripe.com/test/apikeys" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="underline font-semibold"
+                >
+                  Stripe Dashboard → Developers → API keys
+                </a>
+              </p>
+            </div>
+          )
           ) : savedCard ? (
             <div className="space-y-4">
               <div className="flex justify-center">
