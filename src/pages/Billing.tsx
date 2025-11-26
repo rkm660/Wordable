@@ -250,20 +250,50 @@ export default function Billing() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   
+  // Subscription state
+  interface SubscriptionItem {
+    price_id: string
+    product_name: string
+    amount: number
+    currency: string
+    quantity: number
+  }
+  
+  interface Subscription {
+    id: string
+    status: string
+    current_period_start: string
+    current_period_end: string
+    cancel_at_period_end: boolean
+    canceled_at: string | null
+    items: SubscriptionItem[]
+  }
+  
+  const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
+  
   // Determine if project is in maintenance status (shows Maintenance Plan)
   const normalizedStatus = selectedProject?.status?.toLowerCase().trim()
   const isMaintenance = normalizedStatus === 'maintenance'
   
-  // Mock infrastructure costs - these would come from the database
-  const infrastructureCosts = [
-    { name: 'Database', amount: 25.00 },
-    { name: 'Authentication', amount: 15.00 },
-    { name: 'Hosting', amount: 50.00 },
-    { name: 'Billing Service', amount: 10.00 },
-  ]
-  const maintenanceCost = 250.00 // Flat maintenance/labor cost
+  // Calculate costs from subscription if available, otherwise use defaults
+  const platformServiceItems = subscription?.items.filter(item => 
+    item.product_name !== 'Engineering & Support'
+  ) || []
   
-  const monthlyTotal = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
+  const engineeringSupportItem = subscription?.items.find(item => 
+    item.product_name === 'Engineering & Support'
+  )
+  
+  const infrastructureCosts = platformServiceItems.map(item => ({
+    name: item.product_name,
+    amount: item.amount,
+  }))
+  
+  const maintenanceCost = engineeringSupportItem?.amount || 250.00
+  
+  const monthlyTotal = subscription?.items.reduce((sum, item) => sum + item.amount, 0) || 
+    (infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost)
   
   // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
   const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
@@ -497,10 +527,79 @@ export default function Billing() {
     }
   }, [selectedProject?.id, getAccessTokenSilently])
 
+  // Fetch subscription from API
+  const fetchSubscription = useCallback(async () => {
+    if (!selectedProject?.id || !isMaintenance) {
+      setSubscription(null)
+      setIsLoadingSubscription(false)
+      return
+    }
+
+    setIsLoadingSubscription(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success && data.subscription) {
+          setSubscription(data.subscription)
+          
+          // Update service plan with subscription data
+          setServicePlan({
+            billingCycle: 'monthly',
+            nextBillingDate: new Date(data.subscription.current_period_end),
+            status: data.subscription.status,
+            autopay: !data.subscription.cancel_at_period_end,
+          })
+        } else {
+          setSubscription(null)
+        }
+      } else {
+        // Handle error responses
+        const errorData = await response.json().catch(() => ({}))
+        const errorDetail = errorData.detail || 'Failed to fetch subscription'
+        
+        if (response.status === 401) {
+          console.error('Authentication required:', errorDetail)
+        } else if (response.status === 404) {
+          console.error('Project not found:', errorDetail)
+        } else if (response.status === 500) {
+          console.error('Server error:', errorDetail)
+        }
+        
+        setSubscription(null)
+      }
+    } catch (error) {
+      console.error('Error fetching subscription:', error)
+      setSubscription(null)
+    } finally {
+      setIsLoadingSubscription(false)
+    }
+  }, [selectedProject?.id, isMaintenance, getAccessTokenSilently])
+
   // Fetch invoices on mount and when project changes
   useEffect(() => {
     fetchInvoices()
   }, [fetchInvoices])
+
+  // Fetch subscription when project is in maintenance status
+  useEffect(() => {
+    fetchSubscription()
+  }, [fetchSubscription])
 
   const handleDownloadInvoice = (invoice: Invoice) => {
     if (invoice.invoicePdf) {
@@ -728,40 +827,54 @@ export default function Billing() {
           <div className="p-4 md:p-8">
             <div className="space-y-6">
               {isMaintenance ? (
-                  <>
-                    <div>
-                      <div className="flex items-baseline space-x-3 mb-1">
-                        <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                          {formatCurrency(monthlyTotal)}
-                        </span>
-                        <span className="text-base text-gray-500 font-medium">per month</span>
-                      </div>
-                      <p className="text-sm text-gray-500 mt-2">
-                        Total for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
-                      </p>
+                  isLoadingSubscription ? (
+                    <div className="py-8 text-center">
+                      <p className="text-sm text-gray-500">Loading subscription...</p>
                     </div>
+                  ) : subscription ? (
+                    <>
+                      <div>
+                        <div className="flex items-baseline space-x-3 mb-1">
+                          <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                            {formatCurrency(monthlyTotal)}
+                          </span>
+                          <span className="text-base text-gray-500 font-medium">per month</span>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                          Total for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
+                        </p>
+                      </div>
 
-                    {/* Platform Services */}
-                    <div className="pt-4 border-t border-gray-100">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
-                      <div className="space-y-2">
-                        {infrastructureCosts.map((cost, index) => (
-                          <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                            <span className="text-xs text-gray-700">{cost.name}</span>
-                            <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                      {/* Platform Services */}
+                      {infrastructureCosts.length > 0 && (
+                        <div className="pt-4 border-t border-gray-100">
+                          <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
+                          <div className="space-y-2">
+                            {infrastructureCosts.map((cost, index) => (
+                              <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                <span className="text-xs text-gray-700">{cost.name}</span>
+                                <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    </div>
+                        </div>
+                      )}
 
-                    {/* Engineering & Support */}
-                    <div className="pt-4 border-t border-gray-100">
-                      <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                        <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
-                        <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
-                      </div>
+                      {/* Engineering & Support */}
+                      {engineeringSupportItem && (
+                        <div className="pt-4 border-t border-gray-100">
+                          <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                            <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
+                            <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <p className="text-sm text-gray-500">No active subscription found.</p>
                     </div>
-                  </>
+                  )
                 ) : (
                   <>
                     <div>
