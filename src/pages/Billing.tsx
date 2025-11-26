@@ -419,11 +419,27 @@ export default function Billing() {
 
         if (projectResponse.ok) {
           const projectData = await projectResponse.json()
-          if (projectData.project?.payment_method_id) {
+          if (projectData.success && projectData.project?.payment_method_id) {
             await fetchPaymentMethod(projectData.project.payment_method_id)
           } else {
             setSavedCard(null)
           }
+        } else {
+          // Handle error responses according to API spec
+          const errorData = await projectResponse.json().catch(() => ({}))
+          const errorDetail = errorData.detail || 'Failed to fetch project'
+          
+          if (projectResponse.status === 401) {
+            console.error('Authentication required:', errorDetail)
+          } else if (projectResponse.status === 400 && errorDetail.includes('Token does not contain user ID')) {
+            console.error('Authentication error:', errorDetail)
+          } else if (projectResponse.status === 404) {
+            console.error('Project not found:', errorDetail)
+          } else if (projectResponse.status === 500) {
+            console.error('Server error:', errorDetail)
+          }
+          
+          setSavedCard(null)
         }
       } catch (error) {
         console.error('Error loading payment method:', error)
