@@ -645,7 +645,7 @@ export default function Overview() {
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-xs font-semibold text-primary-900 uppercase tracking-wide mb-1">
-                            Queue Position
+                            Your Position
                           </p>
                           {queueLoading ? (
                             <div className="flex items-center space-x-2">
