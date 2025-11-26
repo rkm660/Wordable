@@ -267,6 +267,7 @@ export default function Billing() {
     cancel_at_period_end: boolean
     canceled_at: string | null
     items: SubscriptionItem[]
+    hosted_portal_url: string | null
   }
   
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -577,8 +578,10 @@ export default function Billing() {
           console.error('Authentication required:', errorDetail)
         } else if (response.status === 404) {
           console.error('Project not found:', errorDetail)
+        } else if (response.status === 400 && errorDetail.includes('Failed to retrieve subscription')) {
+          console.error('Stripe error:', errorDetail)
         } else if (response.status === 500) {
-          console.error('Server error:', errorDetail)
+          console.error('Payment processing unavailable:', errorDetail)
         }
         
         setSubscription(null)
