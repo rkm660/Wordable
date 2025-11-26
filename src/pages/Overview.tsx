@@ -558,22 +558,15 @@ export default function Overview() {
     }
   }, [selectedProject?.id, normalizedStatus, getAccessTokenSilently])
 
-  // Poll queue number every 30 seconds when project is queued
+  // Fetch queue number when project is queued
   useEffect(() => {
     if (normalizedStatus !== 'queued') {
       setQueueNumber(null)
       return
     }
 
-    // Fetch immediately
+    // Fetch once when project becomes queued
     fetchQueueNumber()
-
-    // Set up polling every 30 seconds
-    const interval = setInterval(() => {
-      fetchQueueNumber()
-    }, 30000)
-
-    return () => clearInterval(interval)
   }, [normalizedStatus, fetchQueueNumber])
 
   // Calculate statistics from real data
