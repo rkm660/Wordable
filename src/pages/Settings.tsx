@@ -73,6 +73,7 @@ export default function Settings() {
   const [projectEditForm, setProjectEditForm] = useState({
     name: '',
     description: '',
+    requirements: '',
   })
   const [isUpdatingProject, setIsUpdatingProject] = useState(false)
 
@@ -124,6 +125,7 @@ export default function Settings() {
       setProjectEditForm({
         name: selectedProject.name || '',
         description: selectedProject.description || '',
+        requirements: selectedProject.requirements || '',
       })
     }
   }, [selectedProject])
@@ -188,7 +190,7 @@ export default function Settings() {
     if (!selectedProject) return
 
     // Build update payload with only changed fields
-    const updatePayload: { name?: string; description?: string } = {}
+    const updatePayload: { name?: string; description?: string; requirements?: string } = {}
     
     // Only include fields that have changed
     if (projectEditForm.name !== selectedProject.name) {
@@ -197,6 +199,10 @@ export default function Settings() {
     
     if (projectEditForm.description !== (selectedProject.description || '')) {
       updatePayload.description = projectEditForm.description
+    }
+    
+    if (projectEditForm.requirements !== (selectedProject.requirements || '')) {
+      updatePayload.requirements = projectEditForm.requirements
     }
 
     // Validate that at least one field is provided
@@ -854,6 +860,21 @@ export default function Settings() {
                   onChange={(e) => setProjectEditForm(prev => ({ ...prev, description: e.target.value }))}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
                   placeholder="Enter project description"
+                    />
+                  </div>
+
+              {/* Project Requirements */}
+              <div>
+                <label htmlFor="project-requirements" className="block text-sm font-medium text-gray-700 mb-2">
+                  Requirements
+                </label>
+                <textarea
+                  id="project-requirements"
+                  rows={6}
+                  value={projectEditForm.requirements}
+                  onChange={(e) => setProjectEditForm(prev => ({ ...prev, requirements: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                  placeholder="Enter project requirements"
                     />
                   </div>
 
