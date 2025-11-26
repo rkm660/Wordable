@@ -244,7 +244,6 @@ export default function Overview() {
   
   // Queue number state
   const [queueNumber, setQueueNumber] = useState<number | null>(null)
-  const [totalQueued, setTotalQueued] = useState<number>(0)
   const [queueLoading, setQueueLoading] = useState(false)
 
   const fetchTasks = useCallback(async () => {
@@ -514,7 +513,6 @@ export default function Overview() {
   const fetchQueueNumber = useCallback(async () => {
     if (!selectedProject?.id) {
       setQueueNumber(null)
-      setTotalQueued(0)
       setQueueLoading(false)
       return
     }
@@ -523,7 +521,6 @@ export default function Overview() {
     const projectStatus = selectedProject?.status?.toLowerCase().trim()
     if (projectStatus !== 'queued') {
       setQueueNumber(null)
-      setTotalQueued(0)
       setQueueLoading(false)
       return
     }
@@ -550,15 +547,12 @@ export default function Overview() {
 
       if (response.ok && data.success) {
         setQueueNumber(data.queue_number)
-        setTotalQueued(data.total_queued || 0)
       } else {
         setQueueNumber(null)
-        setTotalQueued(0)
       }
     } catch (error) {
       console.error('Error fetching queue number:', error)
       setQueueNumber(null)
-      setTotalQueued(0)
     } finally {
       setQueueLoading(false)
     }
@@ -568,7 +562,6 @@ export default function Overview() {
   useEffect(() => {
     if (normalizedStatus !== 'queued') {
       setQueueNumber(null)
-      setTotalQueued(0)
       return
     }
 
