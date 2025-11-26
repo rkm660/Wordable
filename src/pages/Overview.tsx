@@ -670,7 +670,7 @@ export default function Overview() {
                             </div>
                           ) : queueNumber !== null ? (
                             <p className="text-lg font-bold text-primary-900">
-                              #{queueNumber} {totalQueued > 0 && <span className="text-sm font-normal text-primary-700">of {totalQueued}</span>}
+                              #{queueNumber}
                             </p>
                           ) : (
                             <p className="text-sm text-primary-700">Not in queue</p>
