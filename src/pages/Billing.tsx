@@ -489,7 +489,7 @@ export default function Billing() {
                       className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
                     >
                       <CheckCircleIcon className="h-4 w-4" />
-                      <span>Paid</span>
+                      <span>Fully Paid</span>
                     </button>
                   ) : (
                     <button

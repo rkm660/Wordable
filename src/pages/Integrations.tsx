@@ -34,11 +34,6 @@ interface ApiIntegration {
   category?: string
   type?: ConnectionType
   apiKeyLabel?: string
-  mappings?: {
-    category?: string
-    type?: ConnectionType
-    apiKeyLabel?: string
-  }
 }
 
 // Standard icon and color for all integrations
