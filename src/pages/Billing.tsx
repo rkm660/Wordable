@@ -227,7 +227,20 @@ export default function Billing() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to fetch payment method')
+        const errorDetail = errorData.detail || 'Failed to fetch payment method'
+        
+        // Handle specific error cases
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
+          throw new Error('Payment processing is temporarily unavailable. Please contact support.')
+        } else if (response.status === 404) {
+          // Payment method not found - this is okay, just return null
+          setSavedCard(null)
+          return
+        }
+        
+        throw new Error(errorDetail)
       }
 
       const data = await response.json()
@@ -357,7 +370,20 @@ export default function Billing() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to update payment method')
+        const errorDetail = errorData.detail || 'Failed to update payment method'
+        
+        // Handle specific error cases
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
+          throw new Error('Payment processing is temporarily unavailable. Please contact support.')
+        } else if (response.status === 404 && errorDetail.includes('Payment method not found')) {
+          throw new Error('Payment method not found. Please add a new payment method.')
+        } else if (response.status === 400 && errorDetail.includes('Stripe error')) {
+          throw new Error('Invalid payment method. Please try again with valid card details.')
+        }
+        
+        throw new Error(errorDetail)
       }
 
       const data = await response.json()
@@ -452,7 +478,18 @@ export default function Billing() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to remove payment method')
+        const errorDetail = errorData.detail || 'Failed to remove payment method'
+        
+        // Handle specific error cases
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (response.status === 500) {
+          throw new Error('Failed to remove payment method. Please try again or contact support.')
+        } else if (response.status === 404) {
+          throw new Error('Payment method not found.')
+        }
+        
+        throw new Error(errorDetail)
       }
 
       setSavedCard(null)
