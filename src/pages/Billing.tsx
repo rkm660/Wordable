@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Navigate } from 'react-router-dom'
+import { useAuth0 } from '@auth0/auth0-react'
 import {
   CreditCardIcon,
   ArrowDownTrayIcon,
@@ -14,6 +15,7 @@ import {
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
+import { API_BASE_URL, toastStyles } from '../utils/constants'
 
 interface PaymentMethod {
   type: 'card'
@@ -192,20 +194,106 @@ export default function Billing() {
     cvv: '',
     name: '',
   })
+  const { getAccessTokenSilently } = useAuth0()
   const [savedCard, setSavedCard] = useState<{
     last4: string
     brand: string
     expiryMonth: number
     expiryYear: number
-  } | null>({
-    last4: '4242',
-    brand: 'Visa',
-    expiryMonth: 12,
-    expiryYear: 2025,
-  })
+    paymentMethodId: string
+  } | null>(null)
   const [isRemovingCard, setIsRemovingCard] = useState(false)
+  const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
   const [isBuildPlanPaid, setIsBuildPlanPaid] = useState(false)
   const [isMaintenancePlanPaid, setIsMaintenancePlanPaid] = useState(false)
+
+  // Fetch payment method details
+  const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/payment-method?payment_method_id=${paymentMethodId}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to fetch payment method')
+      }
+
+      const data = await response.json()
+      
+      if (data.success && data.payment_method) {
+        const pm = data.payment_method
+        if (pm.type === 'card' && pm.card) {
+          setSavedCard({
+            last4: pm.card.last4,
+            brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
+            expiryMonth: pm.card.exp_month,
+            expiryYear: pm.card.exp_year,
+            paymentMethodId: pm.id,
+          })
+        }
+      }
+      } catch (error) {
+        console.error('Error fetching payment method:', error)
+        // Don't show error toast - payment method might not exist yet
+        setSavedCard(null)
+      }
+    }, [getAccessTokenSilently])
+
+  // Fetch project's payment method on mount
+  useEffect(() => {
+    const loadPaymentMethod = async () => {
+      if (!selectedProject?.id) {
+        setIsLoadingPaymentMethod(false)
+        return
+      }
+
+      try {
+        const accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+
+        // First, get the project to check if it has a payment_method_id
+        const projectResponse = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        })
+
+        if (projectResponse.ok) {
+          const projectData = await projectResponse.json()
+          if (projectData.project?.payment_method_id) {
+            await fetchPaymentMethod(projectData.project.payment_method_id)
+          } else {
+            setSavedCard(null)
+          }
+        }
+      } catch (error) {
+        console.error('Error loading payment method:', error)
+        setSavedCard(null)
+      } finally {
+        setIsLoadingPaymentMethod(false)
+      }
+    }
+
+    loadPaymentMethod()
+  }, [selectedProject?.id, getAccessTokenSilently, fetchPaymentMethod])
 
   const handleDownloadInvoice = (_invoice: Invoice) => {
     // Simulate invoice download
@@ -228,59 +316,92 @@ export default function Billing() {
   const handleUpdatePaymentMethod = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    if (!selectedProject?.id) {
+      toast.error('No project selected', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     if (!cardData.cardNumber || !cardData.expiryMonth || !cardData.expiryYear || !cardData.cvv || !cardData.name) {
       toast.error('Please fill in all card details', {
         duration: 5000,
         position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
+        style: toastStyles,
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
       return
     }
 
     setIsUpdatingPayment(true)
-    // Simulate payment method update
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-    
-    // Extract last 4 digits
-    const last4 = cardData.cardNumber.slice(-4)
-    setSavedCard({
-      last4,
-      brand: 'Visa', // In real app, detect from card number
-      expiryMonth: parseInt(cardData.expiryMonth),
-      expiryYear: parseInt(cardData.expiryYear),
-    })
-    
-    setCardData({
-      type: 'card',
-      cardNumber: '',
-      expiryMonth: '',
-      expiryYear: '',
-      cvv: '',
-      name: '',
-    })
-    setIsUpdatingPayment(false)
-    setShowCardForm(false)
-    toast.success('Payment method updated', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      // POST endpoint reads payment method from project in database - no request body needed
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/payment-method`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to update payment method')
+      }
+
+      const data = await response.json()
+      
+      if (data.success && data.payment_method) {
+        const pm = data.payment_method
+        if (pm.type === 'card' && pm.card) {
+          setSavedCard({
+            last4: pm.card.last4,
+            brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
+            expiryMonth: pm.card.exp_month,
+            expiryYear: pm.card.exp_year,
+            paymentMethodId: pm.id,
+          })
+        }
+      }
+
+      setCardData({
+        type: 'card',
+        cardNumber: '',
+        expiryMonth: '',
+        expiryYear: '',
+        cvv: '',
+        name: '',
+      })
+      setShowCardForm(false)
+      
+      toast.success('Payment method updated', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error updating payment method:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to update payment method. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsUpdatingPayment(false)
+    }
   }
 
   const handleToggleAutopay = async () => {
@@ -304,7 +425,7 @@ export default function Billing() {
   }
 
   const handleRemoveCard = async () => {
-    if (!savedCard) return
+    if (!savedCard || !selectedProject?.id) return
 
     // Confirm removal
     if (!confirm('Are you sure you want to remove this payment method? You will need to add a new card to continue billing.')) {
@@ -312,25 +433,47 @@ export default function Billing() {
     }
 
     setIsRemovingCard(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    
-    setSavedCard(null)
-    setIsRemovingCard(false)
-    
-    toast.success('Payment method removed', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/payment-method`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to remove payment method')
+      }
+
+      setSavedCard(null)
+      
+      toast.success('Payment method removed', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error removing payment method:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to remove payment method. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setIsRemovingCard(false)
+    }
   }
 
   return (
@@ -545,9 +688,13 @@ export default function Billing() {
             )}
           </div>
         </div>
-        <div className="p-8">
+        <div className="p-4 md:p-8">
 
-        {showCardForm ? (
+        {isLoadingPaymentMethod ? (
+          <div className="flex items-center justify-center py-12">
+            <p className="text-sm text-gray-500">Loading payment method...</p>
+          </div>
+        ) : showCardForm ? (
           <form onSubmit={handleUpdatePaymentMethod} className="space-y-5">
             <div>
               <label htmlFor="cardName" className="block text-sm font-semibold text-gray-700 mb-2">
