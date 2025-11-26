@@ -31,6 +31,29 @@ const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : 
 
 
 
+// API Invoice response type
+interface ApiInvoice {
+  id: string
+  number: string
+  status: 'paid' | 'pending' | 'failed' | 'draft' | 'open' | 'void'
+  amount_due: number
+  amount_paid: number
+  total: number
+  currency: string
+  description: string
+  created: string
+  due_date: string
+  hosted_invoice_url: string | null
+  invoice_pdf: string | null
+  line_items: Array<{
+    description: string
+    amount: number
+    quantity: number
+    currency: string
+  }>
+}
+
+// Frontend Invoice type
 interface Invoice {
   id: string
   date: Date
@@ -38,9 +61,12 @@ interface Invoice {
   status: 'paid' | 'pending' | 'failed'
   description: string
   invoiceNumber: string
+  invoicePdf: string | null
+  hostedInvoiceUrl: string | null
   lineItems?: Array<{
-    projectName: string
+    description: string
     amount: number
+    quantity: number
   }>
 }
 
@@ -52,80 +78,7 @@ const mockServicePlan = {
   autopay: true,
 }
 
-const mockInvoices: Invoice[] = [
-  {
-    id: 'inv_5c8d9e2f',
-    date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'pending',
-    description: 'Engineering Services',
-    invoiceNumber: 'K7M9P2X4',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-  {
-    id: 'inv_3a7b4c8d',
-    date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'failed',
-    description: 'Engineering Services',
-    invoiceNumber: 'R4N8Q1W6',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-  {
-    id: 'inv_7f3a2b1c',
-    date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'paid',
-    description: 'Engineering Services',
-    invoiceNumber: 'T3Y9B5H2',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-  {
-    id: 'inv_9d4e5f6a',
-    date: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'paid',
-    description: 'Engineering Services',
-    invoiceNumber: 'F8J4D7L9',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-  {
-    id: 'inv_2b8c9d1e',
-    date: new Date(Date.now() - 75 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'paid',
-    description: 'Engineering Services',
-    invoiceNumber: 'C6V3Z8A1',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-  {
-    id: 'inv_4a6f7b3c',
-    date: new Date(Date.now() - 105 * 24 * 60 * 60 * 1000),
-    amount: 500.00,
-    status: 'paid',
-    description: 'Engineering Services',
-    invoiceNumber: 'S5G7M2K4',
-    lineItems: [
-      { projectName: 'Project Alpha', amount: 250.00 },
-      { projectName: 'Project Beta', amount: 250.00 },
-    ],
-  },
-]
+// Mock invoices removed - now fetched from API
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -292,7 +245,8 @@ export default function Billing() {
   }
   
   const [servicePlan, setServicePlan] = useState(mockServicePlan)
-  const [invoices] = useState<Invoice[]>(mockInvoices)
+  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   
   // Determine if project is in completed status
   const isCompleted = isCompletedStatus(selectedProject?.status)
@@ -452,22 +406,122 @@ export default function Billing() {
     loadPaymentMethod()
   }, [selectedProject?.id, getAccessTokenSilently, fetchPaymentMethod])
 
-  const handleDownloadInvoice = (_invoice: Invoice) => {
-    // Simulate invoice download
-    toast.success('Invoice downloaded', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-    // In a real implementation, this would download the PDF
+  // Fetch invoices from API
+  const fetchInvoices = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setInvoices([])
+      setIsLoadingInvoices(false)
+      return
+    }
+
+    setIsLoadingInvoices(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/invoices`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success && data.invoices) {
+          // Map API invoices to frontend Invoice format
+          const mappedInvoices: Invoice[] = data.invoices.map((apiInvoice: ApiInvoice) => {
+            // Map status: 'open' or 'pending' -> 'pending', 'paid' -> 'paid', others -> 'failed'
+            let status: 'paid' | 'pending' | 'failed' = 'pending'
+            if (apiInvoice.status === 'paid') {
+              status = 'paid'
+            } else if (apiInvoice.status === 'open' || apiInvoice.status === 'pending') {
+              status = 'pending'
+            } else {
+              status = 'failed'
+            }
+
+            return {
+              id: apiInvoice.id,
+              date: new Date(apiInvoice.created),
+              amount: apiInvoice.total,
+              status,
+              description: apiInvoice.description,
+              invoiceNumber: apiInvoice.number,
+              invoicePdf: apiInvoice.invoice_pdf,
+              hostedInvoiceUrl: apiInvoice.hosted_invoice_url,
+              lineItems: apiInvoice.line_items?.map(item => ({
+                description: item.description,
+                amount: item.amount,
+                quantity: item.quantity,
+              })),
+            }
+          })
+          setInvoices(mappedInvoices)
+        } else {
+          setInvoices([])
+        }
+      } else {
+        // Handle error responses
+        const errorData = await response.json().catch(() => ({}))
+        const errorDetail = errorData.detail || 'Failed to fetch invoices'
+        
+        if (response.status === 401) {
+          console.error('Authentication required:', errorDetail)
+        } else if (response.status === 404) {
+          console.error('Project not found:', errorDetail)
+        } else {
+          console.error('Error fetching invoices:', errorDetail)
+        }
+        
+        setInvoices([])
+      }
+    } catch (error) {
+      console.error('Error fetching invoices:', error)
+      setInvoices([])
+    } finally {
+      setIsLoadingInvoices(false)
+    }
+  }, [selectedProject?.id, getAccessTokenSilently])
+
+  // Fetch invoices on mount and when project changes
+  useEffect(() => {
+    fetchInvoices()
+  }, [fetchInvoices])
+
+  const handleDownloadInvoice = (invoice: Invoice) => {
+    if (invoice.invoicePdf) {
+      // Open PDF in new tab
+      window.open(invoice.invoicePdf, '_blank')
+      toast.success('Invoice opened', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } else if (invoice.hostedInvoiceUrl) {
+      // Open hosted invoice URL
+      window.open(invoice.hostedInvoiceUrl, '_blank')
+      toast.success('Invoice opened', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } else {
+      toast.error('Invoice PDF not available', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    }
   }
 
   const handleUpdatePaymentMethod = async (paymentMethodId: string) => {
@@ -958,7 +1012,11 @@ export default function Billing() {
           </p>
         </div>
         <div className="divide-y divide-gray-100">
-          {invoices.length === 0 ? (
+          {isLoadingInvoices ? (
+            <div className="p-12 text-center">
+              <p className="text-sm text-gray-500">Loading invoices...</p>
+            </div>
+          ) : invoices.length === 0 ? (
             <div className="p-12 text-center">
               <BanknotesIcon className="h-14 w-14 text-gray-300 mx-auto mb-4" />
               <p className="text-sm font-medium text-gray-500">No invoices yet</p>
