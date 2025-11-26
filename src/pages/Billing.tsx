@@ -13,18 +13,15 @@ import {
   PencilIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
+import { loadStripe } from '@stripe/stripe-js'
+import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { useProject } from '../contexts/ProjectContext'
 import { isCompletedStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
-interface PaymentMethod {
-  type: 'card'
-  cardNumber: string
-  expiryMonth: string
-  expiryYear: string
-  cvv: string
-  name: string
-}
+// Initialize Stripe
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder')
+
 
 
 interface Invoice {
@@ -146,6 +143,134 @@ function getStatusBadge(status: Invoice['status']) {
   }
 }
 
+// Stripe Elements form component
+function PaymentForm({ 
+  onSuccess, 
+  onCancel, 
+  isSubmitting 
+}: { 
+  onSuccess: (paymentMethodId: string) => void
+  onCancel: () => void
+  isSubmitting: boolean
+}) {
+  const stripe = useStripe()
+  const elements = useElements()
+  const [cardholderName, setCardholderName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    if (!stripe || !elements) {
+      setError('Stripe is not loaded. Please refresh the page.')
+      return
+    }
+
+    if (!cardholderName.trim()) {
+      setError('Please enter the cardholder name.')
+      return
+    }
+
+    const cardElement = elements.getElement(CardElement)
+    if (!cardElement) {
+      setError('Card element not found. Please refresh the page.')
+      return
+    }
+
+    try {
+      // Create payment method using Stripe.js
+      const { error: createError, paymentMethod } = await stripe.createPaymentMethod({
+        type: 'card',
+        card: cardElement,
+        billing_details: {
+          name: cardholderName,
+        },
+      })
+
+      if (createError) {
+        setError(createError.message || 'Failed to create payment method.')
+        return
+      }
+
+      if (!paymentMethod) {
+        setError('Failed to create payment method. Please try again.')
+        return
+      }
+
+      // Call the success callback with the payment method ID
+      onSuccess(paymentMethod.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred.')
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div>
+        <label htmlFor="cardholderName" className="block text-sm font-semibold text-gray-700 mb-2">
+          Cardholder Name
+        </label>
+        <input
+          type="text"
+          id="cardholderName"
+          value={cardholderName}
+          onChange={(e) => setCardholderName(e.target.value)}
+          placeholder="John Doe"
+          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
+          required
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">
+          Card Details
+        </label>
+        <div className="px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 transition-colors">
+          <CardElement
+            options={{
+              style: {
+                base: {
+                  fontSize: '14px',
+                  color: '#111827',
+                  '::placeholder': {
+                    color: '#9CA3AF',
+                  },
+                },
+                invalid: {
+                  color: '#EF4444',
+                },
+              },
+            }}
+          />
+        </div>
+      </div>
+      {error && (
+        <div className="text-sm text-red-600 flex items-center space-x-1">
+          <XCircleIcon className="h-4 w-4" />
+          <span>{error}</span>
+        </div>
+      )}
+      <div className="flex items-center space-x-3 pt-2">
+        <button
+          type="submit"
+          disabled={isSubmitting || !stripe}
+          className="flex-1 px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+        >
+          {isSubmitting ? 'Processing...' : 'Save Card'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+          className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function Billing() {
   const { selectedProject } = useProject()
   
@@ -186,14 +311,6 @@ export default function Billing() {
   const buildTotal = buildCosts.reduce((sum, cost) => sum + cost.amount, 0)
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
-  const [cardData, setCardData] = useState<PaymentMethod>({
-    type: 'card',
-    cardNumber: '',
-    expiryMonth: '',
-    expiryYear: '',
-    cvv: '',
-    name: '',
-  })
   const { getAccessTokenSilently } = useAuth0()
   const [savedCard, setSavedCard] = useState<{
     last4: string
@@ -330,21 +447,9 @@ export default function Billing() {
     // In a real implementation, this would download the PDF
   }
 
-  const handleUpdatePaymentMethod = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
+  const handleUpdatePaymentMethod = async (paymentMethodId: string) => {
     if (!selectedProject?.id) {
       toast.error('No project selected', {
-        duration: 5000,
-        position: 'top-right',
-        style: toastStyles,
-        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
-      })
-      return
-    }
-
-    if (!cardData.cardNumber || !cardData.expiryMonth || !cardData.expiryYear || !cardData.cvv || !cardData.name) {
-      toast.error('Please fill in all card details', {
         duration: 5000,
         position: 'top-right',
         style: toastStyles,
@@ -363,14 +468,9 @@ export default function Billing() {
         },
       })
 
-      // Prepare card data for API
-      const cardNumber = cardData.cardNumber.replace(/\s/g, '') // Remove spaces
+      // Send only the payment_method_id to the backend
       const requestBody = {
-        cardholder_name: cardData.name,
-        card_number: cardNumber,
-        exp_month: parseInt(cardData.expiryMonth),
-        exp_year: parseInt(cardData.expiryYear),
-        cvc: cardData.cvv,
+        payment_method_id: paymentMethodId,
       }
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/payment-method`, {
@@ -395,12 +495,8 @@ export default function Billing() {
           throw new Error('Project not found or you don\'t have permission to access it.')
         } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
           throw new Error('Payment processing is temporarily unavailable. Please contact support.')
-        } else if (response.status === 400 && errorDetail.includes('Stripe error')) {
-          // Extract the actual Stripe error message
-          const stripeError = errorDetail.replace('Stripe error: ', '')
-          throw new Error(stripeError || 'Invalid card details. Please check your card information and try again.')
-        } else if (response.status === 500 && errorDetail.includes('Failed to update project')) {
-          throw new Error('Failed to save payment method. Please try again or contact support.')
+        } else if (response.status === 400 && errorDetail.includes('Invalid payment method')) {
+          throw new Error('Invalid payment method. Please try adding your card again.')
         }
         
         throw new Error(errorDetail)
@@ -421,14 +517,6 @@ export default function Billing() {
         }
       }
 
-      setCardData({
-        type: 'card',
-        cardNumber: '',
-        expiryMonth: '',
-        expiryYear: '',
-        cvv: '',
-        name: '',
-      })
       setShowCardForm(false)
       
       toast.success('Payment method updated', {
@@ -754,128 +842,13 @@ export default function Billing() {
             <p className="text-sm text-gray-500">Loading payment method...</p>
           </div>
         ) : showCardForm ? (
-          <form onSubmit={handleUpdatePaymentMethod} className="space-y-5">
-            <div>
-              <label htmlFor="cardName" className="block text-sm font-semibold text-gray-700 mb-2">
-                Cardholder Name
-              </label>
-              <input
-                type="text"
-                id="cardName"
-                value={cardData.name}
-                onChange={(e) => setCardData((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="John Doe"
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="cardNumber" className="block text-sm font-semibold text-gray-700 mb-2">
-                Card Number
-              </label>
-              <input
-                type="text"
-                id="cardNumber"
-                value={cardData.cardNumber}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/\s/g, '').replace(/\D/g, '')
-                  if (value.length <= 16) {
-                    setCardData((prev) => ({ ...prev, cardNumber: value }))
-                  }
-                }}
-                placeholder="4242 4242 4242 4242"
-                maxLength={16}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors font-mono bg-white"
-                required
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="col-span-2">
-                <label htmlFor="expiryMonth" className="block text-sm font-semibold text-gray-700 mb-2">
-                  Expiry Date
-                </label>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="text"
-                    id="expiryMonth"
-                    value={cardData.expiryMonth}
-                    onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, '')
-                      if (value.length <= 2) {
-                        setCardData((prev) => ({ ...prev, expiryMonth: value }))
-                      }
-                    }}
-                    placeholder="MM"
-                    maxLength={2}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
-                    required
-                  />
-                  <span className="text-gray-400 font-medium">/</span>
-                  <input
-                    type="text"
-                    id="expiryYear"
-                    value={cardData.expiryYear}
-                    onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, '')
-                      if (value.length <= 4) {
-                        setCardData((prev) => ({ ...prev, expiryYear: value }))
-                      }
-                    }}
-                    placeholder="YYYY"
-                    maxLength={4}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
-                    required
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="cvv" className="block text-sm font-semibold text-gray-700 mb-2">
-                  CVV
-                </label>
-                <input
-                  type="text"
-                  id="cvv"
-                  value={cardData.cvv}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, '')
-                    if (value.length <= 4) {
-                      setCardData((prev) => ({ ...prev, cvv: value }))
-                    }
-                  }}
-                  placeholder="123"
-                  maxLength={4}
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
-                  required
-                />
-              </div>
-            </div>
-            <div className="flex items-center space-x-3 pt-2">
-              <button
-                type="submit"
-                disabled={isUpdatingPayment}
-                className="px-6 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-semibold shadow-sm"
-              >
-                {isUpdatingPayment ? 'Saving...' : 'Save Card'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCardForm(false)
-                  setCardData({
-                    type: 'card',
-                    cardNumber: '',
-                    expiryMonth: '',
-                    expiryYear: '',
-                    cvv: '',
-                    name: '',
-                  })
-                }}
-                className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold"
-              >
-                Cancel
-              </button>
-            </div>
-            </form>
+          <Elements stripe={stripePromise}>
+            <PaymentForm
+              onSuccess={handleUpdatePaymentMethod}
+              onCancel={() => setShowCardForm(false)}
+              isSubmitting={isUpdatingPayment}
+            />
+          </Elements>
           ) : savedCard ? (
             <div className="space-y-4">
               <div className="flex justify-center">
