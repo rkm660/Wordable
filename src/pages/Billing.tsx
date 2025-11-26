@@ -264,16 +264,17 @@ export default function Billing() {
   
   const monthlyTotal = infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost
   
-  // Find open invoice (should be 0 or 1 when project status is "quoted")
-  const openInvoice = invoices.find(inv => inv.status === 'open')
+  // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
+  const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
+  const isInvoicePaid = buildInvoice?.status === 'paid'
   
-  // Use open invoice line items if available, otherwise use empty array
-  const buildCosts = openInvoice?.lineItems?.map(item => ({
+  // Use build invoice line items if available, otherwise use empty array
+  const buildCosts = buildInvoice?.lineItems?.map(item => ({
     name: item.description,
     amount: item.amount,
   })) || []
   
-  const buildTotal = openInvoice?.amount || 0
+  const buildTotal = buildInvoice?.amount || 0
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -788,9 +789,17 @@ export default function Billing() {
                     </div>
                     <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                       <div className="flex-1" />
-                      {openInvoice?.hostedInvoiceUrl ? (
+                      {isInvoicePaid ? (
+                        <button
+                          disabled
+                          className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
+                        >
+                          <CheckCircleIcon className="h-4 w-4" />
+                          <span>Fully Paid</span>
+                        </button>
+                      ) : buildInvoice?.hostedInvoiceUrl ? (
                         <a
-                          href={openInvoice.hostedInvoiceUrl}
+                          href={buildInvoice.hostedInvoiceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
