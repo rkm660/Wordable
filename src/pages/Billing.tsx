@@ -234,8 +234,12 @@ export default function Billing() {
           throw new Error('Authentication required. Please log in again.')
         } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
           throw new Error('Payment processing is temporarily unavailable. Please contact support.')
-        } else if (response.status === 404) {
+        } else if (response.status === 404 && errorDetail.includes('Payment method not found')) {
           // Payment method not found - this is okay, just return null
+          setSavedCard(null)
+          return
+        } else if (response.status === 400 && errorDetail.includes('Stripe error')) {
+          // Invalid payment_method_id format - this is okay, just return null
           setSavedCard(null)
           return
         }
@@ -359,13 +363,23 @@ export default function Billing() {
         },
       })
 
-      // POST endpoint reads payment method from project in database - no request body needed
+      // Prepare card data for API
+      const cardNumber = cardData.cardNumber.replace(/\s/g, '') // Remove spaces
+      const requestBody = {
+        cardholder_name: cardData.name,
+        card_number: cardNumber,
+        exp_month: parseInt(cardData.expiryMonth),
+        exp_year: parseInt(cardData.expiryYear),
+        cvc: cardData.cvv,
+      }
+
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/payment-method`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify(requestBody),
       })
 
       if (!response.ok) {
@@ -375,12 +389,18 @@ export default function Billing() {
         // Handle specific error cases
         if (response.status === 401) {
           throw new Error('Authentication required. Please log in again.')
+        } else if (response.status === 400 && errorDetail.includes('Token does not contain user ID')) {
+          throw new Error('Authentication error. Please log out and log back in.')
+        } else if (response.status === 404 && errorDetail.includes('Project not found')) {
+          throw new Error('Project not found or you don\'t have permission to access it.')
         } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
           throw new Error('Payment processing is temporarily unavailable. Please contact support.')
-        } else if (response.status === 404 && errorDetail.includes('Payment method not found')) {
-          throw new Error('Payment method not found. Please add a new payment method.')
         } else if (response.status === 400 && errorDetail.includes('Stripe error')) {
-          throw new Error('Invalid payment method. Please try again with valid card details.')
+          // Extract the actual Stripe error message
+          const stripeError = errorDetail.replace('Stripe error: ', '')
+          throw new Error(stripeError || 'Invalid card details. Please check your card information and try again.')
+        } else if (response.status === 500 && errorDetail.includes('Failed to update project')) {
+          throw new Error('Failed to save payment method. Please try again or contact support.')
         }
         
         throw new Error(errorDetail)
@@ -483,10 +503,12 @@ export default function Billing() {
         // Handle specific error cases
         if (response.status === 401) {
           throw new Error('Authentication required. Please log in again.')
-        } else if (response.status === 500) {
+        } else if (response.status === 400 && errorDetail.includes('Token does not contain user ID')) {
+          throw new Error('Authentication error. Please log out and log back in.')
+        } else if (response.status === 404 && errorDetail.includes('Project not found')) {
+          throw new Error('Project not found or you don\'t have permission to access it.')
+        } else if (response.status === 500 && errorDetail.includes('Failed to remove payment method')) {
           throw new Error('Failed to remove payment method. Please try again or contact support.')
-        } else if (response.status === 404) {
-          throw new Error('Payment method not found.')
         }
         
         throw new Error(errorDetail)
