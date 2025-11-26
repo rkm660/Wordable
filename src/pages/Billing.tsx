@@ -26,6 +26,7 @@ const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || impo
 if (!stripePublishableKey) {
   console.warn('Stripe publishable key not found. Please set VITE_STRIPE_PUBLISHABLE_KEY or VITE_STRIPE_SECRET_KEY in your environment variables.')
 }
+// loadStripe returns a Promise that resolves to a Stripe instance
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
 
@@ -848,7 +849,7 @@ export default function Billing() {
             <p className="text-sm text-gray-500">Loading payment method...</p>
           </div>
         ) : showCardForm ? (
-          stripePromise ? (
+          stripePublishableKey ? (
             <Elements stripe={stripePromise}>
               <PaymentForm
                 onSuccess={handleUpdatePaymentMethod}
