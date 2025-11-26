@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Navigate } from 'react-router-dom'
-import { CalendarIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
+import { PhoneIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
@@ -476,7 +476,7 @@ export default function Chat() {
             className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors"
             title="Schedule Call"
           >
-            <CalendarIcon className="h-5 w-5" />
+            <PhoneIcon className="h-5 w-5" />
           </a>
         </div>
       </div>
