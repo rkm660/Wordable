@@ -73,7 +73,7 @@ interface ProjectsResponse {
 // Mock engineer data - replace with actual API call
 const mockEngineer = {
   name: 'Rahul Matta',
-  avatar: 'https://muzvxsbjudxshkvpfqgv.supabase.co/storage/v1/object/public/general/logo.png',
+  avatar: 'https://muzvxsbjudxshkvpfqgv.supabase.co/storage/v1/object/public/general/engineer.jpeg',
   rating: 4.9,
   reviews: 127,
 }
