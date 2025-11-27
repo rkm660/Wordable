@@ -30,7 +30,7 @@ interface ApiMessage {
 
 const mockEngineer = {
   name: 'Rahul Matta',
-  avatar: 'https://media.licdn.com/dms/image/v2/D5603AQFm27CkMvYUAA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1728008022814?e=1764201600&v=beta&t=aIa5VA5UHDHJ3EDyuSjwORDoeoDKjgpUcSMkCyJFbfU',
+  avatar: 'https://muzvxsbjudxshkvpfqgv.supabase.co/storage/v1/object/public/general/logo.png',
 }
 
 function formatMessageTime(date: Date): string {
