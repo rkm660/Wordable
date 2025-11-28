@@ -261,12 +261,15 @@ export default function Monitoring() {
     fetchMonitoringData()
   }, [fetchMonitoringData])
 
+  const pageTitle = selectedProject?.monitoring_summary?.title || 'Monitoring'
+  const pageDescription = selectedProject?.monitoring_summary?.description || 'Track the status and performance of all services'
+
   if (isLoading) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+          <h1 className="text-2xl font-semibold text-gray-900">{pageTitle}</h1>
+          <p className="mt-1 text-sm text-gray-500">{pageDescription}</p>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">Loading monitoring data...</p>
@@ -279,8 +282,8 @@ export default function Monitoring() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+          <h1 className="text-2xl font-semibold text-gray-900">{pageTitle}</h1>
+          <p className="mt-1 text-sm text-gray-500">{pageDescription}</p>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">No monitoring data available for this project.</p>
@@ -292,9 +295,9 @@ export default function Monitoring() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{pageTitle}</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Track the status and performance of all services
+          {pageDescription}
         </p>
       </div>
 

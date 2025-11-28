@@ -95,6 +95,16 @@ async function seedMonitoringProperties() {
       },
     }))
 
+    // Add monitoring summary row
+    propertiesToInsert.push({
+      project_id: projectId,
+      category: 'monitoring_summary',
+      mappings: {
+        title: 'System Overview',
+        description: 'Overall system health and monitoring status',
+      },
+    })
+
     const { data: insertedProperties, error: insertError } = await supabase
       .from('ProjectProperty')
       .insert(propertiesToInsert)

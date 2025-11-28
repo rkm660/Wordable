@@ -12,6 +12,10 @@ interface Project {
   status: string | null
   lifecycle_stage?: string | null // 'queued' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
   created_at: string
+  monitoring_summary?: {
+    title: string
+    description: string
+  }
 }
 
 interface ProjectContextType {
