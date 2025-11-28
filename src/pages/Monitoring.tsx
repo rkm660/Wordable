@@ -306,18 +306,22 @@ export default function Monitoring() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">
-              {overallStatus === 'All Systems Normal'
-                ? 'All Systems Operational'
-                : overallStatus === 'Some Issues'
-                ? 'Some Issues Detected'
-                : 'Service Unavailable'}
+              {selectedProject?.monitoring_summary?.title || (
+                overallStatus === 'All Systems Normal'
+                  ? 'All Systems Operational'
+                  : overallStatus === 'Some Issues'
+                  ? 'Some Issues Detected'
+                  : 'Service Unavailable'
+              )}
             </h2>
             <p className="text-sm text-gray-500 mt-1 italic">
-              {overallStatus === 'All Systems Normal'
-                ? 'All core features are available and running smoothly'
-                : overallStatus === 'Some Issues'
-                ? 'Some services are experiencing issues'
-                : 'Multiple services are experiencing outages'}
+              {selectedProject?.monitoring_summary?.description || (
+                overallStatus === 'All Systems Normal'
+                  ? 'All core features are available and running smoothly'
+                  : overallStatus === 'Some Issues'
+                  ? 'Some services are experiencing issues'
+                  : 'Multiple services are experiencing outages'
+              )}
             </p>
           </div>
           <div className="flex items-center space-x-2">
