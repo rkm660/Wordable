@@ -100,8 +100,8 @@ async function seedMonitoringProperties() {
       project_id: projectId,
       category: 'monitoring_summary',
       mappings: {
-        title: 'System Overview',
-        description: 'Overall system health and monitoring status',
+        title: 'All Systems Operational',
+        description: 'All systems are operational and functioning correctly',
       },
     })
 

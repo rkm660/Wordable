@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
 import { API_BASE_URL } from '../utils/constants'
-import { normalizeStatus } from '../utils/projectStatus'
+import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
 interface Message {
@@ -82,7 +82,9 @@ export default function Chat() {
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   
   // Check if project is in queued status - redirect to overview if queued
-  const isQueued = selectedProject && normalizeStatus(selectedProject.status) === 'queued'
+  const lifecycleStage = selectedProject ? mapStatusToLifecycleStage(selectedProject.status) : null
+  const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
+  const isQueued = lifecycleStage && stageIndex === 0
   
   if (isQueued) {
     return <Navigate to="/overview" replace />
