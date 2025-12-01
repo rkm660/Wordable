@@ -4,10 +4,6 @@ import { useProject } from '../contexts/ProjectContext'
 import { API_BASE_URL } from '../utils/constants'
 import toast from 'react-hot-toast'
 import { supabase } from '../lib/supabaseClient'
-import {
-  CheckCircleIcon,
-  XCircleIcon,
-} from '@heroicons/react/24/outline'
 
 const ENGINEER_ID = 'google-oauth2|115337292076247507723'
 
@@ -268,7 +264,7 @@ export default function Internal() {
       }
 
       // Send message from engineer to project owner
-      const { data: message, error: messageError } = await supabase
+      const { error: messageError } = await supabase
         .from('Message')
         .insert({
           message: messageForm.message,
