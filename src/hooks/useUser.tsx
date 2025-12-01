@@ -18,6 +18,7 @@ interface UserData {
   name: string | null
   picture: string | null
   active_project_id: number | null
+  role: string | null
   created_at: string
   updated_at: string
 }
