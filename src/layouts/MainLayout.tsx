@@ -1231,12 +1231,7 @@ export default function MainLayout() {
 
           {/* Profile Menu */}
         <Menu as="div" className="relative">
-          <div className="flex items-center gap-2">
-            {userData?.role === 'engineer' && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                Engineer
-              </span>
-            )}
+          <div>
             <Menu.Button className="flex items-center rounded-full bg-white text-sm p-2 -m-2 min-h-[44px] min-w-[44px] justify-center">
               <span className="sr-only">Open user menu</span>
               {user?.picture ? (
@@ -1275,16 +1270,9 @@ export default function MainLayout() {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-gray-900 truncate">
-                        {user?.name || 'User'}
-                      </p>
-                      {userData?.role === 'engineer' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex-shrink-0">
-                          Engineer
-                        </span>
-                      )}
-                    </div>
+                    <p className="text-sm font-semibold text-gray-900 truncate">
+                      {user?.name || 'User'}
+                    </p>
                     <p className="text-xs text-gray-500 truncate">
                       {user?.email || ''}
                     </p>
