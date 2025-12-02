@@ -617,7 +617,7 @@ export default function Overview() {
       {/* Project Status & ETA */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-          <h2 className="text-lg font-semibold text-gray-900">Project Status</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Project Journey</h2>
         </div>
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -716,6 +716,8 @@ export default function Overview() {
                     <div className="relative pt-0.5 h-4">
                       {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
                         const isCurrent = getStageIndex(lifecycleStage) === idx
+                        const isCompleted = getStageIndex(lifecycleStage) > idx
+                        const isApproved = stage.stage === 'approved' && (isCompleted || isCurrent)
                         // Use shorter labels for display
                         const displayLabel = stage.stage === 'quoted' ? 'Quoted' : 
                                             stage.stage === 'approved' ? 'Approved' :
@@ -725,7 +727,7 @@ export default function Overview() {
                         return (
                           <div 
                             key={stage.stage} 
-                            className="absolute text-center"
+                            className="absolute text-center flex items-center justify-center gap-1"
                             style={{ 
                               left: `${position}%`,
                               transform: 'translateX(-50%)'
@@ -736,6 +738,9 @@ export default function Overview() {
                             }`}>
                               {displayLabel}
                             </span>
+                            {isApproved && (
+                              <CheckCircleIcon className="h-3 w-3 text-green-500" />
+                            )}
                           </div>
                         )
                       })}
