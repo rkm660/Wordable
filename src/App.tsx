@@ -2,7 +2,6 @@ import { Routes, Route } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import MainLayout from './layouts/MainLayout'
 import ProtectedRoute from './components/ProtectedRoute'
-import EngineerProtectedRoute from './components/EngineerProtectedRoute'
 import LoadingSpinner from './components/LoadingSpinner'
 import AuthCallback from './components/AuthCallback'
 
@@ -20,7 +19,6 @@ import Monitoring from './pages/Monitoring'
 import Integrations from './pages/Integrations'
 import Billing from './pages/Billing'
 import Notifications from './pages/Notifications'
-import Internal from './pages/Internal'
 
 function App() {
   const { isLoading } = useAuth0()
@@ -48,12 +46,6 @@ function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/notifications" element={<Notifications />} />
-          </Route>
-        </Route>
-
-        <Route element={<EngineerProtectedRoute />}>
-          <Route element={<MainLayout />}>
-            <Route path="/internal" element={<Internal />} />
           </Route>
         </Route>
 
