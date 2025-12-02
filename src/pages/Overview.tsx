@@ -665,7 +665,12 @@ export default function Overview() {
                           className="h-full bg-primary-500 transition-all duration-500"
                           style={{ 
                             width: lifecycleStage && getStageIndex(lifecycleStage) < 4
-                              ? `${15 + (getStageIndex(lifecycleStage) / 4) * 75 + 9.375}%`
+                              ? (() => {
+                                  const currentIdx = getStageIndex(lifecycleStage)
+                                  const currentPos = 15 + (currentIdx / 4) * 75
+                                  const nextPos = 15 + ((currentIdx + 1) / 4) * 75
+                                  return `${(currentPos + nextPos) / 2}%`
+                                })()
                               : lifecycleStage
                               ? `${15 + (getStageIndex(lifecycleStage) / 4) * 75}%`
                               : '15%'
@@ -680,8 +685,9 @@ export default function Overview() {
                           const isLastStage = idx === 4
                           // Calculate position: 15% at start, 90% at end, evenly distributed
                           const position = 15 + (idx / 4) * 75
-                          // Calculate halfway position to next stage (75/4 = 18.75% between stages, so halfway is 9.375%)
-                          const halfwayPosition = position + 9.375
+                          // Calculate exactly halfway position to next stage
+                          const nextPosition = 15 + ((idx + 1) / 4) * 75
+                          const halfwayPosition = (position + nextPosition) / 2
                           return (
                             <Fragment key={stage.stage}>
                               <div 
@@ -692,7 +698,7 @@ export default function Overview() {
                                   isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-500 ring-2 ring-primary-200' : 'bg-gray-300'
                                 }`} />
                               </div>
-                              {/* Blinking dot halfway to next stage when current */}
+                              {/* Blinking dot exactly halfway to next stage when current */}
                               {isCurrent && !isLastStage && (
                                 <div 
                                   className="absolute animate-pulse"
