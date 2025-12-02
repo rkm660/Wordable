@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { API_BASE_URL } from '../utils/constants'
 import {
@@ -661,9 +661,15 @@ export default function Overview() {
                   <div className="space-y-2">
                     <div className="relative h-2">
                       <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                        <div 
+                        <div
                           className="h-full bg-primary-500 transition-all duration-500"
-                          style={{ width: `${15 + (getStageIndex(lifecycleStage) / 4) * 75}%` }}
+                          style={{ 
+                            width: lifecycleStage && getStageIndex(lifecycleStage) < 4
+                              ? `${15 + (getStageIndex(lifecycleStage) / 4) * 75 + 9.375}%`
+                              : lifecycleStage
+                              ? `${15 + (getStageIndex(lifecycleStage) / 4) * 75}%`
+                              : '15%'
+                          }}
                         />
                       </div>
                       {/* Stage markers positioned absolutely to align with progress bar */}
@@ -671,18 +677,31 @@ export default function Overview() {
                         {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
                           const isCompleted = getStageIndex(lifecycleStage) > idx
                           const isCurrent = getStageIndex(lifecycleStage) === idx
+                          const isLastStage = idx === 4
                           // Calculate position: 15% at start, 90% at end, evenly distributed
                           const position = 15 + (idx / 4) * 75
+                          // Calculate halfway position to next stage (75/4 = 18.75% between stages, so halfway is 9.375%)
+                          const halfwayPosition = position + 9.375
                           return (
-                            <div 
-                              key={stage.stage} 
-                              className="absolute"
-                              style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
-                            >
-                              <div className={`h-2 w-2 rounded-full ${
-                                isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-500 ring-2 ring-primary-200' : 'bg-gray-300'
-                              }`} />
-                            </div>
+                            <Fragment key={stage.stage}>
+                              <div 
+                                className="absolute"
+                                style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
+                              >
+                                <div className={`h-2 w-2 rounded-full ${
+                                  isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-500 ring-2 ring-primary-200' : 'bg-gray-300'
+                                }`} />
+                              </div>
+                              {/* Blinking dot halfway to next stage when current */}
+                              {isCurrent && !isLastStage && (
+                                <div 
+                                  className="absolute animate-pulse"
+                                  style={{ left: `${halfwayPosition}%`, transform: 'translateX(-50%)' }}
+                                >
+                                  <div className="h-2 w-2 rounded-full bg-primary-400 ring-2 ring-primary-200" />
+                                </div>
+                              )}
+                            </Fragment>
                           )
                         })}
                       </div>
