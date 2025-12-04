@@ -274,9 +274,10 @@ export default function Billing() {
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   
-  // Determine if project is in maintenance status (shows Maintenance Plan)
-  const normalizedStatus = selectedProject?.status?.toLowerCase().trim()
-  const isMaintenance = normalizedStatus === 'maintenance'
+  // Determine which plan to show based on data availability (not project status)
+  // This will be replaced with backend metadata later
+  // For now: show maintenance plan if subscription exists, otherwise show build plan
+  const isMaintenance = subscription !== null
   
   // Calculate costs from subscription if available, otherwise use defaults
   const platformServiceItems = subscription?.items.filter(item => 
@@ -530,8 +531,9 @@ export default function Billing() {
   }, [selectedProject?.id, getAccessTokenSilently])
 
   // Fetch subscription from API
+  // Always fetch if project exists (not dependent on status)
   const fetchSubscription = useCallback(async () => {
-    if (!selectedProject?.id || !isMaintenance) {
+    if (!selectedProject?.id) {
       setSubscription(null)
       setIsLoadingSubscription(false)
       return
@@ -593,14 +595,14 @@ export default function Billing() {
     } finally {
       setIsLoadingSubscription(false)
     }
-  }, [selectedProject?.id, isMaintenance, getAccessTokenSilently])
+  }, [selectedProject?.id, getAccessTokenSilently])
 
   // Fetch invoices on mount and when project changes
   useEffect(() => {
     fetchInvoices()
   }, [fetchInvoices])
 
-  // Fetch subscription when project is in maintenance status
+  // Fetch subscription when project changes (not dependent on status)
   useEffect(() => {
     fetchSubscription()
   }, [fetchSubscription])
