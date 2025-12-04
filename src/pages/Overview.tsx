@@ -609,7 +609,17 @@ export default function Overview() {
     : null
 
   const handleRefresh = async () => {
+    if (!selectedProject) return
+    
     setIsRefreshing(true)
+    // Reset loading states to force fresh fetches
+    setIsLoading(true)
+    setBlockersLoading(true)
+    setRisksLoading(true)
+    setNotesLoading(true)
+    setActivityLoading(true)
+    setQueueLoading(true)
+    
     try {
       // Refresh all data in parallel
       await Promise.all([
