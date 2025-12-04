@@ -232,7 +232,7 @@ function getImpactBorderColor(severity: string): string {
 
 export default function Overview() {
   const { getAccessTokenSilently } = useAuth0()
-  const { selectedProject } = useProject()
+  const { selectedProject, refreshProjects } = useProject()
   const [lists, setLists] = useState<List[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [blockers, setBlockers] = useState<Blocker[]>([])
@@ -621,7 +621,12 @@ export default function Overview() {
     setQueueLoading(true)
     
     try {
-      // Refresh all data in parallel
+      // Refresh projects first to get updated status, then refresh all other data
+      if (refreshProjects) {
+        await refreshProjects(selectedProject.id)
+      }
+      
+      // Refresh all other data in parallel
       await Promise.all([
         fetchTasks(),
         fetchBlockers(),
