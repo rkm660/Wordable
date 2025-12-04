@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { API_BASE_URL } from '../utils/constants'
+import { toast } from 'react-hot-toast'
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -11,6 +12,7 @@ import {
   UserIcon,
   FireIcon,
   ListBulletIcon,
+  ArrowPathIcon,
 } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
 import {
@@ -245,6 +247,7 @@ export default function Overview() {
   // Queue number state
   const [queueNumber, setQueueNumber] = useState<number | null>(null)
   const [queueLoading, setQueueLoading] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
 
   const fetchTasks = useCallback(async () => {
     if (!selectedProject) {
@@ -605,13 +608,68 @@ export default function Overview() {
     ? new Date(selectedProject.estimated_launch_date)
     : null
 
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    try {
+      // Refresh all data in parallel
+      await Promise.all([
+        fetchTasks(),
+        fetchBlockers(),
+        fetchRisks(),
+        fetchNotes(),
+        fetchActivities(),
+        fetchQueueNumber(),
+      ])
+      toast.success('Overview refreshed', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (err) {
+      console.error('Error refreshing overview:', err)
+      toast.error('Failed to refresh overview. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+      })
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
+
   return (
     <div className="space-y-4 md:space-y-6 pb-6 md:pb-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Overview</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Project status, progress, and key information at a glance
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Overview</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Project status, progress, and key information at a glance
+          </p>
+        </div>
+        <button 
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-none outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ArrowPathIcon 
+            className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`}
+          />
+        </button>
       </div>
 
       {/* Project Status & ETA */}
