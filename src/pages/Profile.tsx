@@ -621,18 +621,13 @@ export default function Profile() {
                   const createdAt = memberSince || user?.created_at
                   if (!createdAt) return baseAccountId
                   
-                  // Extract digits from timestamp positions matching "2025-11-18T21:49:31" -> "214931"
-                  // Pattern: year[1] + hour[1] + minute[0] + minute[1] + second[0] + second[1]
+                  // Convert to numeric timestamp and extract digits
                   try {
                     const date = new Date(createdAt)
-                    const isoString = date.toISOString() // Format: "2025-11-18T21:49:31.072Z"
-                    const year = isoString.substring(0, 4) // "2025"
-                    const hour = isoString.substring(11, 13) // "21"
-                    const minute = isoString.substring(14, 16) // "49"
-                    const second = isoString.substring(17, 19) // "31"
-                    // Extract: year[1] (2), hour[1] (1), minute[0] (4), minute[1] (9), second[0] (3), second[1] (1)
-                    const prefix = `${year[1]}${hour[1]}${minute[0]}${minute[1]}${second[0]}${second[1]}`
-                    return `${prefix}-${baseAccountId}`
+                    const timestamp = date.getTime().toString() // Convert to milliseconds timestamp string
+                    // Extract last 6 digits from timestamp (matching the pattern from ISO format)
+                    const prefix = timestamp.slice(-6)
+                    return `${prefix}${baseAccountId}`
                   } catch {
                     return baseAccountId
                   }
