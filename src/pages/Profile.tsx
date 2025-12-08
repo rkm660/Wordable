@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { API_BASE_URL } from '../utils/constants'
+import { useUser } from '../hooks/useUser'
 import {
   UserIcon,
   EnvelopeIcon,
@@ -33,11 +34,11 @@ interface ApiUserProperty {
   bio?: string
   member_since?: string
   account_id?: string
-  auth_zero_user_id?: string
 }
 
 export default function Profile() {
   const { user, getAccessTokenSilently } = useAuth0()
+  const { userData } = useUser()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -59,7 +60,6 @@ export default function Profile() {
   })
   const [accountId, setAccountId] = useState<string>('')
   const [memberSince, setMemberSince] = useState<string>('')
-  const [authZeroUserId, setAuthZeroUserId] = useState<string>('')
 
   // Format phone number (US format: +1-XXX-XXX-XXXX)
   const formatPhoneNumber = (value: string): string => {
@@ -188,9 +188,6 @@ export default function Profile() {
       if (userProperty?.member_since) {
         setMemberSince(userProperty.member_since)
       }
-      if (userProperty?.auth_zero_user_id) {
-        setAuthZeroUserId(userProperty.auth_zero_user_id)
-      }
     } catch (error) {
       console.error('Error fetching user properties:', error)
       toast.error('Failed to load profile data', {
@@ -307,9 +304,6 @@ export default function Profile() {
       // Update account info from response
       if (updatedProperty.account_id) {
         setAccountId(updatedProperty.account_id)
-      }
-      if (updatedProperty.auth_zero_user_id) {
-        setAuthZeroUserId(updatedProperty.auth_zero_user_id)
       }
       if (updatedProperty.member_since) {
         setMemberSince(updatedProperty.member_since)
@@ -625,9 +619,9 @@ export default function Profile() {
                   const baseAccountId = accountId || (user?.sub ? user.sub : 'N/A')
                   if (baseAccountId === 'N/A') return 'N/A'
                   
-                  // Extract last 4 digits from auth_zero_user_id and prepend to account ID
-                  if (authZeroUserId && authZeroUserId.length >= 4) {
-                    const suffix = authZeroUserId.slice(-4)
+                  // Extract last 4 digits from auth_zero_user_id (from /api/users/me) and prepend to account ID
+                  if (userData?.auth_zero_user_id && userData.auth_zero_user_id.length >= 4) {
+                    const suffix = userData.auth_zero_user_id.slice(-4)
                     return `${suffix}${baseAccountId}`
                   }
                   
