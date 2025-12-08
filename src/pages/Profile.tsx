@@ -38,7 +38,7 @@ interface ApiUserProperty {
 
 export default function Profile() {
   const { user, getAccessTokenSilently } = useAuth0()
-  const { userData } = useUser()
+  const { userData, fetchUser } = useUser()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -211,6 +211,13 @@ export default function Profile() {
   useEffect(() => {
     fetchUserProperties()
   }, [fetchUserProperties])
+
+  // Fetch user data to get auth_zero_user_id
+  useEffect(() => {
+    if (user && !userData) {
+      fetchUser()
+    }
+  }, [user, userData, fetchUser])
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
     setProfile((prev) => ({ ...prev, [field]: value }))
@@ -616,7 +623,8 @@ export default function Profile() {
               </div>
               <span className="text-sm font-mono text-gray-600">
                 {(() => {
-                  const baseAccountId = accountId || (user?.sub ? user.sub : 'N/A')
+                  // Only use accountId from properties, not user.sub as fallback
+                  const baseAccountId = accountId || 'N/A'
                   if (baseAccountId === 'N/A') return 'N/A'
                   
                   // Extract last 4 digits from auth_zero_user_id (from /api/users/me) and prepend to account ID
@@ -625,6 +633,7 @@ export default function Profile() {
                     return `${suffix}${baseAccountId}`
                   }
                   
+                  // If userData not loaded yet, show accountId without prefix
                   return baseAccountId
                 })()}
               </span>
