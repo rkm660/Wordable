@@ -162,14 +162,6 @@ export function isCompletedStatus(status: string | null | undefined): boolean {
 }
 
 /**
- * Check if a status is maintenance
- */
-export function isMaintenanceStatus(status: string | null | undefined): boolean {
-  const normalized = normalizeStatus(status)
-  return normalized === 'maintenance'
-}
-
-/**
  * Map a status string to a ProjectLifecycleStage if it's a pre-launch status
  */
 export function mapStatusToLifecycleStage(
