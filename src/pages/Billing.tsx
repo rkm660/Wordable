@@ -882,7 +882,6 @@ export default function Billing() {
           ) : (
             billingSchemas.map((schema, schemaIndex) => {
                 const isOneTime = schema.frequency === 'one-time'
-                const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
                 
                 // Get the invoice for this schema using active_invoice_id
                 const invoiceForSchema = isOneTime ? getInvoiceForSchema(schema) : null
@@ -1061,7 +1060,7 @@ export default function Billing() {
                       )}
 
                       {/* Maintenance Plan specific features */}
-                      {isMaintenancePlan && subscription && (
+                      {!isOneTime && (
                         <>
                           <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                             <div className="flex items-center space-x-2.5 text-gray-600">
