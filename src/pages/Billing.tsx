@@ -822,10 +822,10 @@ export default function Billing() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Plans Section */}
         <div className="space-y-6">
-          {/* Build Plan */}
+          {/* Project Invoice */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-              <h2 className="text-xl font-semibold text-gray-900">Build Plan</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Project Invoice</h2>
             </div>
             <div className="p-4 md:p-8">
               <div className="space-y-6">
