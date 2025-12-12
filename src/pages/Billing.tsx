@@ -272,7 +272,6 @@ export default function Billing() {
   }
   
   const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   
   // Billing schema from API (metadata only, items come from Stripe)
   interface BillingSchema {
@@ -517,11 +516,8 @@ export default function Billing() {
   const fetchSubscription = useCallback(async () => {
     if (!selectedProject?.id) {
       setSubscription(null)
-      setIsLoadingSubscription(false)
       return
     }
-
-    setIsLoadingSubscription(true)
 
     try {
       const accessToken = await getAccessTokenSilently({
@@ -574,8 +570,6 @@ export default function Billing() {
     } catch (error) {
       console.error('Error fetching subscription:', error)
       setSubscription(null)
-    } finally {
-      setIsLoadingSubscription(false)
     }
   }, [selectedProject?.id, getAccessTokenSilently])
 
