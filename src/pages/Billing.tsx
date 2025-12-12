@@ -948,35 +948,63 @@ export default function Billing() {
                         <div className="pt-4 border-t border-gray-100">
                           <h3 className="text-sm font-semibold text-gray-900 mb-3">{schema.summary_title}</h3>
                           {categories.length > 0 ? (
-                            categories.map((category, catIndex) => {
-                              const categoryItems = itemsByCategory[category]
-                              const isEngineeringSupport = category === 'Engineering & Support'
-                              
-                              return (
-                                <div key={catIndex} className={catIndex > 0 ? 'mt-3' : ''}>
-                                  {categoryItems.length > 1 ? (
-                                    <>
-                                      <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
-                                      <div className="space-y-2">
-                                        {categoryItems.map((item, itemIndex) => (
-                                          <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                                            <span className="text-xs text-gray-700">{item.name}</span>
-                                            <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.amount)}</span>
-                                          </div>
-                                        ))}
+                            <>
+                              {/* Platform Services */}
+                              {itemsByCategory['Platform Services'] && itemsByCategory['Platform Services'].length > 0 && (
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h4>
+                                  <div className="space-y-2">
+                                    {itemsByCategory['Platform Services'].map((item, itemIndex) => (
+                                      <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                        <span className="text-xs text-gray-700">{item.name}</span>
+                                        <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.amount)}</span>
                                       </div>
-                                    </>
-                                  ) : (
-                                    <div className={`flex items-center justify-between py-2 px-3 ${isEngineeringSupport ? 'bg-primary-50' : 'bg-gray-50'} rounded-lg`}>
-                                      <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-semibold text-gray-900`}>{categoryItems[0].name}</span>
-                                      <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-bold ${isEngineeringSupport ? 'text-primary-700' : 'text-gray-900'}`}>
-                                        {formatCurrency(categoryItems[0].amount)}
-                                      </span>
-                                    </div>
-                                  )}
+                                    ))}
+                                  </div>
                                 </div>
-                              )
-                            })
+                              )}
+                              
+                              {/* Engineering & Support */}
+                              {itemsByCategory['Engineering & Support'] && itemsByCategory['Engineering & Support'].length > 0 && (
+                                <div className="pt-4 border-t border-gray-100">
+                                  <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                                    <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
+                                    <span className="text-sm font-bold text-primary-700">
+                                      {formatCurrency(itemsByCategory['Engineering & Support'].reduce((sum, item) => sum + item.amount, 0))}
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Other categories (if any) */}
+                              {categories.filter(cat => cat !== 'Platform Services' && cat !== 'Engineering & Support').map((category, catIndex) => {
+                                const categoryItems = itemsByCategory[category]
+                                return (
+                                  <div key={catIndex} className={catIndex > 0 || itemsByCategory['Platform Services'] || itemsByCategory['Engineering & Support'] ? 'mt-4 pt-4 border-t border-gray-100' : ''}>
+                                    {categoryItems.length > 1 ? (
+                                      <>
+                                        <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
+                                        <div className="space-y-2">
+                                          {categoryItems.map((item, itemIndex) => (
+                                            <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                              <span className="text-xs text-gray-700">{item.name}</span>
+                                              <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.amount)}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                        <span className="text-xs font-semibold text-gray-900">{categoryItems[0].name}</span>
+                                        <span className="text-xs font-bold text-gray-900">
+                                          {formatCurrency(categoryItems[0].amount)}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+                                )
+                              })}
+                            </>
                           ) : items.length > 0 ? (
                             // If no categories, show items flat
                             <div className="space-y-2">
