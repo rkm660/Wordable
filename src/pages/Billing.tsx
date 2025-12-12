@@ -1062,14 +1062,16 @@ export default function Billing() {
                       {/* Maintenance Plan specific features */}
                       {!isOneTime && (
                         <>
-                          <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                            <div className="flex items-center space-x-2.5 text-gray-600">
-                              <CalendarIcon className="h-5 w-5 text-gray-400" />
-                              <span className="text-sm">
-                                Next Payment: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
-                              </span>
+                          {subscription && subscription.current_period_end && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <div className="flex items-center space-x-2.5 text-gray-600">
+                                <CalendarIcon className="h-5 w-5 text-gray-400" />
+                                <span className="text-sm">
+                                  Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
+                                </span>
+                              </div>
                             </div>
-                          </div>
+                          )}
 
                           <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                             <span className="text-sm font-medium text-gray-700">Autopay</span>
