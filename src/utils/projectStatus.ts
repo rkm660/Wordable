@@ -6,7 +6,7 @@
  * Status Categories:
  * - Pre-Launch (Lifecycle Stages): queued → assigned → scoped → quoted → approved
  * - Post-Launch (Project Health): on-track, at-risk, behind
- * - Final: completed
+ * - Final: completed, maintenance
  */
 
 // ============================================================================
@@ -29,9 +29,9 @@ export type ProjectLifecycleStage =
 export type PostLaunchStatus = 'on-track' | 'at-risk' | 'behind'
 
 /**
- * Final project status
+ * Final project statuses
  */
-export type FinalStatus = 'completed'
+export type FinalStatus = 'completed' | 'maintenance'
 
 /**
  * All possible project statuses
@@ -159,6 +159,14 @@ export function isPreLaunchStatus(status: string | null | undefined): boolean {
 export function isCompletedStatus(status: string | null | undefined): boolean {
   const normalized = normalizeStatus(status)
   return normalized === 'completed'
+}
+
+/**
+ * Check if a status is maintenance
+ */
+export function isMaintenanceStatus(status: string | null | undefined): boolean {
+  const normalized = normalizeStatus(status)
+  return normalized === 'maintenance'
 }
 
 /**
