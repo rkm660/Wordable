@@ -285,7 +285,7 @@ export default function Billing() {
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
-  // Find invoice for one-time payments
+  // Find invoices
   const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
