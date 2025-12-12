@@ -280,13 +280,19 @@ export default function Billing() {
     invoice_description: string
     frequency: 'one-time' | 'per month'
     summary_title: string
+    active_invoice_id: string | null
   }
   
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
-  // Find invoices
-  const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
+  // Find invoice using active_invoice_id from schema, or fallback to open/paid invoice
+  const getInvoiceForSchema = (schema: BillingSchema) => {
+    if (schema.active_invoice_id) {
+      return invoices.find(inv => inv.id === schema.active_invoice_id)
+    }
+    return invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
+  }
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -878,17 +884,20 @@ export default function Billing() {
                 const isOneTime = schema.frequency === 'one-time'
                 const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
                 
+                // Get the invoice for this schema using active_invoice_id
+                const invoiceForSchema = isOneTime ? getInvoiceForSchema(schema) : null
+                
                 // Get items from Stripe based on frequency
                 let items: Array<{ name: string; amount: number; category?: string }> = []
                 let total = 0
                 
                 if (isOneTime) {
                   // Use invoice line items for one-time payments
-                  items = buildInvoice?.lineItems?.map(item => ({
+                  items = invoiceForSchema?.lineItems?.map((item: { description: string; amount: number }) => ({
                     name: item.description,
                     amount: item.amount,
                   })) || []
-                  total = buildInvoice?.amount || 0
+                  total = invoiceForSchema?.amount || 0
                 } else {
                   // Use subscription items for recurring payments
                   if (subscription?.items) {
@@ -990,9 +999,9 @@ export default function Billing() {
                       {isOneTime && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                           <div className="flex-1" />
-                          {buildInvoice?.hostedInvoiceUrl ? (
+                          {invoiceForSchema?.hostedInvoiceUrl ? (
                             <a
-                              href={buildInvoice.hostedInvoiceUrl}
+                              href={invoiceForSchema.hostedInvoiceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
