@@ -287,7 +287,6 @@ export default function Billing() {
   
   // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
   const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
-  const isInvoicePaid = buildInvoice?.status === 'paid'
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -991,15 +990,7 @@ export default function Billing() {
                       {isOneTime && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                           <div className="flex-1" />
-                          {isInvoicePaid ? (
-                            <button
-                              disabled
-                              className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
-                            >
-                              <CheckCircleIcon className="h-4 w-4" />
-                              <span>Fully Paid</span>
-                            </button>
-                          ) : buildInvoice?.hostedInvoiceUrl ? (
+                          {buildInvoice?.hostedInvoiceUrl ? (
                             <a
                               href={buildInvoice.hostedInvoiceUrl}
                               target="_blank"
