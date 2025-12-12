@@ -274,36 +274,27 @@ export default function Billing() {
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   
-  // Calculate costs from subscription if available, otherwise use defaults
-  const platformServiceItems = subscription?.items.filter(item => 
-    item.category === 'Platform Services'
-  ) || []
+  // Billing schema from API
+  interface BillingSchemaItem {
+    item_price: number
+    item_title: string
+    item_category: string
+  }
   
-  const engineeringSupportItem = subscription?.items.find(item => 
-    item.category === 'Engineering & Support'
-  )
+  interface BillingSchema {
+    invoice_title: string
+    invoice_description: string
+    frequency: 'one-time' | 'per month'
+    summary_title: string
+    items: BillingSchemaItem[]
+  }
   
-  const infrastructureCosts = platformServiceItems.map(item => ({
-    name: item.product_name,
-    amount: item.amount,
-  }))
-  
-  const maintenanceCost = engineeringSupportItem?.amount || 250.00
-  
-  const monthlyTotal = subscription?.items.reduce((sum, item) => sum + item.amount, 0) || 
-    (infrastructureCosts.reduce((sum, cost) => sum + cost.amount, 0) + maintenanceCost)
+  const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
+  const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
   // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
   const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
   const isInvoicePaid = buildInvoice?.status === 'paid'
-  
-  // Use build invoice line items if available, otherwise use empty array
-  const buildCosts = buildInvoice?.lineItems?.map(item => ({
-    name: item.description,
-    amount: item.amount,
-  })) || []
-  
-  const buildTotal = buildInvoice?.amount || 0
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -604,6 +595,66 @@ export default function Billing() {
     fetchSubscription()
   }, [fetchSubscription])
 
+  // Fetch billing schemas from API
+  const fetchBillingSchemas = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setBillingSchemas([])
+      setIsLoadingBillingSchemas(false)
+      return
+    }
+
+    setIsLoadingBillingSchemas(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/billing-schema`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success && data.schemas) {
+          setBillingSchemas(data.schemas)
+        } else {
+          setBillingSchemas([])
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        const errorDetail = errorData.detail || 'Failed to fetch billing schema'
+        
+        if (response.status === 401) {
+          console.error('Authentication required:', errorDetail)
+        } else if (response.status === 404) {
+          console.error('Project not found:', errorDetail)
+        } else {
+          console.error('Error fetching billing schema:', errorDetail)
+        }
+        
+        setBillingSchemas([])
+      }
+    } catch (error) {
+      console.error('Error fetching billing schema:', error)
+      setBillingSchemas([])
+    } finally {
+      setIsLoadingBillingSchemas(false)
+    }
+  }, [selectedProject?.id, getAccessTokenSilently])
+
+  // Fetch billing schemas when project changes
+  useEffect(() => {
+    fetchBillingSchemas()
+  }, [fetchBillingSchemas])
+
   const handleDownloadInvoice = (invoice: Invoice) => {
     if (invoice.invoicePdf) {
       // Open PDF in new tab
@@ -822,201 +873,206 @@ export default function Billing() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Plans Section */}
         <div className="space-y-6">
-          {/* Project Invoice */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-              <h2 className="text-xl font-semibold text-gray-900">Project Invoice</h2>
-            </div>
-            <div className="p-4 md:p-8">
-              <div className="space-y-6">
-                <div>
-                  <div className="flex items-baseline space-x-3 mb-1">
-                    <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                      {formatCurrency(buildTotal)}
-                    </span>
-                    <span className="text-base text-gray-500 font-medium">one-time</span>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-2">
-                    Total upfront cost for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
-                  </p>
-                </div>
-
-                {/* Build Costs */}
-                {buildCosts.length > 0 ? (
-                  <div className="pt-4 border-t border-gray-100">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-3">Build Breakdown</h3>
-                    <div className="space-y-2">
-                      {buildCosts.map((cost, index) => (
-                        <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                          <span className="text-xs text-gray-700">{cost.name}</span>
-                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="pt-4 border-t border-gray-100">
-                    <p className="text-sm text-gray-500">No build invoice available.</p>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                  <div className="flex-1" />
-                  {isInvoicePaid ? (
-                    <button
-                      disabled
-                      className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
-                    >
-                      <CheckCircleIcon className="h-4 w-4" />
-                      <span>Fully Paid</span>
-                    </button>
-                  ) : buildInvoice?.hostedInvoiceUrl ? (
-                    <a
-                      href={buildInvoice.hostedInvoiceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                    >
-                      <CurrencyDollarIcon className="h-4 w-4" />
-                      <span>Pay Now</span>
-                    </a>
-                  ) : (
-                    <button
-                      disabled
-                      className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                    >
-                      <CurrencyDollarIcon className="h-4 w-4" />
-                      <span>Pay Now</span>
-                    </button>
-                  )}
-                </div>
+          {isLoadingBillingSchemas ? (
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="p-8 text-center">
+                <p className="text-sm text-gray-500">Loading billing information...</p>
               </div>
             </div>
-          </div>
-
-          {/* Maintenance Plan */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-              <h2 className="text-xl font-semibold text-gray-900">Maintenance Plan</h2>
+          ) : billingSchemas.length === 0 ? (
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="p-8 text-center">
+                <p className="text-sm text-gray-500">No billing information available.</p>
+              </div>
             </div>
-            <div className="p-4 md:p-8">
-              <div className="space-y-6">
-                {isLoadingSubscription ? (
-                  <div className="py-8 text-center">
-                    <p className="text-sm text-gray-500">Loading subscription...</p>
+          ) : (
+            billingSchemas.map((schema, schemaIndex) => {
+              // Calculate total
+              const total = schema.items.reduce((sum, item) => sum + item.item_price, 0)
+              
+              // Group items by category
+              const itemsByCategory = schema.items.reduce((acc, item) => {
+                if (!acc[item.item_category]) {
+                  acc[item.item_category] = []
+                }
+                acc[item.item_category].push(item)
+                return acc
+              }, {} as Record<string, BillingSchemaItem[]>)
+              
+              const categories = Object.keys(itemsByCategory)
+              const isOneTime = schema.frequency === 'one-time'
+              const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
+              
+              return (
+                <div key={schemaIndex} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                    <h2 className="text-xl font-semibold text-gray-900">{schema.invoice_title}</h2>
                   </div>
-                ) : subscription ? (
-                  <>
-                    <div>
-                      <div className="flex items-baseline space-x-3 mb-1">
-                        <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                          {formatCurrency(monthlyTotal)}
-                        </span>
-                        <span className="text-base text-gray-500 font-medium">per month</span>
+                  <div className="p-4 md:p-8">
+                    <div className="space-y-6">
+                      <div>
+                        <div className="flex items-baseline space-x-3 mb-1">
+                          <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                            {formatCurrency(total)}
+                          </span>
+                          <span className="text-base text-gray-500 font-medium">
+                            {isOneTime ? 'one-time' : 'per month'}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                          {schema.invoice_description} for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
+                        </p>
                       </div>
-                      <p className="text-sm text-gray-500 mt-2">
-                        Total for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
-                      </p>
-                    </div>
 
-                    {/* Platform Services */}
-                    {infrastructureCosts.length > 0 && (
-                      <div className="pt-4 border-t border-gray-100">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
-                        <div className="space-y-2">
-                          {infrastructureCosts.map((cost, index) => (
-                            <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                              <span className="text-xs text-gray-700">{cost.name}</span>
-                              <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                      {/* Items by Category */}
+                      {categories.length > 0 ? (
+                        <div className="pt-4 border-t border-gray-100">
+                          <h3 className="text-sm font-semibold text-gray-900 mb-3">{schema.summary_title}</h3>
+                          {categories.map((category, catIndex) => {
+                            const categoryItems = itemsByCategory[category]
+                            const isEngineeringSupport = category === 'Engineering & Support'
+                            
+                            return (
+                              <div key={catIndex} className={catIndex > 0 ? 'mt-3' : ''}>
+                                {categoryItems.length > 1 ? (
+                                  <>
+                                    <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
+                                    <div className="space-y-2">
+                                      {categoryItems.map((item, itemIndex) => (
+                                        <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                          <span className="text-xs text-gray-700">{item.item_title}</span>
+                                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.item_price)}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </>
+                                ) : (
+                                  <div className={`flex items-center justify-between py-2 px-3 ${isEngineeringSupport ? 'bg-primary-50' : 'bg-gray-50'} rounded-lg`}>
+                                    <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-semibold text-gray-900`}>{categoryItems[0].item_title}</span>
+                                    <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-bold ${isEngineeringSupport ? 'text-primary-700' : 'text-gray-900'}`}>
+                                      {formatCurrency(categoryItems[0].item_price)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ) : (
+                        <div className="pt-4 border-t border-gray-100">
+                          <p className="text-sm text-gray-500">No items available.</p>
+                        </div>
+                      )}
+
+                      {/* Payment Button for one-time payments */}
+                      {isOneTime && (
+                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                          <div className="flex-1" />
+                          {isInvoicePaid ? (
+                            <button
+                              disabled
+                              className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
+                            >
+                              <CheckCircleIcon className="h-4 w-4" />
+                              <span>Fully Paid</span>
+                            </button>
+                          ) : buildInvoice?.hostedInvoiceUrl ? (
+                            <a
+                              href={buildInvoice.hostedInvoiceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                            >
+                              <CurrencyDollarIcon className="h-4 w-4" />
+                              <span>Pay Now</span>
+                            </a>
+                          ) : (
+                            <button
+                              disabled
+                              className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                            >
+                              <CurrencyDollarIcon className="h-4 w-4" />
+                              <span>Pay Now</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Maintenance Plan specific features */}
+                      {isMaintenancePlan && subscription && (
+                        <>
+                          <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                            <div className="flex items-center space-x-2.5 text-gray-600">
+                              <CalendarIcon className="h-5 w-5 text-gray-400" />
+                              <span className="text-sm">
+                                Next Payment: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
+                              </span>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                          </div>
 
-                    {/* Engineering & Support */}
-                    {engineeringSupportItem && (
-                      <div className="pt-4 border-t border-gray-100">
-                        <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                          <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
-                          <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
-                        </div>
-                      </div>
-                    )}
+                          <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                            <span className="text-sm font-medium text-gray-700">Autopay</span>
+                            <button
+                              onClick={handleToggleAutopay}
+                              className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                                servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
+                              }`}
+                              role="switch"
+                              aria-checked={servicePlan.autopay}
+                            >
+                              <span
+                                className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                                  servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          </div>
 
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                      <div className="flex items-center space-x-2.5 text-gray-600">
-                        <CalendarIcon className="h-5 w-5 text-gray-400" />
-                        <span className="text-sm">
-                          Next Payment: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
-                        </span>
-                      </div>
+                          {!servicePlan.autopay && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <div className="flex-1" />
+                              {isMaintenancePlanPaid ? (
+                                <button
+                                  disabled
+                                  className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
+                                >
+                                  <CheckCircleIcon className="h-4 w-4" />
+                                  <span>Paid</span>
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => {
+                                    setIsMaintenancePlanPaid(true)
+                                    toast.success('Payment submitted', {
+                                      duration: 5000,
+                                      position: 'top-right',
+                                      style: {
+                                        background: '#ffffff',
+                                        color: '#111827',
+                                        padding: '12px 16px',
+                                        borderRadius: '6px',
+                                        fontSize: '12px',
+                                        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+                                      },
+                                      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+                                    })
+                                  }}
+                                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                                >
+                                  <CurrencyDollarIcon className="h-4 w-4" />
+                                  <span>Pay Now</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
-
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                      <span className="text-sm font-medium text-gray-700">Autopay</span>
-                      <button
-                        onClick={handleToggleAutopay}
-                        className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                          servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                        }`}
-                        role="switch"
-                        aria-checked={servicePlan.autopay}
-                      >
-                        <span
-                          className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                            servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {!servicePlan.autopay && (
-                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <div className="flex-1" />
-                        {isMaintenancePlanPaid ? (
-                          <button
-                            disabled
-                            className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
-                          >
-                            <CheckCircleIcon className="h-4 w-4" />
-                            <span>Paid</span>
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setIsMaintenancePlanPaid(true)
-                              toast.success('Payment submitted', {
-                                duration: 5000,
-                                position: 'top-right',
-                                style: {
-                                  background: '#ffffff',
-                                  color: '#111827',
-                                  padding: '12px 16px',
-                                  borderRadius: '6px',
-                                  fontSize: '12px',
-                                  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-                                },
-                                icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-                              })
-                            }}
-                            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
-                          >
-                            <CurrencyDollarIcon className="h-4 w-4" />
-                            <span>Pay Now</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="py-8 text-center">
-                    <p className="text-sm text-gray-500">No active subscription found.</p>
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
+                </div>
+              )
+            })
+          )}
         </div>
 
         {/* Payment Method */}
