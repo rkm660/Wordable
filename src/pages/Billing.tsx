@@ -285,7 +285,7 @@ export default function Billing() {
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
-  // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
+  // Find invoice for one-time payments
   const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
