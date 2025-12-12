@@ -966,25 +966,16 @@ export default function Billing() {
                               {/* Engineering & Support */}
                               {itemsByCategory['Engineering & Support'] && itemsByCategory['Engineering & Support'].length > 0 && (
                                 <div className="pt-4 border-t border-gray-100">
-                                  {itemsByCategory['Engineering & Support'].length === 1 ? (
-                                    <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                                      <span className="text-sm font-semibold text-gray-900">{itemsByCategory['Engineering & Support'][0].name}</span>
-                                      <span className="text-sm font-bold text-primary-700">
-                                        {formatCurrency(itemsByCategory['Engineering & Support'][0].amount)}
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <div className="space-y-2">
-                                      {itemsByCategory['Engineering & Support'].map((item, itemIndex) => (
-                                        <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                                          <span className="text-sm font-semibold text-gray-900">{item.name}</span>
-                                          <span className="text-sm font-bold text-primary-700">
-                                            {formatCurrency(item.amount)}
-                                          </span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
+                                  <div className="space-y-2">
+                                    {itemsByCategory['Engineering & Support'].map((item, itemIndex) => (
+                                      <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                                        <span className="text-sm font-semibold text-gray-900">{item.name}</span>
+                                        <span className="text-sm font-bold text-primary-700">
+                                          {formatCurrency(item.amount)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                               
