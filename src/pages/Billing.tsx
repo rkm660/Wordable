@@ -285,8 +285,8 @@ export default function Billing() {
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
-  // Find open invoice for one-time payments
-  const buildInvoice = invoices.find(inv => inv.status === 'open')
+  // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
+  const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -874,17 +874,7 @@ export default function Billing() {
               </div>
             </div>
           ) : (
-            billingSchemas
-              .filter((schema) => {
-                const isOneTime = schema.frequency === 'one-time'
-                // Only show if there's an open invoice (one-time) or active subscription (recurring)
-                if (isOneTime) {
-                  return buildInvoice !== undefined
-                } else {
-                  return subscription !== null
-                }
-              })
-              .map((schema, schemaIndex) => {
+            billingSchemas.map((schema, schemaIndex) => {
                 const isOneTime = schema.frequency === 'one-time'
                 const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
                 
