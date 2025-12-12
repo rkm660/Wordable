@@ -952,7 +952,6 @@ export default function Billing() {
                               {/* Platform Services */}
                               {itemsByCategory['Platform Services'] && itemsByCategory['Platform Services'].length > 0 && (
                                 <div className="mb-4">
-                                  <h4 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h4>
                                   <div className="space-y-2">
                                     {itemsByCategory['Platform Services'].map((item, itemIndex) => (
                                       <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
@@ -967,12 +966,25 @@ export default function Billing() {
                               {/* Engineering & Support */}
                               {itemsByCategory['Engineering & Support'] && itemsByCategory['Engineering & Support'].length > 0 && (
                                 <div className="pt-4 border-t border-gray-100">
-                                  <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                                    <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
-                                    <span className="text-sm font-bold text-primary-700">
-                                      {formatCurrency(itemsByCategory['Engineering & Support'].reduce((sum, item) => sum + item.amount, 0))}
-                                    </span>
-                                  </div>
+                                  {itemsByCategory['Engineering & Support'].length === 1 ? (
+                                    <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                                      <span className="text-sm font-semibold text-gray-900">{itemsByCategory['Engineering & Support'][0].name}</span>
+                                      <span className="text-sm font-bold text-primary-700">
+                                        {formatCurrency(itemsByCategory['Engineering & Support'][0].amount)}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div className="space-y-2">
+                                      {itemsByCategory['Engineering & Support'].map((item, itemIndex) => (
+                                        <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                                          <span className="text-sm font-semibold text-gray-900">{item.name}</span>
+                                          <span className="text-sm font-bold text-primary-700">
+                                            {formatCurrency(item.amount)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                               
