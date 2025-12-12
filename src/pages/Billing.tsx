@@ -70,13 +70,6 @@ interface Invoice {
   }>
 }
 
-// Mock data
-const mockServicePlan = {
-  billingCycle: 'monthly',
-  nextBillingDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
-  status: 'active',
-  autopay: true,
-}
 
 // Mock invoices removed - now fetched from API
 
@@ -246,7 +239,6 @@ export default function Billing() {
     return <Navigate to="/overview" replace />
   }
   
-  const [servicePlan, setServicePlan] = useState(mockServicePlan)
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   
@@ -305,7 +297,6 @@ export default function Billing() {
   } | null>(null)
   const [isRemovingCard, setIsRemovingCard] = useState(false)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
-  const [isMaintenancePlanPaid, setIsMaintenancePlanPaid] = useState(false)
 
   // Fetch payment method details
   const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
@@ -545,13 +536,6 @@ export default function Billing() {
         if (data.success && data.subscription) {
           setSubscription(data.subscription)
           
-          // Update service plan with subscription data
-          setServicePlan({
-            billingCycle: 'monthly',
-            nextBillingDate: new Date(data.subscription.current_period_end),
-            status: data.subscription.status,
-            autopay: !data.subscription.cancel_at_period_end,
-          })
         } else {
           setSubscription(null)
         }
@@ -769,25 +753,6 @@ export default function Billing() {
     }
   }
 
-  const handleToggleAutopay = async () => {
-    setServicePlan((prev) => {
-      const newAutopay = !prev.autopay
-      toast.success(`Autopay ${newAutopay ? 'enabled' : 'disabled'}`, {
-        duration: 5000,
-        position: 'top-right',
-        style: {
-          background: '#ffffff',
-          color: '#111827',
-          padding: '12px 16px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-        },
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
-      return { ...prev, autopay: newAutopay }
-    })
-  }
 
   const handleRemoveCard = async () => {
     if (!savedCard || !selectedProject?.id) return
@@ -1070,62 +1035,6 @@ export default function Billing() {
                                   Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
                                 </span>
                               </div>
-                            </div>
-                          )}
-
-                          <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                            <span className="text-sm font-medium text-gray-700">Autopay</span>
-                            <button
-                              onClick={handleToggleAutopay}
-                              className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                                servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                              }`}
-                              role="switch"
-                              aria-checked={servicePlan.autopay}
-                            >
-                              <span
-                                className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                                  servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
-                                }`}
-                              />
-                            </button>
-                          </div>
-
-                          {!servicePlan.autopay && (
-                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                              <div className="flex-1" />
-                              {isMaintenancePlanPaid ? (
-                                <button
-                                  disabled
-                                  className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
-                                >
-                                  <CheckCircleIcon className="h-4 w-4" />
-                                  <span>Paid</span>
-                                </button>
-                              ) : (
-                                <button
-                                  onClick={() => {
-                                    setIsMaintenancePlanPaid(true)
-                                    toast.success('Payment submitted', {
-                                      duration: 5000,
-                                      position: 'top-right',
-                                      style: {
-                                        background: '#ffffff',
-                                        color: '#111827',
-                                        padding: '12px 16px',
-                                        borderRadius: '6px',
-                                        fontSize: '12px',
-                                        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-                                      },
-                                      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-                                    })
-                                  }}
-                                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
-                                >
-                                  <CurrencyDollarIcon className="h-4 w-4" />
-                                  <span>Pay Now</span>
-                                </button>
-                              )}
                             </div>
                           )}
                         </>
