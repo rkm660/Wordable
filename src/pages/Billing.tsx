@@ -274,11 +274,6 @@ export default function Billing() {
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   
-  // Determine which plan to show based on data availability (not project status)
-  // This will be replaced with backend metadata later
-  // For now: show maintenance plan if subscription exists, otherwise show build plan
-  const isMaintenance = subscription !== null
-  
   // Calculate costs from subscription if available, otherwise use defaults
   const platformServiceItems = subscription?.items.filter(item => 
     item.category === 'Platform Services'
@@ -821,190 +816,203 @@ export default function Billing() {
         </p>
       </div>
 
-      {/* Build Plan / Maintenance Plan and Payment Method */}
+      {/* Plans and Payment Method */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Build Plan (Pre-Start) or Maintenance Plan (Completed) */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <h2 className="text-xl font-semibold text-gray-900">
-              {isMaintenance ? 'Maintenance Plan' : 'Build Plan'}
-            </h2>
-          </div>
-          <div className="p-4 md:p-8">
-            <div className="space-y-6">
-              {isMaintenance ? (
-                  isLoadingSubscription ? (
-                    <div className="py-8 text-center">
-                      <p className="text-sm text-gray-500">Loading subscription...</p>
-                    </div>
-                  ) : subscription ? (
-                    <>
-                      <div>
-                        <div className="flex items-baseline space-x-3 mb-1">
-                          <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                            {formatCurrency(monthlyTotal)}
-                          </span>
-                          <span className="text-base text-gray-500 font-medium">per month</span>
-                        </div>
-                        <p className="text-sm text-gray-500 mt-2">
-                          Total for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
-                        </p>
-                      </div>
-
-                      {/* Platform Services */}
-                      {infrastructureCosts.length > 0 && (
-                        <div className="pt-4 border-t border-gray-100">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
-                          <div className="space-y-2">
-                            {infrastructureCosts.map((cost, index) => (
-                              <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                                <span className="text-xs text-gray-700">{cost.name}</span>
-                                <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Engineering & Support */}
-                      {engineeringSupportItem && (
-                        <div className="pt-4 border-t border-gray-100">
-                          <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
-                            <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
-                            <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="py-8 text-center">
-                      <p className="text-sm text-gray-500">No active subscription found.</p>
-                    </div>
-                  )
-                ) : (
-                  <>
-                    <div>
-                      <div className="flex items-baseline space-x-3 mb-1">
-                        <span className="text-4xl font-bold text-gray-900 tracking-tight">
-                          {formatCurrency(buildTotal)}
-                        </span>
-                        <span className="text-base text-gray-500 font-medium">one-time</span>
-                      </div>
-                      <p className="text-sm text-gray-500 mt-2">
-                        Total upfront cost for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
-                      </p>
-                    </div>
-
-                    {/* Build Costs */}
-                    <div className="pt-4 border-t border-gray-100">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-3">Build Breakdown</h3>
-                      <div className="space-y-2">
-                        {buildCosts.map((cost, index) => (
-                          <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                            <span className="text-xs text-gray-700">{cost.name}</span>
-                            <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                      <div className="flex-1" />
-                      {isInvoicePaid ? (
-                        <button
-                          disabled
-                          className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
-                        >
-                          <CheckCircleIcon className="h-4 w-4" />
-                          <span>Fully Paid</span>
-                        </button>
-                      ) : buildInvoice?.hostedInvoiceUrl ? (
-                        <a
-                          href={buildInvoice.hostedInvoiceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                        >
-                          <CurrencyDollarIcon className="h-4 w-4" />
-                          <span>Pay Now</span>
-                        </a>
-                      ) : (
-                        <button
-                          disabled
-                          className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                        >
-                          <CurrencyDollarIcon className="h-4 w-4" />
-                          <span>Pay Now</span>
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-              {isMaintenance && (
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                  <div className="flex items-center space-x-2.5 text-gray-600">
-                    <CalendarIcon className="h-5 w-5 text-gray-400" />
-                    <span className="text-sm">
-                      Next Payment: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
+        {/* Plans Section */}
+        <div className="space-y-6">
+          {/* Build Plan */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+              <h2 className="text-xl font-semibold text-gray-900">Build Plan</h2>
+            </div>
+            <div className="p-4 md:p-8">
+              <div className="space-y-6">
+                <div>
+                  <div className="flex items-baseline space-x-3 mb-1">
+                    <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                      {formatCurrency(buildTotal)}
                     </span>
+                    <span className="text-base text-gray-500 font-medium">one-time</span>
                   </div>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Total upfront cost for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
+                  </p>
                 </div>
-              )}
-              {isMaintenance && (
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                  <span className="text-sm font-medium text-gray-700">Autopay</span>
-                  <button
-                    onClick={handleToggleAutopay}
-                    className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
-                      servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                    }`}
-                    role="switch"
-                    aria-checked={servicePlan.autopay}
-                  >
-                    <span
-                      className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                        servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                </div>
-              )}
-              {isMaintenance && !servicePlan.autopay && (
+
+                {/* Build Costs */}
+                {buildCosts.length > 0 ? (
+                  <div className="pt-4 border-t border-gray-100">
+                    <h3 className="text-sm font-semibold text-gray-900 mb-3">Build Breakdown</h3>
+                    <div className="space-y-2">
+                      {buildCosts.map((cost, index) => (
+                        <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                          <span className="text-xs text-gray-700">{cost.name}</span>
+                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="pt-4 border-t border-gray-100">
+                    <p className="text-sm text-gray-500">No build invoice available.</p>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                   <div className="flex-1" />
-                  {isMaintenancePlanPaid ? (
+                  {isInvoicePaid ? (
                     <button
                       disabled
-                      className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
+                      className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
                     >
                       <CheckCircleIcon className="h-4 w-4" />
-                      <span>Paid</span>
+                      <span>Fully Paid</span>
                     </button>
+                  ) : buildInvoice?.hostedInvoiceUrl ? (
+                    <a
+                      href={buildInvoice.hostedInvoiceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                    >
+                      <CurrencyDollarIcon className="h-4 w-4" />
+                      <span>Pay Now</span>
+                    </a>
                   ) : (
                     <button
-                      onClick={() => {
-                        setIsMaintenancePlanPaid(true)
-                        toast.success('Payment submitted', {
-                          duration: 5000,
-                          position: 'top-right',
-                          style: {
-                            background: '#ffffff',
-                            color: '#111827',
-                            padding: '12px 16px',
-                            borderRadius: '6px',
-                            fontSize: '12px',
-                            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-                          },
-                          icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-                        })
-                      }}
-                      className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                      disabled
+                      className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
                     >
                       <CurrencyDollarIcon className="h-4 w-4" />
                       <span>Pay Now</span>
                     </button>
                   )}
                 </div>
-              )}
+              </div>
+            </div>
+          </div>
+
+          {/* Maintenance Plan */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+              <h2 className="text-xl font-semibold text-gray-900">Maintenance Plan</h2>
+            </div>
+            <div className="p-4 md:p-8">
+              <div className="space-y-6">
+                {isLoadingSubscription ? (
+                  <div className="py-8 text-center">
+                    <p className="text-sm text-gray-500">Loading subscription...</p>
+                  </div>
+                ) : subscription ? (
+                  <>
+                    <div>
+                      <div className="flex items-baseline space-x-3 mb-1">
+                        <span className="text-4xl font-bold text-gray-900 tracking-tight">
+                          {formatCurrency(monthlyTotal)}
+                        </span>
+                        <span className="text-base text-gray-500 font-medium">per month</span>
+                      </div>
+                      <p className="text-sm text-gray-500 mt-2">
+                        Total for <span className="font-semibold text-gray-900">{selectedProject?.name || 'this project'}</span>
+                      </p>
+                    </div>
+
+                    {/* Platform Services */}
+                    {infrastructureCosts.length > 0 && (
+                      <div className="pt-4 border-t border-gray-100">
+                        <h3 className="text-sm font-semibold text-gray-900 mb-3">Platform Services</h3>
+                        <div className="space-y-2">
+                          {infrastructureCosts.map((cost, index) => (
+                            <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                              <span className="text-xs text-gray-700">{cost.name}</span>
+                              <span className="text-xs font-semibold text-gray-900">{formatCurrency(cost.amount)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Engineering & Support */}
+                    {engineeringSupportItem && (
+                      <div className="pt-4 border-t border-gray-100">
+                        <div className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
+                          <span className="text-sm font-semibold text-gray-900">Engineering & Support</span>
+                          <span className="text-sm font-bold text-primary-700">{formatCurrency(maintenanceCost)}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                      <div className="flex items-center space-x-2.5 text-gray-600">
+                        <CalendarIcon className="h-5 w-5 text-gray-400" />
+                        <span className="text-sm">
+                          Next Payment: <span className="font-semibold text-gray-900">{formatDate(servicePlan.nextBillingDate)}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                      <span className="text-sm font-medium text-gray-700">Autopay</span>
+                      <button
+                        onClick={handleToggleAutopay}
+                        className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                          servicePlan.autopay ? 'bg-emerald-500' : 'bg-gray-200'
+                        }`}
+                        role="switch"
+                        aria-checked={servicePlan.autopay}
+                      >
+                        <span
+                          className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                            servicePlan.autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {!servicePlan.autopay && (
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <div className="flex-1" />
+                        {isMaintenancePlanPaid ? (
+                          <button
+                            disabled
+                            className="px-4 py-2 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default"
+                          >
+                            <CheckCircleIcon className="h-4 w-4" />
+                            <span>Paid</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setIsMaintenancePlanPaid(true)
+                              toast.success('Payment submitted', {
+                                duration: 5000,
+                                position: 'top-right',
+                                style: {
+                                  background: '#ffffff',
+                                  color: '#111827',
+                                  padding: '12px 16px',
+                                  borderRadius: '6px',
+                                  fontSize: '12px',
+                                  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+                                },
+                                icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+                              })
+                            }}
+                            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2"
+                          >
+                            <CurrencyDollarIcon className="h-4 w-4" />
+                            <span>Pay Now</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="py-8 text-center">
+                    <p className="text-sm text-gray-500">No active subscription found.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
