@@ -4,8 +4,8 @@
  * This module provides a unified system for managing project statuses across the application.
  * 
  * Status Categories:
- * - Pre-Launch (Lifecycle Stages): queued → assigned → scoped → quoted → approved
- * - Post-Launch (Project Health): on-track, at-risk, behind
+ * - Pre-Build (Lifecycle Stages): queued → assigned → scoped → quoted → approved
+ * - Mid-Build (Project Health): on-track, at-risk, behind
  * - Final: completed, maintenance
  */
 
@@ -14,7 +14,7 @@
 // ============================================================================
 
 /**
- * Pre-launch lifecycle stages that projects go through before development begins
+ * Pre-build lifecycle stages that projects go through before development begins
  */
 export type ProjectLifecycleStage = 
   | 'queued'          // Project added to queue
@@ -24,9 +24,9 @@ export type ProjectLifecycleStage =
   | 'approved'        // Client approved quote
 
 /**
- * Post-launch project health statuses (during active development)
+ * Mid-build project health statuses (during active development)
  */
-export type PostLaunchStatus = 'on-track' | 'at-risk' | 'behind'
+export type MidBuildStatus = 'on-track' | 'at-risk' | 'behind'
 
 /**
  * Final project statuses
@@ -36,7 +36,7 @@ export type FinalStatus = 'completed' | 'maintenance'
 /**
  * All possible project statuses
  */
-export type ProjectStatus = ProjectLifecycleStage | PostLaunchStatus | FinalStatus
+export type ProjectStatus = ProjectLifecycleStage | MidBuildStatus | FinalStatus
 
 // ============================================================================
 // LIFECYCLE STAGE METADATA
@@ -94,7 +94,7 @@ export const PRE_BUILD_STATUSES: readonly ProjectLifecycleStage[] = [
   'approved',
 ] as const
 
-export const MID_BUILD_STATUSES: readonly PostLaunchStatus[] = [
+export const MID_BUILD_STATUSES: readonly MidBuildStatus[] = [
   'on-track',
   'at-risk',
   'behind',
@@ -145,7 +145,7 @@ export function normalizeStatus(status: string | null | undefined): string | nul
 }
 
 /**
- * Check if a status is a pre-launch lifecycle stage
+ * Check if a status is a pre-build lifecycle stage
  */
 export function isPreLaunchStatus(status: string | null | undefined): boolean {
   const normalized = normalizeStatus(status)
@@ -162,7 +162,7 @@ export function isCompletedStatus(status: string | null | undefined): boolean {
 }
 
 /**
- * Map a status string to a ProjectLifecycleStage if it's a pre-launch status
+ * Map a status string to a ProjectLifecycleStage if it's a pre-build status
  */
 export function mapStatusToLifecycleStage(
   status: string | null | undefined
@@ -172,7 +172,7 @@ export function mapStatusToLifecycleStage(
   const normalized = normalizeStatus(status)
   if (!normalized) return null
   
-  // Check if it's a valid pre-launch lifecycle stage
+  // Check if it's a valid pre-build lifecycle stage
   if (PRE_BUILD_STATUSES.includes(normalized as ProjectLifecycleStage)) {
     return normalized as ProjectLifecycleStage
   }
@@ -191,12 +191,12 @@ export function getStatusColor(status: string | null | undefined): string {
   const normalized = normalizeStatus(status)
   if (!normalized) return 'bg-gray-500'
   
-  // Pre-launch stages - use primary color
+  // Pre-build stages - use primary color
   if (isPreLaunchStatus(normalized)) {
     return 'bg-primary-500'
   }
   
-  // Post-launch and final statuses
+  // Mid-build and final statuses
   switch (normalized) {
     case 'on-track':
     case 'completed':
