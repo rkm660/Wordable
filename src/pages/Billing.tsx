@@ -285,8 +285,8 @@ export default function Billing() {
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
-  // Find build invoice (open or paid - should be 0 or 1 when project status is "quoted")
-  const buildInvoice = invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
+  // Find open invoice for one-time payments
+  const buildInvoice = invoices.find(inv => inv.status === 'open')
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
   const [showCardForm, setShowCardForm] = useState(false)
   const { getAccessTokenSilently } = useAuth0()
@@ -874,32 +874,42 @@ export default function Billing() {
               </div>
             </div>
           ) : (
-            billingSchemas.map((schema, schemaIndex) => {
-              const isOneTime = schema.frequency === 'one-time'
-              const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
-              
-              // Get items from Stripe based on frequency
-              let items: Array<{ name: string; amount: number; category?: string }> = []
-              let total = 0
-              
-              if (isOneTime) {
-                // Use invoice line items for one-time payments
-                items = buildInvoice?.lineItems?.map(item => ({
-                  name: item.description,
-                  amount: item.amount,
-                })) || []
-                total = buildInvoice?.amount || 0
-              } else {
-                // Use subscription items for recurring payments
-                if (subscription?.items) {
-                  items = subscription.items.map(item => ({
-                    name: item.product_name,
-                    amount: item.amount,
-                    category: item.category,
-                  }))
-                  total = subscription.items.reduce((sum, item) => sum + item.amount, 0)
+            billingSchemas
+              .filter((schema) => {
+                const isOneTime = schema.frequency === 'one-time'
+                // Only show if there's an open invoice (one-time) or active subscription (recurring)
+                if (isOneTime) {
+                  return buildInvoice !== undefined
+                } else {
+                  return subscription !== null
                 }
-              }
+              })
+              .map((schema, schemaIndex) => {
+                const isOneTime = schema.frequency === 'one-time'
+                const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
+                
+                // Get items from Stripe based on frequency
+                let items: Array<{ name: string; amount: number; category?: string }> = []
+                let total = 0
+                
+                if (isOneTime) {
+                  // Use invoice line items for one-time payments
+                  items = buildInvoice?.lineItems?.map(item => ({
+                    name: item.description,
+                    amount: item.amount,
+                  })) || []
+                  total = buildInvoice?.amount || 0
+                } else {
+                  // Use subscription items for recurring payments
+                  if (subscription?.items) {
+                    items = subscription.items.map(item => ({
+                      name: item.product_name,
+                      amount: item.amount,
+                      category: item.category,
+                    }))
+                    total = subscription.items.reduce((sum, item) => sum + item.amount, 0)
+                  }
+                }
               
               // Group items by category (if available)
               const itemsByCategory = items.reduce((acc, item) => {
