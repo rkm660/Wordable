@@ -274,19 +274,13 @@ export default function Billing() {
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   
-  // Billing schema from API
-  interface BillingSchemaItem {
-    item_price: number
-    item_title: string
-    item_category: string
-  }
-  
+  // Billing schema from API (metadata only, items come from Stripe)
   interface BillingSchema {
+    id: number
     invoice_title: string
     invoice_description: string
     frequency: 'one-time' | 'per month'
     summary_title: string
-    items: BillingSchemaItem[]
   }
   
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
@@ -613,7 +607,7 @@ export default function Billing() {
         },
       })
 
-      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/billing-schema`, {
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/billing`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -623,8 +617,9 @@ export default function Billing() {
 
       if (response.ok) {
         const data = await response.json()
-        if (data.success && data.schemas) {
-          setBillingSchemas(data.schemas)
+        // API returns a single schema object or null
+        if (data) {
+          setBillingSchemas([data])
         } else {
           setBillingSchemas([])
         }
@@ -887,21 +882,43 @@ export default function Billing() {
             </div>
           ) : (
             billingSchemas.map((schema, schemaIndex) => {
-              // Calculate total
-              const total = schema.items.reduce((sum, item) => sum + item.item_price, 0)
-              
-              // Group items by category
-              const itemsByCategory = schema.items.reduce((acc, item) => {
-                if (!acc[item.item_category]) {
-                  acc[item.item_category] = []
-                }
-                acc[item.item_category].push(item)
-                return acc
-              }, {} as Record<string, BillingSchemaItem[]>)
-              
-              const categories = Object.keys(itemsByCategory)
               const isOneTime = schema.frequency === 'one-time'
               const isMaintenancePlan = schema.invoice_title === 'Maintenance Plan'
+              
+              // Get items from Stripe based on frequency
+              let items: Array<{ name: string; amount: number; category?: string }> = []
+              let total = 0
+              
+              if (isOneTime) {
+                // Use invoice line items for one-time payments
+                items = buildInvoice?.lineItems?.map(item => ({
+                  name: item.description,
+                  amount: item.amount,
+                })) || []
+                total = buildInvoice?.amount || 0
+              } else {
+                // Use subscription items for recurring payments
+                if (subscription?.items) {
+                  items = subscription.items.map(item => ({
+                    name: item.product_name,
+                    amount: item.amount,
+                    category: item.category,
+                  }))
+                  total = subscription.items.reduce((sum, item) => sum + item.amount, 0)
+                }
+              }
+              
+              // Group items by category (if available)
+              const itemsByCategory = items.reduce((acc, item) => {
+                const category = item.category || 'Other'
+                if (!acc[category]) {
+                  acc[category] = []
+                }
+                acc[category].push(item)
+                return acc
+              }, {} as Record<string, typeof items>)
+              
+              const categories = Object.keys(itemsByCategory)
               
               return (
                 <div key={schemaIndex} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -925,38 +942,50 @@ export default function Billing() {
                       </div>
 
                       {/* Items by Category */}
-                      {categories.length > 0 ? (
+                      {items.length > 0 ? (
                         <div className="pt-4 border-t border-gray-100">
                           <h3 className="text-sm font-semibold text-gray-900 mb-3">{schema.summary_title}</h3>
-                          {categories.map((category, catIndex) => {
-                            const categoryItems = itemsByCategory[category]
-                            const isEngineeringSupport = category === 'Engineering & Support'
-                            
-                            return (
-                              <div key={catIndex} className={catIndex > 0 ? 'mt-3' : ''}>
-                                {categoryItems.length > 1 ? (
-                                  <>
-                                    <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
-                                    <div className="space-y-2">
-                                      {categoryItems.map((item, itemIndex) => (
-                                        <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                                          <span className="text-xs text-gray-700">{item.item_title}</span>
-                                          <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.item_price)}</span>
-                                        </div>
-                                      ))}
+                          {categories.length > 0 ? (
+                            categories.map((category, catIndex) => {
+                              const categoryItems = itemsByCategory[category]
+                              const isEngineeringSupport = category === 'Engineering & Support'
+                              
+                              return (
+                                <div key={catIndex} className={catIndex > 0 ? 'mt-3' : ''}>
+                                  {categoryItems.length > 1 ? (
+                                    <>
+                                      <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
+                                      <div className="space-y-2">
+                                        {categoryItems.map((item, itemIndex) => (
+                                          <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                            <span className="text-xs text-gray-700">{item.name}</span>
+                                            <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.amount)}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className={`flex items-center justify-between py-2 px-3 ${isEngineeringSupport ? 'bg-primary-50' : 'bg-gray-50'} rounded-lg`}>
+                                      <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-semibold text-gray-900`}>{categoryItems[0].name}</span>
+                                      <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-bold ${isEngineeringSupport ? 'text-primary-700' : 'text-gray-900'}`}>
+                                        {formatCurrency(categoryItems[0].amount)}
+                                      </span>
                                     </div>
-                                  </>
-                                ) : (
-                                  <div className={`flex items-center justify-between py-2 px-3 ${isEngineeringSupport ? 'bg-primary-50' : 'bg-gray-50'} rounded-lg`}>
-                                    <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-semibold text-gray-900`}>{categoryItems[0].item_title}</span>
-                                    <span className={`${isEngineeringSupport ? 'text-sm' : 'text-xs'} font-bold ${isEngineeringSupport ? 'text-primary-700' : 'text-gray-900'}`}>
-                                      {formatCurrency(categoryItems[0].item_price)}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            )
-                          })}
+                                  )}
+                                </div>
+                              )
+                            })
+                          ) : items.length > 0 ? (
+                            // If no categories, show items flat
+                            <div className="space-y-2">
+                              {items.map((item, itemIndex) => (
+                                <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                  <span className="text-xs text-gray-700">{item.name}</span>
+                                  <span className="text-xs font-semibold text-gray-900">{formatCurrency(item.amount)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
                       ) : (
                         <div className="pt-4 border-t border-gray-100">
