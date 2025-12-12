@@ -468,36 +468,38 @@ export default function Billing() {
       if (response.ok) {
         const data = await response.json()
         if (data.success && data.invoices) {
-          // Map API invoices to frontend Invoice format
-          const mappedInvoices: Invoice[] = data.invoices.map((apiInvoice: ApiInvoice) => {
-            // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
-            let status: 'paid' | 'pending' | 'open' | 'failed' = 'pending'
-            if (apiInvoice.status === 'paid') {
-              status = 'paid'
-            } else if (apiInvoice.status === 'open') {
-              status = 'open'
-            } else if (apiInvoice.status === 'pending') {
-              status = 'pending'
-            } else {
-              status = 'failed'
-            }
+          // Map API invoices to frontend Invoice format, filtering out draft invoices
+          const mappedInvoices: Invoice[] = data.invoices
+            .filter((apiInvoice: ApiInvoice) => apiInvoice.status !== 'draft')
+            .map((apiInvoice: ApiInvoice) => {
+              // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
+              let status: 'paid' | 'pending' | 'open' | 'failed' = 'pending'
+              if (apiInvoice.status === 'paid') {
+                status = 'paid'
+              } else if (apiInvoice.status === 'open') {
+                status = 'open'
+              } else if (apiInvoice.status === 'pending') {
+                status = 'pending'
+              } else {
+                status = 'failed'
+              }
 
-            return {
-              id: apiInvoice.id,
-              date: new Date(apiInvoice.created),
-              amount: apiInvoice.total,
-              status,
-              description: apiInvoice.description,
-              invoiceNumber: apiInvoice.number,
-              invoicePdf: apiInvoice.invoice_pdf,
-              hostedInvoiceUrl: apiInvoice.hosted_invoice_url,
-              lineItems: apiInvoice.line_items?.map(item => ({
-                description: item.description,
-                amount: item.amount,
-                quantity: item.quantity,
-              })),
-            }
-          })
+              return {
+                id: apiInvoice.id,
+                date: new Date(apiInvoice.created),
+                amount: apiInvoice.total,
+                status,
+                description: apiInvoice.description,
+                invoiceNumber: apiInvoice.number,
+                invoicePdf: apiInvoice.invoice_pdf,
+                hostedInvoiceUrl: apiInvoice.hosted_invoice_url,
+                lineItems: apiInvoice.line_items?.map(item => ({
+                  description: item.description,
+                  amount: item.amount,
+                  quantity: item.quantity,
+                })),
+              }
+            })
           setInvoices(mappedInvoices)
         } else {
           setInvoices([])
