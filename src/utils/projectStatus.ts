@@ -86,7 +86,7 @@ export const LIFECYCLE_STAGES: readonly LifecycleStageInfo[] = [
 // STATUS CONSTANTS
 // ============================================================================
 
-export const PRE_LAUNCH_STATUSES: readonly ProjectLifecycleStage[] = [
+export const PRE_BUILD_STATUSES: readonly ProjectLifecycleStage[] = [
   'queued',
   'assigned',
   'scoped',
@@ -94,7 +94,7 @@ export const PRE_LAUNCH_STATUSES: readonly ProjectLifecycleStage[] = [
   'approved',
 ] as const
 
-export const POST_LAUNCH_STATUSES: readonly PostLaunchStatus[] = [
+export const MID_BUILD_STATUSES: readonly PostLaunchStatus[] = [
   'on-track',
   'at-risk',
   'behind',
@@ -150,7 +150,7 @@ export function normalizeStatus(status: string | null | undefined): string | nul
 export function isPreLaunchStatus(status: string | null | undefined): boolean {
   const normalized = normalizeStatus(status)
   if (!normalized) return false
-  return PRE_LAUNCH_STATUSES.includes(normalized as ProjectLifecycleStage)
+  return PRE_BUILD_STATUSES.includes(normalized as ProjectLifecycleStage)
 }
 
 /**
@@ -173,7 +173,7 @@ export function mapStatusToLifecycleStage(
   if (!normalized) return null
   
   // Check if it's a valid pre-launch lifecycle stage
-  if (PRE_LAUNCH_STATUSES.includes(normalized as ProjectLifecycleStage)) {
+  if (PRE_BUILD_STATUSES.includes(normalized as ProjectLifecycleStage)) {
     return normalized as ProjectLifecycleStage
   }
   
