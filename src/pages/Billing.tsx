@@ -939,11 +939,11 @@ export default function Billing() {
           <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
             <h2 className="text-xl font-semibold text-gray-900">Make Payment</h2>
           </div>
-          <div>
-              {isLoadingBillingSchemas || isLoadingInvoices || isLoadingSubscription ? (
-                <div className="p-8 text-center">
-                  <p className="text-sm text-gray-500">Loading billing information...</p>
-                </div>
+          <div className="p-4 md:p-8">
+            {isLoadingBillingSchemas || isLoadingInvoices || isLoadingSubscription ? (
+              <div className="text-center">
+                <p className="text-sm text-gray-500">Loading billing information...</p>
+              </div>
               ) : (() => {
             // Filter out schemas with empty invoice_title or canceled subscriptions
             const filteredSchemas = billingSchemas.filter((schema) => {
@@ -962,7 +962,7 @@ export default function Billing() {
 
             if (filteredSchemas.length === 0) {
               return (
-                <div className="p-8 text-center">
+                <div className="text-center">
                   <p className="text-sm text-gray-500">No billing information available.</p>
                 </div>
               )
