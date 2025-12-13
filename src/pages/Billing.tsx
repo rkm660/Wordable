@@ -1045,7 +1045,16 @@ export default function Billing() {
                             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                               <span className="text-sm font-medium text-gray-700">Autopay</span>
                               <button
-                                onClick={() => setAutopay(!autopay)}
+                                onClick={() => {
+                                  const newAutopay = !autopay
+                                  setAutopay(newAutopay)
+                                  toast.success(`Autopay ${newAutopay ? 'enabled' : 'disabled'}`, {
+                                    duration: 5000,
+                                    position: 'top-right',
+                                    style: toastStyles,
+                                    icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+                                  })
+                                }}
                                 className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
                                   autopay ? 'bg-emerald-500' : 'bg-gray-200'
                                 }`}
