@@ -271,6 +271,7 @@ export default function Billing() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
@@ -510,8 +511,11 @@ export default function Billing() {
   const fetchSubscription = useCallback(async () => {
     if (!selectedProject?.id) {
       setSubscription(null)
+      setIsLoadingSubscription(false)
       return
     }
+
+    setIsLoadingSubscription(true)
 
     try {
       const accessToken = await getAccessTokenSilently({
@@ -556,6 +560,8 @@ export default function Billing() {
     } catch (error) {
       console.error('Error fetching subscription:', error)
       setSubscription(null)
+    } finally {
+      setIsLoadingSubscription(false)
     }
   }, [selectedProject?.id, getAccessTokenSilently])
 
@@ -932,7 +938,7 @@ export default function Billing() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Plans Section */}
         <div className="space-y-6">
-          {isLoadingBillingSchemas ? (
+          {isLoadingBillingSchemas || isLoadingInvoices || isLoadingSubscription ? (
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-8 text-center">
                 <p className="text-sm text-gray-500">Loading billing information...</p>
