@@ -627,6 +627,18 @@ export default function Billing() {
     if (!selectedProject?.id || !subscription) return
 
     const newAutopay = !autopay
+
+    // Check if user is trying to enable autopay without a payment method
+    if (newAutopay && !savedCard) {
+      toast.error('Please add a payment method before enabling autopay', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     setIsLoadingAutopay(true)
 
     try {
