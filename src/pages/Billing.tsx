@@ -293,7 +293,8 @@ export default function Billing() {
   } | null>(null)
   const [isRemovingCard, setIsRemovingCard] = useState(false)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
-  const [autopay, setAutopay] = useState(true)
+  const [autopay, setAutopay] = useState(false)
+  const [isLoadingAutopay, setIsLoadingAutopay] = useState(false)
 
   // Fetch payment method details
   const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
@@ -567,6 +568,108 @@ export default function Billing() {
   useEffect(() => {
     fetchSubscription()
   }, [fetchSubscription])
+
+  // Fetch autopay status
+  const fetchAutopay = useCallback(async () => {
+    if (!selectedProject?.id || !subscription) {
+      setAutopay(false)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription/autopay`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success) {
+          setAutopay(data.autopay_enabled || false)
+        }
+      } else {
+        // If autopay endpoint fails, default to false
+        setAutopay(false)
+      }
+    } catch (error) {
+      console.error('Error fetching autopay status:', error)
+      setAutopay(false)
+    }
+  }, [selectedProject?.id, subscription, getAccessTokenSilently])
+
+  // Fetch autopay status when subscription is available
+  useEffect(() => {
+    if (subscription) {
+      fetchAutopay()
+    } else {
+      setAutopay(false)
+    }
+  }, [subscription, fetchAutopay])
+
+  // Update autopay status
+  const handleToggleAutopay = async () => {
+    if (!selectedProject?.id || !subscription) return
+
+    const newAutopay = !autopay
+    setIsLoadingAutopay(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription/autopay`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled: newAutopay }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success) {
+          setAutopay(data.autopay_enabled || false)
+          toast.success(`Autopay ${data.autopay_enabled ? 'enabled' : 'disabled'}`, {
+            duration: 5000,
+            position: 'top-right',
+            style: toastStyles,
+            icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+          })
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        const errorDetail = errorData.detail || 'Failed to update autopay'
+        throw new Error(errorDetail)
+      }
+    } catch (error) {
+      console.error('Error updating autopay:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to update autopay. Please try again.', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      // Revert to previous state on error
+      setAutopay(!newAutopay)
+    } finally {
+      setIsLoadingAutopay(false)
+    }
+  }
 
   // Fetch billing schemas from API
   const fetchBillingSchemas = useCallback(async () => {
@@ -1062,17 +1165,9 @@ export default function Billing() {
                             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                               <span className="text-sm font-medium text-gray-700">Autopay</span>
                               <button
-                                onClick={() => {
-                                  const newAutopay = !autopay
-                                  setAutopay(newAutopay)
-                                  toast.success(`Autopay ${newAutopay ? 'enabled' : 'disabled'}`, {
-                                    duration: 5000,
-                                    position: 'top-right',
-                                    style: toastStyles,
-                                    icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-                                  })
-                                }}
-                                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                                onClick={handleToggleAutopay}
+                                disabled={isLoadingAutopay}
+                                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                                   autopay ? 'bg-emerald-500' : 'bg-gray-200'
                                 }`}
                                 role="switch"
