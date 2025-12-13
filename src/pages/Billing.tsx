@@ -995,33 +995,35 @@ export default function Billing() {
                       {/* Payment Button for one-time payments */}
                       {isOneTime && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          <div className="flex-1" />
                           {invoiceForSchema?.status === 'paid' ? (
-                            <button
-                              disabled
-                              className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
-                            >
-                              <CheckCircleIcon className="h-4 w-4" />
-                              <span>Fully Paid</span>
-                            </button>
+                            <div className="flex items-center space-x-2 text-sm text-gray-600">
+                              <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
+                              <span>All settled up</span>
+                            </div>
                           ) : invoiceForSchema?.hostedInvoiceUrl ? (
-                            <a
-                              href={invoiceForSchema.hostedInvoiceUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                            >
-                              <CurrencyDollarIcon className="h-4 w-4" />
-                              <span>Pay Now</span>
-                            </a>
+                            <>
+                              <div className="flex-1" />
+                              <a
+                                href={invoiceForSchema.hostedInvoiceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                              >
+                                <CurrencyDollarIcon className="h-4 w-4" />
+                                <span>Pay Now</span>
+                              </a>
+                            </>
                           ) : (
-                            <button
-                              disabled
-                              className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                            >
-                              <CurrencyDollarIcon className="h-4 w-4" />
-                              <span>Pay Now</span>
-                            </button>
+                            <>
+                              <div className="flex-1" />
+                              <button
+                                disabled
+                                className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                              >
+                                <CurrencyDollarIcon className="h-4 w-4" />
+                                <span>Pay Now</span>
+                              </button>
+                            </>
                           )}
                         </div>
                       )}
