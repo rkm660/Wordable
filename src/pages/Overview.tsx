@@ -756,6 +756,7 @@ export default function Overview() {
                           const isCompleted = getStageIndex(lifecycleStage) > idx
                           const isCurrent = getStageIndex(lifecycleStage) === idx
                           const isLastStage = idx === 4
+                          const isApprovedStage = stage.stage === 'approved'
                           // Calculate position: 15% at start, 90% at end, evenly distributed
                           const position = 15 + (idx / 4) * 75
                           // Calculate exactly halfway position to next stage
@@ -771,8 +772,8 @@ export default function Overview() {
                                   isCompleted ? 'bg-primary-600' : isCurrent ? 'bg-primary-500 ring-2 ring-primary-200' : 'bg-gray-300'
                                 }`} />
                               </div>
-                              {/* Blinking dot exactly halfway to next stage when current */}
-                              {isCurrent && !isLastStage && (
+                              {/* Blinking dot exactly halfway to next stage when current, or when approved stage is completed */}
+                              {((isCurrent && !isLastStage) || (isApprovedStage && isCompleted && !isLastStage)) && (
                                 <div 
                                   className="absolute animate-pulse"
                                   style={{ left: `${halfwayPosition}%`, transform: 'translateX(-50%)' }}
