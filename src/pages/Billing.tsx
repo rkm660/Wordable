@@ -961,6 +961,9 @@ export default function Billing() {
             if (filteredSchemas.length === 0) {
               return (
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                    <h2 className="text-xl font-semibold text-gray-900">Billing</h2>
+                  </div>
                   <div className="p-8 text-center">
                     <p className="text-sm text-gray-500">No billing information available.</p>
                   </div>
