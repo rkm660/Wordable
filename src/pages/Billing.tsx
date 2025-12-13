@@ -452,16 +452,12 @@ export default function Billing() {
             .filter((apiInvoice: ApiInvoice) => apiInvoice.status !== 'draft' && apiInvoice.status !== 'void')
             .map((apiInvoice: ApiInvoice) => {
               // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
-              let status: 'paid' | 'pending' | 'open' | 'failed' = 'pending'
-              if (apiInvoice.status === 'paid') {
-                status = 'paid'
-              } else if (apiInvoice.status === 'open') {
-                status = 'open'
-              } else if (apiInvoice.status === 'pending') {
-                status = 'pending'
-              } else {
-                status = 'failed'
+              const statusMap: Record<string, 'paid' | 'pending' | 'open' | 'failed'> = {
+                'paid': 'paid',
+                'open': 'open',
+                'pending': 'pending',
               }
+              const status = statusMap[apiInvoice.status] || 'failed'
 
               return {
                 id: apiInvoice.id,
@@ -752,18 +748,9 @@ export default function Billing() {
   }, [fetchBillingSchemas])
 
   const handleDownloadInvoice = (invoice: Invoice) => {
-    if (invoice.invoicePdf) {
-      // Open PDF in new tab
-      window.open(invoice.invoicePdf, '_blank')
-      toast.success('Invoice opened', {
-        duration: 5000,
-        position: 'top-right',
-        style: toastStyles,
-        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-      })
-    } else if (invoice.hostedInvoiceUrl) {
-      // Open hosted invoice URL
-      window.open(invoice.hostedInvoiceUrl, '_blank')
+    const url = invoice.invoicePdf || invoice.hostedInvoiceUrl
+    if (url) {
+      window.open(url, '_blank')
       toast.success('Invoice opened', {
         duration: 5000,
         position: 'top-right',
@@ -870,7 +857,6 @@ export default function Billing() {
       setIsUpdatingPayment(false)
     }
   }
-
 
   const handleRemoveCard = async () => {
     if (!savedCard || !selectedProject?.id) return
