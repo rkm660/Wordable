@@ -840,14 +840,26 @@ export default function Billing() {
                 <p className="text-sm text-gray-500">Loading billing information...</p>
               </div>
             </div>
-          ) : billingSchemas.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-8 text-center">
-                <p className="text-sm text-gray-500">No billing information available.</p>
-              </div>
-            </div>
-          ) : (
-            billingSchemas.map((schema, schemaIndex) => {
+          ) : (() => {
+            // Filter out recurring billing schemas if subscription is canceled
+            const filteredSchemas = billingSchemas.filter((schema) => {
+              if (schema.frequency === 'per month' && subscription?.status === 'canceled') {
+                return false
+              }
+              return true
+            })
+
+            if (filteredSchemas.length === 0) {
+              return (
+                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="p-8 text-center">
+                    <p className="text-sm text-gray-500">No billing information available.</p>
+                  </div>
+                </div>
+              )
+            }
+
+            return filteredSchemas.map((schema, schemaIndex) => {
                 const isOneTime = schema.frequency === 'one-time'
                 
                 // Get the invoice for this schema using active_invoice_id
@@ -1103,7 +1115,7 @@ export default function Billing() {
                 </div>
               )
             })
-          )}
+          })()}
         </div>
 
         {/* Payment Method */}
