@@ -97,7 +97,7 @@ interface BillingSchema {
   id: number
   invoice_title: string
   invoice_description: string
-  frequency: 'one-time' | 'per month'
+  frequency: 'one-time' | 'monthly'
   summary_title: string
   active_invoice_id: string | null
 }
@@ -842,8 +842,8 @@ export default function Billing() {
               if (!schema.invoice_title || schema.invoice_title.trim() === '') {
                 return false
               }
-              // For recurring payments (per month), check if subscription is canceled
-              if (schema.frequency === 'per month') {
+              // For recurring payments (monthly), check if subscription is canceled
+              if (schema.frequency === 'monthly') {
                 // Filter out if subscription exists and status is 'canceled'
                 return !(subscription?.status === 'canceled')
               }
@@ -916,7 +916,7 @@ export default function Billing() {
                             {formatCurrency(total)}
                           </span>
                           <span className="text-base text-gray-500 font-medium">
-                            {isOneTime ? 'one-time' : 'per month'}
+                            {isOneTime ? 'one-time' : 'monthly'}
                           </span>
                         </div>
                         <p className="text-sm text-gray-500 mt-2">
