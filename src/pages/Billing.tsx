@@ -250,22 +250,83 @@ export default function Billing() {
   }
 
   // Cache for API responses (5 minute TTL)
-  const cacheRef = useRef<Map<string, { data: any; timestamp: number }>>(new Map())
+  type SavedCard = {
+    last4: string
+    brand: string
+    expiryMonth: number
+    expiryYear: number
+    paymentMethodId: string
+  } | null
+
+  type CacheData = Invoice[] | Subscription | BillingSchema[] | SavedCard | boolean | null
+  const cacheRef = useRef<Map<string, { data: CacheData; timestamp: number }>>(new Map())
   const CACHE_TTL = 5 * 60 * 1000 // 5 minutes in milliseconds
 
-  const getCacheKey = (projectId: number, endpoint: string) => `${projectId}-${endpoint}`
+  const getCacheKey = useCallback((projectId: number, endpoint: string) => `${projectId}-${endpoint}`, [])
 
-  const getCachedData = (key: string) => {
+  const getCachedData = useCallback(<T extends CacheData>(key: string): T | null => {
     const cached = cacheRef.current.get(key)
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      return cached.data
+      return cached.data as T
     }
     return null
-  }
+  }, [])
 
-  const setCachedData = (key: string, data: any) => {
+  // Type-safe cache getters for specific endpoints
+  const getCachedInvoices = useCallback((key: string): Invoice[] | null => {
+    return getCachedData<Invoice[]>(key)
+  }, [getCachedData])
+
+  const getCachedSubscription = useCallback((key: string): Subscription | null => {
+    return getCachedData<Subscription>(key)
+  }, [getCachedData])
+
+  const getCachedBillingSchemas = useCallback((key: string): BillingSchema[] | null => {
+    return getCachedData<BillingSchema[]>(key)
+  }, [getCachedData])
+
+  const getCachedPaymentMethod = useCallback((key: string): SavedCard => {
+    return getCachedData<SavedCard>(key) ?? null
+  }, [getCachedData])
+
+  const getCachedAutopay = useCallback((key: string): boolean | null => {
+    return getCachedData<boolean>(key)
+  }, [getCachedData])
+
+  const setCachedData = useCallback((key: string, data: CacheData) => {
     cacheRef.current.set(key, { data, timestamp: Date.now() })
-  }
+  }, [])
+
+  // Helper function to get access token
+  const getAccessToken = useCallback(async () => {
+    return await getAccessTokenSilently({
+      authorizationParams: {
+        audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+        scope: 'openid profile email',
+      },
+    })
+  }, [getAccessTokenSilently])
+
+  // Helper function for API error handling
+  const handleApiError = useCallback((error: unknown, defaultMessage: string) => {
+    const message = error instanceof Error ? error.message : defaultMessage
+    console.error(defaultMessage, error)
+    return message
+  }, [])
+
+  // Helper function to transform payment method data
+  const transformPaymentMethod = useCallback((pm: { type: string; card?: { last4: string; brand: string; exp_month: number; exp_year: number }; id: string }): SavedCard => {
+    if (pm.type === 'card' && pm.card) {
+      return {
+        last4: pm.card.last4,
+        brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
+        expiryMonth: pm.card.exp_month,
+        expiryYear: pm.card.exp_year,
+        paymentMethodId: pm.id,
+      }
+    }
+    return null
+  }, [])
 
   // State: Billing data
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -276,13 +337,7 @@ export default function Billing() {
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
 
   // State: Payment method
-  const [savedCard, setSavedCard] = useState<{
-    last4: string
-    brand: string
-    expiryMonth: number
-    expiryYear: number
-    paymentMethodId: string
-  } | null>(null)
+  const [savedCard, setSavedCard] = useState<SavedCard>(null)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
   const [showCardForm, setShowCardForm] = useState(false)
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
@@ -303,12 +358,7 @@ export default function Billing() {
   // Fetch payment method details
   const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/payment-method?payment_method_id=${paymentMethodId}`, {
         method: 'GET',
@@ -340,15 +390,8 @@ export default function Billing() {
       const data = await response.json()
       
       if (data.success && data.payment_method) {
-        const pm = data.payment_method
-        if (pm.type === 'card' && pm.card) {
-          const cardData = {
-            last4: pm.card.last4,
-            brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
-            expiryMonth: pm.card.exp_month,
-            expiryYear: pm.card.exp_year,
-            paymentMethodId: pm.id,
-          }
+        const cardData = transformPaymentMethod(data.payment_method)
+        if (cardData) {
           setSavedCard(cardData)
           // Cache payment method if we have a selected project
           if (selectedProject?.id) {
@@ -361,7 +404,7 @@ export default function Billing() {
       console.error('Error fetching payment method:', error)
       setSavedCard(null)
     }
-  }, [getAccessTokenSilently, selectedProject?.id])
+    }, [getAccessToken, selectedProject?.id, getCacheKey, setCachedData, transformPaymentMethod])
 
   // Fetch project's payment method on mount
   useEffect(() => {
@@ -372,21 +415,16 @@ export default function Billing() {
       }
 
       const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
-      const cachedData = getCachedData(cacheKey)
+      const cachedData = getCachedPaymentMethod(cacheKey)
       
-      if (cachedData !== null && cachedData !== undefined) {
+      if (cachedData !== null) {
         setSavedCard(cachedData)
         setIsLoadingPaymentMethod(false)
         return
       }
 
       try {
-        const accessToken = await getAccessTokenSilently({
-          authorizationParams: {
-            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-            scope: 'openid profile email',
-          },
-        })
+        const accessToken = await getAccessToken()
 
         const projectResponse = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
           method: 'GET',
@@ -423,7 +461,7 @@ export default function Billing() {
           setCachedData(cacheKey, null)
         }
       } catch (error) {
-        console.error('Error loading payment method:', error)
+        handleApiError(error, 'Error loading payment method:')
         setSavedCard(null)
         setCachedData(cacheKey, null)
       } finally {
@@ -432,7 +470,7 @@ export default function Billing() {
     }
 
     loadPaymentMethod()
-  }, [selectedProject?.id, getAccessTokenSilently, fetchPaymentMethod])
+  }, [selectedProject?.id, getAccessToken, fetchPaymentMethod, getCacheKey, getCachedPaymentMethod, setCachedData])
 
   // Fetch invoices from API
   const fetchInvoices = useCallback(async () => {
@@ -443,7 +481,7 @@ export default function Billing() {
     }
 
     const cacheKey = getCacheKey(selectedProject.id, 'invoices')
-    const cachedData = getCachedData(cacheKey)
+    const cachedData = getCachedInvoices(cacheKey)
     
     if (cachedData) {
       setInvoices(cachedData)
@@ -454,12 +492,7 @@ export default function Billing() {
     setIsLoadingInvoices(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/invoices`, {
         method: 'GET',
@@ -521,12 +554,12 @@ export default function Billing() {
         setInvoices([])
       }
     } catch (error) {
-      console.error('Error fetching invoices:', error)
+      handleApiError(error, 'Error fetching invoices:')
       setInvoices([])
     } finally {
       setIsLoadingInvoices(false)
     }
-  }, [selectedProject?.id, getAccessTokenSilently])
+  }, [selectedProject?.id, getAccessToken, getCacheKey, getCachedInvoices, setCachedData])
 
   // Fetch subscription from API
   const fetchSubscription = useCallback(async () => {
@@ -537,7 +570,7 @@ export default function Billing() {
     }
 
     const cacheKey = getCacheKey(selectedProject.id, 'subscription')
-    const cachedData = getCachedData(cacheKey)
+    const cachedData = getCachedSubscription(cacheKey)
     
     if (cachedData !== null) {
       setSubscription(cachedData)
@@ -548,12 +581,7 @@ export default function Billing() {
     setIsLoadingSubscription(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription`, {
         method: 'GET',
@@ -590,12 +618,12 @@ export default function Billing() {
         setSubscription(null)
       }
     } catch (error) {
-      console.error('Error fetching subscription:', error)
+      handleApiError(error, 'Error fetching subscription:')
       setSubscription(null)
     } finally {
       setIsLoadingSubscription(false)
     }
-  }, [selectedProject?.id, getAccessTokenSilently])
+  }, [selectedProject?.id, getAccessToken, getCacheKey, getCachedSubscription, setCachedData])
 
   // Fetch invoices on mount and when project changes
   useEffect(() => {
@@ -615,7 +643,7 @@ export default function Billing() {
     }
 
     const cacheKey = getCacheKey(selectedProject.id, 'autopay')
-    const cachedData = getCachedData(cacheKey)
+    const cachedData = getCachedAutopay(cacheKey)
     
     if (cachedData !== null && cachedData !== undefined) {
       setAutopay(cachedData)
@@ -623,12 +651,7 @@ export default function Billing() {
     }
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription/autopay`, {
         method: 'GET',
@@ -651,11 +674,11 @@ export default function Billing() {
         setCachedData(cacheKey, false)
       }
     } catch (error) {
-      console.error('Error fetching autopay status:', error)
+      handleApiError(error, 'Error fetching autopay status:')
       setAutopay(false)
       setCachedData(cacheKey, false)
     }
-  }, [selectedProject?.id, subscription, getAccessTokenSilently])
+  }, [selectedProject?.id, subscription, getAccessToken, getCacheKey, getCachedAutopay, setCachedData])
 
   // Fetch autopay status when subscription is available
   useEffect(() => {
@@ -686,12 +709,7 @@ export default function Billing() {
     setIsLoadingAutopay(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/subscription/autopay`, {
         method: 'PUT',
@@ -723,8 +741,8 @@ export default function Billing() {
         throw new Error(errorDetail)
       }
     } catch (error) {
-      console.error('Error updating autopay:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to update autopay. Please try again.', {
+      const errorMessage = handleApiError(error, 'Error updating autopay:')
+      toast.error(errorMessage, {
         duration: 5000,
         position: 'top-right',
         style: toastStyles,
@@ -746,7 +764,7 @@ export default function Billing() {
     }
 
     const cacheKey = getCacheKey(selectedProject.id, 'billing')
-    const cachedData = getCachedData(cacheKey)
+    const cachedData = getCachedBillingSchemas(cacheKey)
     
     if (cachedData) {
       setBillingSchemas(cachedData)
@@ -757,12 +775,7 @@ export default function Billing() {
     setIsLoadingBillingSchemas(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/billing`, {
         method: 'GET',
@@ -802,7 +815,7 @@ export default function Billing() {
     } finally {
       setIsLoadingBillingSchemas(false)
     }
-  }, [selectedProject?.id, getAccessTokenSilently])
+  }, [selectedProject?.id, getAccessToken, getCacheKey, getCachedBillingSchemas, setCachedData])
 
   // Fetch billing schemas when project changes
   useEffect(() => {
@@ -843,12 +856,7 @@ export default function Billing() {
     setIsUpdatingPayment(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       // Send only the payment_method_id to the backend
       const requestBody = {
@@ -887,15 +895,8 @@ export default function Billing() {
       const data = await response.json()
       
       if (data.success && data.payment_method) {
-        const pm = data.payment_method
-        if (pm.type === 'card' && pm.card) {
-          const cardData = {
-            last4: pm.card.last4,
-            brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
-            expiryMonth: pm.card.exp_month,
-            expiryYear: pm.card.exp_year,
-            paymentMethodId: pm.id,
-          }
+        const cardData = transformPaymentMethod(data.payment_method)
+        if (cardData) {
           setSavedCard(cardData)
           // Update cache
           const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
@@ -912,8 +913,8 @@ export default function Billing() {
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     } catch (error) {
-      console.error('Error updating payment method:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to update payment method. Please try again.', {
+      const errorMessage = handleApiError(error, 'Error updating payment method:')
+      toast.error(errorMessage, {
         duration: 5000,
         position: 'top-right',
         style: toastStyles,
@@ -935,12 +936,7 @@ export default function Billing() {
     setIsRemovingCard(true)
 
     try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
+      const accessToken = await getAccessToken()
 
       const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/payment-method`, {
         method: 'DELETE',
@@ -982,8 +978,8 @@ export default function Billing() {
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     } catch (error) {
-      console.error('Error removing payment method:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to remove payment method. Please try again.', {
+      const errorMessage = handleApiError(error, 'Error removing payment method:')
+      toast.error(errorMessage, {
         duration: 5000,
         position: 'top-right',
         style: toastStyles,
