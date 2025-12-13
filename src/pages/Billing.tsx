@@ -42,8 +42,6 @@ interface ApiInvoice {
   line_items: Array<{
     description: string
     amount: number
-    quantity: number
-    currency: string
     category: string | null
   }>
 }
@@ -60,29 +58,21 @@ interface Invoice {
   lineItems?: Array<{
     description: string
     amount: number
-    quantity: number
     category: string | null
   }>
 }
 
 interface SubscriptionItem {
-  price_id: string
   product_name: string
   category: string
   amount: number
-  currency: string
-  quantity: number
 }
 
 interface Subscription {
   id: string
   status: string
-  current_period_start: string
   current_period_end: string
-  cancel_at_period_end: boolean
-  canceled_at: string | null
   items: SubscriptionItem[]
-  hosted_portal_url: string | null
   open_invoice_url: string | null
 }
 
@@ -459,7 +449,6 @@ export default function Billing() {
                 lineItems: apiInvoice.line_items?.map(item => ({
                   description: item.description,
                   amount: item.amount,
-                  quantity: item.quantity,
                   category: item.category,
                 })),
               }
