@@ -48,6 +48,7 @@ interface ApiInvoice {
     amount: number
     quantity: number
     currency: string
+    category: string | null
   }>
 }
 
@@ -65,6 +66,7 @@ interface Invoice {
     description: string
     amount: number
     quantity: number
+    category: string | null
   }>
 }
 
@@ -472,6 +474,7 @@ export default function Billing() {
                   description: item.description,
                   amount: item.amount,
                   quantity: item.quantity,
+                  category: item.category,
                 })),
               }
             })
@@ -870,9 +873,10 @@ export default function Billing() {
                 
                 if (isOneTime) {
                   // Use invoice line items for one-time payments
-                  items = invoiceForSchema?.lineItems?.map((item: { description: string; amount: number }) => ({
+                  items = invoiceForSchema?.lineItems?.map((item: { description: string; amount: number; category: string | null }) => ({
                     name: item.description,
                     amount: item.amount,
+                    category: item.category || undefined,
                   })) || []
                   total = invoiceForSchema?.amount || 0
                 } else {
