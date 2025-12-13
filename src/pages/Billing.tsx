@@ -29,8 +29,6 @@ if (!stripePublishableKey) {
 // loadStripe returns a Promise that resolves to a Stripe instance
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
-
-
 // API Invoice response type
 interface ApiInvoice {
   id: string
@@ -70,8 +68,37 @@ interface Invoice {
   }>
 }
 
+// Subscription types
+interface SubscriptionItem {
+  price_id: string
+  product_name: string
+  category: string
+  amount: number
+  currency: string
+  quantity: number
+}
 
-// Mock invoices removed - now fetched from API
+interface Subscription {
+  id: string
+  status: string
+  current_period_start: string
+  current_period_end: string
+  cancel_at_period_end: boolean
+  canceled_at: string | null
+  items: SubscriptionItem[]
+  hosted_portal_url: string | null
+  open_invoice_url: string | null
+}
+
+// Billing schema from API (metadata only, items come from Stripe)
+interface BillingSchema {
+  id: number
+  invoice_title: string
+  invoice_description: string
+  frequency: 'one-time' | 'per month'
+  summary_title: string
+  active_invoice_id: string | null
+}
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -241,41 +268,7 @@ export default function Billing() {
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
-  
-  // Subscription state
-  interface SubscriptionItem {
-    price_id: string
-    product_name: string
-    category: string
-    amount: number
-    currency: string
-    quantity: number
-  }
-  
-  interface Subscription {
-    id: string
-    status: string
-    current_period_start: string
-    current_period_end: string
-    cancel_at_period_end: boolean
-    canceled_at: string | null
-    items: SubscriptionItem[]
-    hosted_portal_url: string | null
-    open_invoice_url: string | null
-  }
-  
   const [subscription, setSubscription] = useState<Subscription | null>(null)
-  
-  // Billing schema from API (metadata only, items come from Stripe)
-  interface BillingSchema {
-    id: number
-    invoice_title: string
-    invoice_description: string
-    frequency: 'one-time' | 'per month'
-    summary_title: string
-    active_invoice_id: string | null
-  }
-  
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
   
@@ -354,12 +347,12 @@ export default function Billing() {
           })
         }
       }
-      } catch (error) {
-        console.error('Error fetching payment method:', error)
-        // Don't show error toast - payment method might not exist yet
-        setSavedCard(null)
-      }
-    }, [getAccessTokenSilently])
+    } catch (error) {
+      console.error('Error fetching payment method:', error)
+      // Don't show error toast - payment method might not exist yet
+      setSavedCard(null)
+    }
+  }, [getAccessTokenSilently])
 
   // Fetch project's payment method on mount
   useEffect(() => {
@@ -510,7 +503,6 @@ export default function Billing() {
   }, [selectedProject?.id, getAccessTokenSilently])
 
   // Fetch subscription from API
-  // Always fetch if project exists (not dependent on status)
   const fetchSubscription = useCallback(async () => {
     if (!selectedProject?.id) {
       setSubscription(null)
@@ -537,7 +529,6 @@ export default function Billing() {
         const data = await response.json()
         if (data.success && data.subscription) {
           setSubscription(data.subscription)
-          
         } else {
           setSubscription(null)
         }
@@ -569,7 +560,7 @@ export default function Billing() {
     fetchInvoices()
   }, [fetchInvoices])
 
-  // Fetch subscription when project changes (not dependent on status)
+  // Fetch subscription when project changes
   useEffect(() => {
     fetchSubscription()
   }, [fetchSubscription])
@@ -601,49 +592,17 @@ export default function Billing() {
       })
 
       if (response.ok) {
-        // Check if response body is empty
-        const contentType = response.headers.get('content-type')
-        const contentLength = response.headers.get('content-length')
-        
-        // If content-length is 0 or response is empty, treat as no billing data
-        if (contentLength === '0' || !contentType?.includes('application/json')) {
-          setBillingSchemas([])
-          return
-        }
-
-        // Try to parse JSON, handle empty blob case
-        const text = await response.text()
-        if (!text || text.trim() === '') {
-          setBillingSchemas([])
-          return
-        }
-
-        try {
-          const data = JSON.parse(text)
-          // API returns a single schema object or null
-          // If invoice_title is empty, treat as no billing data
-          if (data && data.invoice_title && data.invoice_title.trim() !== '') {
-            setBillingSchemas([data])
-          } else {
-            setBillingSchemas([])
-          }
-        } catch (parseError) {
-          // If JSON parsing fails, treat as empty
+        const data = await response.json()
+        // API returns a single schema object or null
+        // If invoice_title is empty, treat as no billing data
+        if (data && data.invoice_title && data.invoice_title.trim() !== '') {
+          setBillingSchemas([data])
+        } else {
           setBillingSchemas([])
         }
       } else {
-        // Handle error responses
-        const text = await response.text().catch(() => '')
-        let errorDetail = 'Failed to fetch billing schema'
-        
-        if (text) {
-          try {
-            const errorData = JSON.parse(text)
-            errorDetail = errorData.detail || errorDetail
-          } catch {
-            // If parsing fails, use default error message
-          }
-        }
+        const errorData = await response.json().catch(() => ({}))
+        const errorDetail = errorData.detail || 'Failed to fetch billing schema'
         
         if (response.status === 401) {
           console.error('Authentication required:', errorDetail)
@@ -768,7 +727,7 @@ export default function Billing() {
       }
 
       setShowCardForm(false)
-      
+
       toast.success('Payment method updated', {
         duration: 5000,
         position: 'top-right',
@@ -834,7 +793,7 @@ export default function Billing() {
       }
 
       setSavedCard(null)
-      
+
       toast.success('Payment method removed', {
         duration: 5000,
         position: 'top-right',
@@ -855,7 +814,7 @@ export default function Billing() {
   }
 
   return (
-      <div className="space-y-6 md:space-y-8 pb-6 md:pb-8">
+    <div className="space-y-6 md:space-y-8 pb-6 md:pb-8">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Billing</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -1159,7 +1118,7 @@ export default function Billing() {
         </div>
 
         {/* Payment Method */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-gray-900">Payment Method</h2>
@@ -1183,40 +1142,39 @@ export default function Billing() {
           </div>
         </div>
         <div className="p-4 md:p-8">
-
-        {isLoadingPaymentMethod ? (
-          <div className="flex items-center justify-center py-12">
-            <p className="text-sm text-gray-500">Loading payment method...</p>
-          </div>
-        ) : showCardForm ? (
-          stripePublishableKey ? (
-            <Elements stripe={stripePromise}>
-              <PaymentForm
-                onSuccess={handleUpdatePaymentMethod}
-                onCancel={() => setShowCardForm(false)}
-                isSubmitting={isUpdatingPayment}
-              />
-            </Elements>
-          ) : (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-800 font-semibold mb-2">Stripe Not Configured</p>
-              <p className="text-sm text-red-700">
-                Please set <code className="bg-red-100 px-1 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code> or <code className="bg-red-100 px-1 rounded">VITE_STRIPE_SECRET_KEY</code> in your environment variables.
-                <br />
-                <span className="text-xs text-red-600 mt-1 block">Note: Use the PUBLISHABLE key (pk_test_...) for frontend, not the secret key (sk_test_...)</span>
-                <br />
-                Get your publishable key from{' '}
-                <a 
-                  href="https://dashboard.stripe.com/test/apikeys" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="underline font-semibold"
-                >
-                  Stripe Dashboard → Developers → API keys
-                </a>
-              </p>
+          {isLoadingPaymentMethod ? (
+            <div className="flex items-center justify-center py-12">
+              <p className="text-sm text-gray-500">Loading payment method...</p>
             </div>
-          )
+          ) : showCardForm ? (
+            stripePublishableKey ? (
+              <Elements stripe={stripePromise}>
+                <PaymentForm
+                  onSuccess={handleUpdatePaymentMethod}
+                  onCancel={() => setShowCardForm(false)}
+                  isSubmitting={isUpdatingPayment}
+                />
+              </Elements>
+            ) : (
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-800 font-semibold mb-2">Stripe Not Configured</p>
+                <p className="text-sm text-red-700">
+                  Please set <code className="bg-red-100 px-1 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code> or <code className="bg-red-100 px-1 rounded">VITE_STRIPE_SECRET_KEY</code> in your environment variables.
+                  <br />
+                  <span className="text-xs text-red-600 mt-1 block">Note: Use the PUBLISHABLE key (pk_test_...) for frontend, not the secret key (sk_test_...)</span>
+                  <br />
+                  Get your publishable key from{' '}
+                  <a 
+                    href="https://dashboard.stripe.com/test/apikeys" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="underline font-semibold"
+                  >
+                    Stripe Dashboard → Developers → API keys
+                  </a>
+                </p>
+              </div>
+            )
           ) : savedCard ? (
             <div className="space-y-4">
               <div className="flex justify-center">
@@ -1270,7 +1228,7 @@ export default function Billing() {
             </div>
           )}
         </div>
-      </div>
+        </div>
       </div>
 
       {/* Billing History */}
