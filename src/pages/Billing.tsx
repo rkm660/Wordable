@@ -1011,12 +1011,9 @@ export default function Billing() {
               const categories = Object.keys(itemsByCategory)
               
               return (
-                <div key={schemaIndex} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                    <h2 className="text-xl font-semibold text-gray-900">{schema.invoice_title}</h2>
-                  </div>
-                  <div className="p-4 md:p-8">
-                    <div className="space-y-6">
+                <div key={schemaIndex} className={schemaIndex > 0 ? 'mt-8 pt-8 border-t border-gray-100' : ''}>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-6">{schema.invoice_title}</h3>
+                  <div className="space-y-6">
                       <div>
                         <div className="flex items-baseline space-x-3 mb-1">
                           <span className="text-4xl font-bold text-gray-900 tracking-tight">
@@ -1212,7 +1209,6 @@ export default function Billing() {
                           )}
                         </>
                       )}
-                    </div>
                   </div>
                 </div>
               )
