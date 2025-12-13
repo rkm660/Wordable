@@ -267,21 +267,6 @@ export default function Billing() {
     cacheRef.current.set(key, { data, timestamp: Date.now() })
   }
 
-  const invalidateCache = (projectId: number, endpoint?: string) => {
-    if (endpoint) {
-      cacheRef.current.delete(getCacheKey(projectId, endpoint))
-    } else {
-      // Invalidate all caches for this project
-      const keysToDelete: string[] = []
-      cacheRef.current.forEach((_, key) => {
-        if (key.startsWith(`${projectId}-`)) {
-          keysToDelete.push(key)
-        }
-      })
-      keysToDelete.forEach(key => cacheRef.current.delete(key))
-    }
-  }
-
   // State: Billing data
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
