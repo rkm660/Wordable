@@ -261,6 +261,7 @@ export default function Billing() {
     canceled_at: string | null
     items: SubscriptionItem[]
     hosted_portal_url: string | null
+    open_invoice_url: string | null
   }
   
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -1035,6 +1036,32 @@ export default function Billing() {
                                   Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
                                 </span>
                               </div>
+                            </div>
+                          )}
+
+                          {/* Payment Button for recurring payments */}
+                          {subscription && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <div className="flex-1" />
+                              {subscription.open_invoice_url ? (
+                                <a
+                                  href={subscription.open_invoice_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                                >
+                                  <CurrencyDollarIcon className="h-4 w-4" />
+                                  <span>Pay Now</span>
+                                </a>
+                              ) : (
+                                <button
+                                  disabled
+                                  className="px-4 py-2.5 bg-emerald-500 text-white rounded-lg transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 cursor-default min-h-[44px]"
+                                >
+                                  <CheckCircleIcon className="h-4 w-4" />
+                                  <span>Fully Paid</span>
+                                </button>
+                              )}
                             </div>
                           )}
                         </>
