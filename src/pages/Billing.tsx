@@ -298,6 +298,7 @@ export default function Billing() {
   } | null>(null)
   const [isRemovingCard, setIsRemovingCard] = useState(false)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
+  const [autopay, setAutopay] = useState(true)
 
   // Fetch payment method details
   const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
@@ -1036,6 +1037,27 @@ export default function Billing() {
                                   Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
                                 </span>
                               </div>
+                            </div>
+                          )}
+
+                          {/* Autopay Toggle */}
+                          {subscription && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <span className="text-sm font-medium text-gray-700">Autopay</span>
+                              <button
+                                onClick={() => setAutopay(!autopay)}
+                                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                                  autopay ? 'bg-emerald-500' : 'bg-gray-200'
+                                }`}
+                                role="switch"
+                                aria-checked={autopay}
+                              >
+                                <span
+                                  className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                                    autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                                  }`}
+                                />
+                              </button>
                             </div>
                           )}
 
