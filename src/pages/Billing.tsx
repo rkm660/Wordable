@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
 import {
@@ -249,6 +249,39 @@ export default function Billing() {
     return <Navigate to="/overview" replace />
   }
 
+  // Cache for API responses (5 minute TTL)
+  const cacheRef = useRef<Map<string, { data: any; timestamp: number }>>(new Map())
+  const CACHE_TTL = 5 * 60 * 1000 // 5 minutes in milliseconds
+
+  const getCacheKey = (projectId: number, endpoint: string) => `${projectId}-${endpoint}`
+
+  const getCachedData = (key: string) => {
+    const cached = cacheRef.current.get(key)
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      return cached.data
+    }
+    return null
+  }
+
+  const setCachedData = (key: string, data: any) => {
+    cacheRef.current.set(key, { data, timestamp: Date.now() })
+  }
+
+  const invalidateCache = (projectId: number, endpoint?: string) => {
+    if (endpoint) {
+      cacheRef.current.delete(getCacheKey(projectId, endpoint))
+    } else {
+      // Invalidate all caches for this project
+      const keysToDelete: string[] = []
+      cacheRef.current.forEach((_, key) => {
+        if (key.startsWith(`${projectId}-`)) {
+          keysToDelete.push(key)
+        }
+      })
+      keysToDelete.forEach(key => cacheRef.current.delete(key))
+    }
+  }
+
   // State: Billing data
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
@@ -324,25 +357,40 @@ export default function Billing() {
       if (data.success && data.payment_method) {
         const pm = data.payment_method
         if (pm.type === 'card' && pm.card) {
-          setSavedCard({
+          const cardData = {
             last4: pm.card.last4,
             brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
             expiryMonth: pm.card.exp_month,
             expiryYear: pm.card.exp_year,
             paymentMethodId: pm.id,
-          })
+          }
+          setSavedCard(cardData)
+          // Cache payment method if we have a selected project
+          if (selectedProject?.id) {
+            const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
+            setCachedData(cacheKey, cardData)
+          }
         }
       }
     } catch (error) {
       console.error('Error fetching payment method:', error)
       setSavedCard(null)
     }
-  }, [getAccessTokenSilently])
+  }, [getAccessTokenSilently, selectedProject?.id])
 
   // Fetch project's payment method on mount
   useEffect(() => {
     const loadPaymentMethod = async () => {
       if (!selectedProject?.id) {
+        setIsLoadingPaymentMethod(false)
+        return
+      }
+
+      const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
+      const cachedData = getCachedData(cacheKey)
+      
+      if (cachedData !== null && cachedData !== undefined) {
+        setSavedCard(cachedData)
         setIsLoadingPaymentMethod(false)
         return
       }
@@ -367,8 +415,10 @@ export default function Billing() {
           const projectData = await projectResponse.json()
           if (projectData.success && projectData.project?.payment_method_id) {
             await fetchPaymentMethod(projectData.project.payment_method_id)
+            // Cache will be set in fetchPaymentMethod after successful fetch
           } else {
             setSavedCard(null)
+            setCachedData(cacheKey, null)
           }
         } else {
           const errorData = await projectResponse.json().catch(() => ({}))
@@ -385,10 +435,12 @@ export default function Billing() {
           }
           
           setSavedCard(null)
+          setCachedData(cacheKey, null)
         }
       } catch (error) {
         console.error('Error loading payment method:', error)
         setSavedCard(null)
+        setCachedData(cacheKey, null)
       } finally {
         setIsLoadingPaymentMethod(false)
       }
@@ -401,6 +453,15 @@ export default function Billing() {
   const fetchInvoices = useCallback(async () => {
     if (!selectedProject?.id) {
       setInvoices([])
+      setIsLoadingInvoices(false)
+      return
+    }
+
+    const cacheKey = getCacheKey(selectedProject.id, 'invoices')
+    const cachedData = getCachedData(cacheKey)
+    
+    if (cachedData) {
+      setInvoices(cachedData)
       setIsLoadingInvoices(false)
       return
     }
@@ -454,8 +515,10 @@ export default function Billing() {
               }
             })
           setInvoices(mappedInvoices)
+          setCachedData(cacheKey, mappedInvoices)
         } else {
           setInvoices([])
+          setCachedData(cacheKey, [])
         }
       } else {
         // Handle error responses
@@ -488,6 +551,15 @@ export default function Billing() {
       return
     }
 
+    const cacheKey = getCacheKey(selectedProject.id, 'subscription')
+    const cachedData = getCachedData(cacheKey)
+    
+    if (cachedData !== null) {
+      setSubscription(cachedData)
+      setIsLoadingSubscription(false)
+      return
+    }
+
     setIsLoadingSubscription(true)
 
     try {
@@ -510,8 +582,10 @@ export default function Billing() {
         const data = await response.json()
         if (data.success && data.subscription) {
           setSubscription(data.subscription)
+          setCachedData(cacheKey, data.subscription)
         } else {
           setSubscription(null)
+          setCachedData(cacheKey, null)
         }
       } else {
         // Handle error responses
@@ -555,6 +629,14 @@ export default function Billing() {
       return
     }
 
+    const cacheKey = getCacheKey(selectedProject.id, 'autopay')
+    const cachedData = getCachedData(cacheKey)
+    
+    if (cachedData !== null && cachedData !== undefined) {
+      setAutopay(cachedData)
+      return
+    }
+
     try {
       const accessToken = await getAccessTokenSilently({
         authorizationParams: {
@@ -574,15 +656,19 @@ export default function Billing() {
       if (response.ok) {
         const data = await response.json()
         if (data.success) {
-          setAutopay(data.autopay_enabled || false)
+          const autopayValue = data.autopay_enabled || false
+          setAutopay(autopayValue)
+          setCachedData(cacheKey, autopayValue)
         }
       } else {
         // If autopay endpoint fails, default to false
         setAutopay(false)
+        setCachedData(cacheKey, false)
       }
     } catch (error) {
       console.error('Error fetching autopay status:', error)
       setAutopay(false)
+      setCachedData(cacheKey, false)
     }
   }, [selectedProject?.id, subscription, getAccessTokenSilently])
 
@@ -634,8 +720,12 @@ export default function Billing() {
       if (response.ok) {
         const data = await response.json()
         if (data.success) {
-          setAutopay(data.autopay_enabled || false)
-          toast.success(`Autopay ${data.autopay_enabled ? 'enabled' : 'disabled'}`, {
+          const autopayValue = data.autopay_enabled || false
+          setAutopay(autopayValue)
+          // Update cache
+          const cacheKey = getCacheKey(selectedProject.id, 'autopay')
+          setCachedData(cacheKey, autopayValue)
+          toast.success(`Autopay ${autopayValue ? 'enabled' : 'disabled'}`, {
             duration: 5000,
             position: 'top-right',
             style: toastStyles,
@@ -670,6 +760,15 @@ export default function Billing() {
       return
     }
 
+    const cacheKey = getCacheKey(selectedProject.id, 'billing')
+    const cachedData = getCachedData(cacheKey)
+    
+    if (cachedData) {
+      setBillingSchemas(cachedData)
+      setIsLoadingBillingSchemas(false)
+      return
+    }
+
     setIsLoadingBillingSchemas(true)
 
     try {
@@ -692,11 +791,12 @@ export default function Billing() {
         const data = await response.json()
         // API returns a single schema object or null
         // If invoice_title is empty, treat as no billing data
+        let schemas: BillingSchema[] = []
         if (data && data.invoice_title && data.invoice_title.trim() !== '') {
-          setBillingSchemas([data])
-        } else {
-          setBillingSchemas([])
+          schemas = [data]
         }
+        setBillingSchemas(schemas)
+        setCachedData(cacheKey, schemas)
       } else {
         const errorData = await response.json().catch(() => ({}))
         const errorDetail = errorData.detail || 'Failed to fetch billing schema'
@@ -804,13 +904,17 @@ export default function Billing() {
       if (data.success && data.payment_method) {
         const pm = data.payment_method
         if (pm.type === 'card' && pm.card) {
-          setSavedCard({
+          const cardData = {
             last4: pm.card.last4,
             brand: pm.card.brand.charAt(0).toUpperCase() + pm.card.brand.slice(1),
             expiryMonth: pm.card.exp_month,
             expiryYear: pm.card.exp_year,
             paymentMethodId: pm.id,
-          })
+          }
+          setSavedCard(cardData)
+          // Update cache
+          const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
+          setCachedData(cacheKey, cardData)
         }
       }
 
@@ -880,6 +984,11 @@ export default function Billing() {
       }
 
       setSavedCard(null)
+      // Invalidate payment method cache
+      if (selectedProject?.id) {
+        const cacheKey = getCacheKey(selectedProject.id, 'payment-method')
+        setCachedData(cacheKey, null)
+      }
 
       toast.success('Payment method removed', {
         duration: 5000,

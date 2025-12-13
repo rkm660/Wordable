@@ -492,7 +492,8 @@ export default function MainLayout() {
       }
 
       if (data.success && data.projects) {
-        setProjects(data.projects)
+        const sortedProjects = [...data.projects].sort((a, b) => a.name.localeCompare(b.name))
+        setProjects(sortedProjects)
         
         // Set selected project based on active_project_id parameter or userData or first project
         setSelectedProject(prev => {
@@ -500,22 +501,22 @@ export default function MainLayout() {
           const projectIdToUse = activeProjectId !== undefined ? activeProjectId : userData?.active_project_id
           
           if (projectIdToUse) {
-            const activeProject = data.projects.find(p => p.id === projectIdToUse)
+            const activeProject = sortedProjects.find(p => p.id === projectIdToUse)
             if (activeProject) {
               return activeProject
             }
           }
           
           // If no project is selected, select the first one
-          if (!prev && data.projects.length > 0) {
-            return data.projects[0]
+          if (!prev && sortedProjects.length > 0) {
+            return sortedProjects[0]
           }
           
           return prev
         })
         
         // If no projects exist, automatically open create project flow
-        if (data.projects.length === 0 && !hasCheckedForProjects.current) {
+        if (sortedProjects.length === 0 && !hasCheckedForProjects.current) {
           hasCheckedForProjects.current = true
           setIsNewProjectOpen(true)
         }
@@ -922,12 +923,13 @@ export default function MainLayout() {
       const projectsData: ProjectsResponse = await projectsResponse.json()
 
       if (projectsResponse.ok && projectsData.success && projectsData.projects) {
-        setProjects(projectsData.projects)
+        const sortedProjects = [...projectsData.projects].sort((a, b) => a.name.localeCompare(b.name))
+        setProjects(sortedProjects)
         
         // Find the newly created project
         const newProject = createdProjectId 
-          ? projectsData.projects.find(p => p.id === createdProjectId)
-          : projectsData.projects.find(p => p.name === createdProjectName)
+          ? sortedProjects.find(p => p.id === createdProjectId)
+          : sortedProjects.find(p => p.name === createdProjectName)
         
         if (newProject) {
           setSelectedProject(newProject)
@@ -938,11 +940,11 @@ export default function MainLayout() {
           } catch (error) {
             console.error('Failed to update active project after creation:', error)
           }
-        } else if (projectsData.projects.length > 0) {
+        } else if (sortedProjects.length > 0) {
           // If not found, select first project
-          setSelectedProject(projectsData.projects[0])
+          setSelectedProject(sortedProjects[0])
           try {
-            await updateActiveProject(projectsData.projects[0].id)
+            await updateActiveProject(sortedProjects[0].id)
             await fetchUser()
           } catch (error) {
             console.error('Failed to update active project after creation:', error)
