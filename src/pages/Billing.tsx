@@ -601,16 +601,48 @@ export default function Billing() {
       })
 
       if (response.ok) {
-        const data = await response.json()
-        // API returns a single schema object or null
-        if (data) {
-          setBillingSchemas([data])
-        } else {
+        // Check if response body is empty
+        const contentType = response.headers.get('content-type')
+        const contentLength = response.headers.get('content-length')
+        
+        // If content-length is 0 or response is empty, treat as no billing data
+        if (contentLength === '0' || !contentType?.includes('application/json')) {
+          setBillingSchemas([])
+          return
+        }
+
+        // Try to parse JSON, handle empty blob case
+        const text = await response.text()
+        if (!text || text.trim() === '') {
+          setBillingSchemas([])
+          return
+        }
+
+        try {
+          const data = JSON.parse(text)
+          // API returns a single schema object or null
+          if (data) {
+            setBillingSchemas([data])
+          } else {
+            setBillingSchemas([])
+          }
+        } catch (parseError) {
+          // If JSON parsing fails, treat as empty
           setBillingSchemas([])
         }
       } else {
-        const errorData = await response.json().catch(() => ({}))
-        const errorDetail = errorData.detail || 'Failed to fetch billing schema'
+        // Handle error responses
+        const text = await response.text().catch(() => '')
+        let errorDetail = 'Failed to fetch billing schema'
+        
+        if (text) {
+          try {
+            const errorData = JSON.parse(text)
+            errorDetail = errorData.detail || errorDetail
+          } catch {
+            // If parsing fails, use default error message
+          }
+        }
         
         if (response.status === 401) {
           console.error('Authentication required:', errorDetail)
