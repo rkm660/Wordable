@@ -936,13 +936,16 @@ export default function Billing() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Plans Section */}
         <div className="space-y-6">
-          {isLoadingBillingSchemas || isLoadingInvoices || isLoadingSubscription ? (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-8 text-center">
-                <p className="text-sm text-gray-500">Loading billing information...</p>
-              </div>
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+              <h2 className="text-xl font-semibold text-gray-900">Make Payment</h2>
             </div>
-          ) : (() => {
+            <div>
+              {isLoadingBillingSchemas || isLoadingInvoices || isLoadingSubscription ? (
+                <div className="p-8 text-center">
+                  <p className="text-sm text-gray-500">Loading billing information...</p>
+                </div>
+              ) : (() => {
             // Filter out schemas with empty invoice_title or canceled subscriptions
             const filteredSchemas = billingSchemas.filter((schema) => {
               // Filter out if invoice_title is empty
@@ -960,13 +963,8 @@ export default function Billing() {
 
             if (filteredSchemas.length === 0) {
               return (
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="px-4 md:px-8 py-4 md:py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                    <h2 className="text-xl font-semibold text-gray-900">Billing</h2>
-                  </div>
-                  <div className="p-8 text-center">
-                    <p className="text-sm text-gray-500">No billing information available.</p>
-                  </div>
+                <div className="p-8 text-center">
+                  <p className="text-sm text-gray-500">No billing information available.</p>
                 </div>
               )
             }
@@ -1221,6 +1219,8 @@ export default function Billing() {
               )
             })
           })()}
+            </div>
+          </div>
         </div>
 
         {/* Payment Method */}
