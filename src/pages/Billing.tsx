@@ -843,9 +843,12 @@ export default function Billing() {
           ) : (() => {
             // Filter out recurring billing schemas if subscription is canceled
             const filteredSchemas = billingSchemas.filter((schema) => {
-              if (schema.frequency === 'per month' && subscription?.status === 'canceled') {
-                return false
+              // For recurring payments (per month), check if subscription is canceled
+              if (schema.frequency === 'per month') {
+                // Filter out if subscription exists and status is 'canceled'
+                return !(subscription?.status === 'canceled')
               }
+              // Always show one-time payments
               return true
             })
 
