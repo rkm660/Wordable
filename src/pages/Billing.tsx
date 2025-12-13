@@ -19,14 +19,10 @@ import { useProject } from '../contexts/ProjectContext'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
-// Note: For frontend Stripe.js, we need the PUBLISHABLE key (pk_test_...), not the secret key (sk_test_...)
-// The secret key should only be used on the backend. If using STRIPE_SECRET_KEY, ensure it's the publishable key value.
-// In Vite, env vars must be prefixed with VITE_ to be accessible in the frontend
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || import.meta.env.VITE_STRIPE_SECRET_KEY
 if (!stripePublishableKey) {
   console.warn('Stripe publishable key not found. Please set VITE_STRIPE_PUBLISHABLE_KEY or VITE_STRIPE_SECRET_KEY in your environment variables.')
 }
-// loadStripe returns a Promise that resolves to a Stripe instance
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
 // API Invoice response type
@@ -52,7 +48,6 @@ interface ApiInvoice {
   }>
 }
 
-// Frontend Invoice type
 interface Invoice {
   id: string
   date: Date
@@ -70,7 +65,6 @@ interface Invoice {
   }>
 }
 
-// Subscription types
 interface SubscriptionItem {
   price_id: string
   product_name: string
@@ -92,7 +86,6 @@ interface Subscription {
   open_invoice_url: string | null
 }
 
-// Billing schema from API (metadata only, items come from Stripe)
 interface BillingSchema {
   id: number
   invoice_title: string
@@ -163,7 +156,6 @@ function PaymentForm({
     }
 
     try {
-      // Create payment method using Stripe.js
       const { error: createError, paymentMethod } = await stripe.createPaymentMethod({
         type: 'card',
         card: cardElement,
@@ -182,7 +174,6 @@ function PaymentForm({
         return
       }
 
-      // Call the success callback with the payment method ID
       onSuccess(paymentMethod.id)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred.')
@@ -257,34 +248,26 @@ function PaymentForm({
 
 export default function Billing() {
   const { selectedProject } = useProject()
-  
-  // Check if project is before "quoted" stage - redirect to overview if so (queued, assigned, scoped)
+  const { getAccessTokenSilently } = useAuth0()
+
+  // Check if project is before "quoted" stage - redirect to overview if so
   const lifecycleStage = selectedProject ? mapStatusToLifecycleStage(selectedProject.status) : null
   const stageIndex = lifecycleStage ? getStageIndex(lifecycleStage) : -1
-  // "quoted" is at index 3, so redirect if index < 3 (queued, assigned, scoped)
   const isBeforeQuoted = lifecycleStage && stageIndex < 3
-  
+
   if (isBeforeQuoted) {
     return <Navigate to="/overview" replace />
   }
-  
+
+  // State: Billing data
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(true)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
   const [billingSchemas, setBillingSchemas] = useState<BillingSchema[]>([])
   const [isLoadingBillingSchemas, setIsLoadingBillingSchemas] = useState(true)
-  
-  // Find invoice using active_invoice_id from schema, or fallback to open/paid invoice
-  const getInvoiceForSchema = (schema: BillingSchema) => {
-    if (schema.active_invoice_id) {
-      return invoices.find(inv => inv.id === schema.active_invoice_id)
-    }
-    return invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
-  }
-  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
-  const [showCardForm, setShowCardForm] = useState(false)
-  const { getAccessTokenSilently } = useAuth0()
+
+  // State: Payment method
   const [savedCard, setSavedCard] = useState<{
     last4: string
     brand: string
@@ -292,10 +275,22 @@ export default function Billing() {
     expiryYear: number
     paymentMethodId: string
   } | null>(null)
-  const [isRemovingCard, setIsRemovingCard] = useState(false)
   const [isLoadingPaymentMethod, setIsLoadingPaymentMethod] = useState(true)
+  const [showCardForm, setShowCardForm] = useState(false)
+  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false)
+  const [isRemovingCard, setIsRemovingCard] = useState(false)
+
+  // State: Autopay
   const [autopay, setAutopay] = useState(false)
   const [isLoadingAutopay, setIsLoadingAutopay] = useState(false)
+
+  // Find invoice using active_invoice_id from schema, or fallback to open/paid invoice
+  const getInvoiceForSchema = (schema: BillingSchema) => {
+    if (schema.active_invoice_id) {
+      return invoices.find(inv => inv.id === schema.active_invoice_id)
+    }
+    return invoices.find(inv => inv.status === 'open' || inv.status === 'paid')
+  }
 
   // Fetch payment method details
   const fetchPaymentMethod = useCallback(async (paymentMethodId: string) => {
@@ -319,17 +314,14 @@ export default function Billing() {
         const errorData = await response.json().catch(() => ({}))
         const errorDetail = errorData.detail || 'Failed to fetch payment method'
         
-        // Handle specific error cases
         if (response.status === 401) {
           throw new Error('Authentication required. Please log in again.')
         } else if (response.status === 500 && errorDetail.includes('Stripe is not configured')) {
           throw new Error('Payment processing is temporarily unavailable. Please contact support.')
         } else if (response.status === 404 && errorDetail.includes('Payment method not found')) {
-          // Payment method not found - this is okay, just return null
           setSavedCard(null)
           return
         } else if (response.status === 400 && errorDetail.includes('Stripe error')) {
-          // Invalid payment_method_id format - this is okay, just return null
           setSavedCard(null)
           return
         }
@@ -353,7 +345,6 @@ export default function Billing() {
       }
     } catch (error) {
       console.error('Error fetching payment method:', error)
-      // Don't show error toast - payment method might not exist yet
       setSavedCard(null)
     }
   }, [getAccessTokenSilently])
@@ -374,7 +365,6 @@ export default function Billing() {
           },
         })
 
-        // First, get the project to check if it has a payment_method_id
         const projectResponse = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
           method: 'GET',
           headers: {
@@ -391,7 +381,6 @@ export default function Billing() {
             setSavedCard(null)
           }
         } else {
-          // Handle error responses according to API spec
           const errorData = await projectResponse.json().catch(() => ({}))
           const errorDetail = errorData.detail || 'Failed to fetch project'
           
@@ -451,7 +440,6 @@ export default function Billing() {
           const mappedInvoices: Invoice[] = data.invoices
             .filter((apiInvoice: ApiInvoice) => apiInvoice.status !== 'draft' && apiInvoice.status !== 'void')
             .map((apiInvoice: ApiInvoice) => {
-              // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
               const statusMap: Record<string, 'paid' | 'pending' | 'open' | 'failed'> = {
                 'paid': 'paid',
                 'open': 'open',
