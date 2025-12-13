@@ -446,9 +446,9 @@ export default function Billing() {
       if (response.ok) {
         const data = await response.json()
         if (data.success && data.invoices) {
-          // Map API invoices to frontend Invoice format, filtering out draft invoices
+          // Map API invoices to frontend Invoice format, filtering out draft and void invoices
           const mappedInvoices: Invoice[] = data.invoices
-            .filter((apiInvoice: ApiInvoice) => apiInvoice.status !== 'draft')
+            .filter((apiInvoice: ApiInvoice) => apiInvoice.status !== 'draft' && apiInvoice.status !== 'void')
             .map((apiInvoice: ApiInvoice) => {
               // Map status: keep 'open' and 'pending' separate, 'paid' -> 'paid', others -> 'failed'
               let status: 'paid' | 'pending' | 'open' | 'failed' = 'pending'
