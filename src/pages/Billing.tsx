@@ -621,7 +621,8 @@ export default function Billing() {
         try {
           const data = JSON.parse(text)
           // API returns a single schema object or null
-          if (data) {
+          // If invoice_title is empty, treat as no billing data
+          if (data && data.invoice_title && data.invoice_title.trim() !== '') {
             setBillingSchemas([data])
           } else {
             setBillingSchemas([])
@@ -873,14 +874,18 @@ export default function Billing() {
               </div>
             </div>
           ) : (() => {
-            // Filter out recurring billing schemas if subscription is canceled
+            // Filter out schemas with empty invoice_title or canceled subscriptions
             const filteredSchemas = billingSchemas.filter((schema) => {
+              // Filter out if invoice_title is empty
+              if (!schema.invoice_title || schema.invoice_title.trim() === '') {
+                return false
+              }
               // For recurring payments (per month), check if subscription is canceled
               if (schema.frequency === 'per month') {
                 // Filter out if subscription exists and status is 'canceled'
                 return !(subscription?.status === 'canceled')
               }
-              // Always show one-time payments
+              // Always show one-time payments with valid invoice_title
               return true
             })
 
