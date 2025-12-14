@@ -689,7 +689,7 @@ export default function Billing() {
     }
   }, [subscription, fetchAutopay])
 
-  // Update autopay status with optimistic UI
+  // Update autopay status
   const handleToggleAutopay = async () => {
     if (!selectedProject?.id || !subscription) return
 
@@ -706,11 +706,6 @@ export default function Billing() {
       return
     }
 
-    // Store previous state for potential revert
-    const previousAutopay = autopay
-
-    // Optimistically update UI immediately (no lag)
-    setAutopay(newAutopay)
     setIsLoadingAutopay(true)
 
     try {
@@ -729,7 +724,6 @@ export default function Billing() {
         const data = await response.json()
         if (data.success) {
           const autopayValue = data.autopay_enabled || false
-          // Update with server response (in case it differs)
           setAutopay(autopayValue)
           // Update cache
           const cacheKey = getCacheKey(selectedProject.id, 'autopay')
@@ -740,10 +734,6 @@ export default function Billing() {
             style: toastStyles,
             icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
           })
-        } else {
-          // Server returned success: false, revert
-          setAutopay(previousAutopay)
-          throw new Error('Failed to update autopay')
         }
       } else {
         const errorData = await response.json().catch(() => ({}))
@@ -751,8 +741,6 @@ export default function Billing() {
         throw new Error(errorDetail)
       }
     } catch (error) {
-      // Revert to previous state on error
-      setAutopay(previousAutopay)
       const errorMessage = handleApiError(error, 'Error updating autopay:')
       toast.error(errorMessage, {
         duration: 5000,
@@ -760,6 +748,8 @@ export default function Billing() {
         style: toastStyles,
         icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
       })
+      // Revert to previous state on error
+      setAutopay(!newAutopay)
     } finally {
       setIsLoadingAutopay(false)
     }
