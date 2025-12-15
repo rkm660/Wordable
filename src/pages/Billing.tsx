@@ -1005,7 +1005,7 @@ export default function Billing() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Billing</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Manage your subscription, payment methods, and billing history
+          Manage your payments, card on file, and billing history
         </p>
       </div>
 
@@ -1044,7 +1044,7 @@ export default function Billing() {
               return (
                 <>
                   <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                    <h2 className="text-xl font-semibold text-gray-900">Billing</h2>
+                    <h2 className="text-xl font-semibold text-gray-900">Make Payment</h2>
                   </div>
                   <div className="p-4 md:p-8">
                     <div className="text-center">
