@@ -1448,7 +1448,6 @@ export default function Billing() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-6 flex-1 min-w-0">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 mb-1">{invoice.description}</p>
                       <div className="flex items-center space-x-2 text-xs text-gray-500">
                         <span className="font-mono">{invoice.invoiceNumber}</span>
                         <span>•</span>
