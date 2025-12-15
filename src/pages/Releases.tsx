@@ -219,7 +219,11 @@ export default function Releases() {
         ) : (
           <div className="divide-y divide-gray-200">
             {releases.map((release) => (
-            <div key={release.id} className="p-6 hover:bg-gray-50 transition-colors">
+            <div 
+              key={release.id} 
+              onClick={() => setExpandedRelease(expandedRelease === release.id ? null : release.id)}
+              className="p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+            >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3 mb-2">
@@ -261,15 +265,13 @@ export default function Releases() {
                 </div>
 
                 <div className="ml-4 flex items-center space-x-2">
-                  <button
-                    onClick={() =>
-                      setExpandedRelease(expandedRelease === release.id ? null : release.id)
-                    }
-                    className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-                    title={expandedRelease === release.id ? 'Hide details' : 'Show details'}
-                  >
-                    <DocumentTextIcon className="h-5 w-5" />
-                  </button>
+                  <DocumentTextIcon 
+                    className={`h-5 w-5 transition-transform ${
+                      expandedRelease === release.id 
+                        ? 'text-gray-600 rotate-180' 
+                        : 'text-gray-400'
+                    }`}
+                  />
                 </div>
               </div>
             </div>
