@@ -377,7 +377,7 @@ export default function Integrations() {
   const pageHeader = (
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 hidden md:block">
           Connect third-party tools and services required for your app
         </p>
       </div>

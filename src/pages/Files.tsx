@@ -321,7 +321,7 @@ export default function Files() {
     <div className="space-y-8 pb-8">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Files</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 hidden md:block">
           View and manage your project files
         </p>
       </div>

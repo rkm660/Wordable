@@ -266,7 +266,7 @@ export default function Monitoring() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+          <p className="mt-1 text-sm text-gray-500 hidden md:block">Track the status and performance of all services</p>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">Loading monitoring data...</p>
@@ -280,7 +280,7 @@ export default function Monitoring() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-          <p className="mt-1 text-sm text-gray-500">Track the status and performance of all services</p>
+          <p className="mt-1 text-sm text-gray-500 hidden md:block">Track the status and performance of all services</p>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
           <p className="text-sm text-gray-500">No monitoring data available for this project.</p>
@@ -293,7 +293,7 @@ export default function Monitoring() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Monitoring</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 hidden md:block">
           Track the status and performance of all services
         </p>
       </div>
