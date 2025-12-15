@@ -53,7 +53,19 @@ export default function Home() {
     
     // Navigate after all animations complete
     setTimeout(() => {
-      loginWithRedirect()
+      // Force account picker in dev/testing
+      // Set VITE_FORCE_ACCOUNT_PICKER=true in .env for dev/testing
+      const forceAccountPicker = import.meta.env.VITE_FORCE_ACCOUNT_PICKER === 'true'
+      
+      loginWithRedirect(
+        forceAccountPicker
+          ? {
+              authorizationParams: {
+                prompt: 'select_account'
+              }
+            }
+          : undefined
+      )
     }, 1300) // Total animation time: 500ms rotation + 800ms explode
   }
 
