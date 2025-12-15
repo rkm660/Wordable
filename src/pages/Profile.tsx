@@ -8,6 +8,7 @@ import {
   BuildingOfficeIcon,
   PhoneIcon,
   GlobeAltIcon,
+  DocumentTextIcon,
   PencilIcon,
   CheckIcon,
   CheckCircleIcon,
@@ -586,16 +587,24 @@ export default function Profile() {
                 Bio
               </label>
               {isEditing ? (
-                <textarea
-                  id="bio"
-                  rows={4}
-                  value={profile.bio}
-                  onChange={(e) => handleInputChange('bio', e.target.value)}
-                  placeholder="Enter bio"
-                  className="block w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white resize-none"
-                />
+                <div className="relative">
+                  <div className="absolute top-3 left-3 flex items-start pointer-events-none">
+                    <DocumentTextIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <textarea
+                    id="bio"
+                    rows={4}
+                    value={profile.bio}
+                    onChange={(e) => handleInputChange('bio', e.target.value)}
+                    placeholder="Enter bio"
+                    className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white resize-none"
+                  />
+                </div>
               ) : (
-                <p className="text-gray-900">{profile.bio || <span className="text-gray-400 italic">Enter bio</span>}</p>
+                <div className="flex items-start space-x-2 text-gray-900">
+                  <DocumentTextIcon className="h-5 w-5 text-gray-400 mt-0.5 flex-shrink-0" />
+                  <p className="flex-1">{profile.bio || <span className="text-gray-400 italic">Enter bio</span>}</p>
+                </div>
               )}
             </div>
           </div>
