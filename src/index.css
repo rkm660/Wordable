@@ -314,3 +314,44 @@ body {
 .max-h-96.overflow-y-auto::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* Rainbow Wave Animation for "Bring your ideas to life." */
+.magic-text-wave {
+  background: linear-gradient(
+    90deg,
+    #ff0000 0%,
+    #ff7f00 14.28%,
+    #ffff00 28.56%,
+    #00ff00 42.84%,
+    #0000ff 57.12%,
+    #4b0082 71.4%,
+    #9400d3 85.68%,
+    #ff0000 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+  animation: rainbow-wave 3s ease-in-out infinite;
+  transition: all 0.3s ease;
+}
+
+.group:hover .magic-text-wave {
+  animation: rainbow-wave 1.5s ease-in-out infinite;
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 8px rgba(255, 0, 255, 0.5));
+}
+
+@keyframes rainbow-wave {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
