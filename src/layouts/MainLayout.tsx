@@ -1121,11 +1121,11 @@ export default function MainLayout() {
           {/* Preview Production Button */}
           <button
             onClick={() => window.open('https://app.lively.com', '_blank')}
-            className="flex items-center space-x-1.5 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+            className="flex items-center space-x-2 px-3 py-1.5 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-xs"
             title="Preview production"
           >
             <EyeIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Preview</span>
+            <span>Preview</span>
           </button>
           
           {/* Notifications */}

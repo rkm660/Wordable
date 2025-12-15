@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { API_BASE_URL } from '../utils/constants'
 import {
-  RocketLaunchIcon,
   EyeIcon,
   CheckCircleIcon,
   ClockIcon,
@@ -140,26 +139,6 @@ export default function Releases() {
   const [isLoading, setIsLoading] = useState(true)
   const [expandedRelease, setExpandedRelease] = useState<string | null>(null)
 
-  const handleGoLive = () => {
-    if (!confirm('Are you sure you want to deploy this version?')) {
-      return
-    }
-    
-    toast.success('Your engineer will deploy this release to production!', {
-      duration: 5000,
-      position: 'top-right',
-      style: {
-        background: '#ffffff',
-        color: '#111827',
-        padding: '12px 16px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-      },
-      icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
-    })
-  }
-
   const fetchReleases = useCallback(async () => {
     if (!selectedProject?.id) {
       setIsLoading(false)
@@ -251,15 +230,6 @@ export default function Releases() {
                       </span>
                       <span className={getStatusBadge(release.status)}>{getStatusLabel(release.status)}</span>
                     </div>
-                    {release.status === 'draft' && (
-                      <button
-                        onClick={handleGoLive}
-                        className="flex items-center space-x-2 px-3 py-1.5 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-xs ml-4"
-                      >
-                        <RocketLaunchIcon className="h-4 w-4" />
-                        <span>Go Live</span>
-                      </button>
-                    )}
                   </div>
 
                   <p className="text-sm text-gray-700 mb-3">{release.description}</p>
