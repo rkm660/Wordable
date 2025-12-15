@@ -8,10 +8,10 @@ import {
   XCircleIcon,
   CalendarIcon,
   DocumentTextIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
-import { XMarkIcon } from '@heroicons/react/24/outline'
 
 interface ApiRelease {
   id: number

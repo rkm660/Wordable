@@ -2,7 +2,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { toast } from 'react-hot-toast'
 import { useRef, useState, useCallback } from 'react'
 import { XCircleIcon } from '@heroicons/react/24/outline'
-import { API_BASE_URL } from '../utils/constants'
+import { API_BASE_URL, isNetworkError } from '../utils/constants'
 
 interface UserCreatePayload {
   auth_zero_user_id: string
@@ -76,14 +76,9 @@ export const useUser = () => {
 
       if (!response.ok) {
         const errorDetail = data.message || data.detail || ''
-        const isNetworkError =
-          errorDetail.includes('Token verification failed') ||
-          errorDetail.includes('HTTPSConnectionPool') ||
-          errorDetail.includes('Max retries exceeded') ||
-          errorDetail.includes('NameResolutionError') ||
-          errorDetail.includes('Failed to resolve')
+        const isNetworkErr = isNetworkError(errorDetail)
 
-        if (isNetworkError) {
+        if (isNetworkErr) {
           hasCreatedUser.current = false
           throw new Error('Network error')
         }
@@ -97,17 +92,9 @@ export const useUser = () => {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create user account. Please try again.'
       
       // Only show toast for non-network errors
-      const isNetworkError =
-        errorMessage.includes('Token verification failed') ||
-        errorMessage.includes('HTTPSConnectionPool') ||
-        errorMessage.includes('Max retries exceeded') ||
-        errorMessage.includes('NameResolutionError') ||
-        errorMessage.includes('Failed to resolve') ||
-        errorMessage.includes('Failed to fetch') ||
-        errorMessage.includes('NetworkError') ||
-        errorMessage === 'Network error'
+      const isNetworkErr = isNetworkError(errorMessage)
 
-      if (!isNetworkError) {
+      if (!isNetworkErr) {
         toast.error(errorMessage, {
           duration: 5000,
           position: 'top-right',
@@ -160,14 +147,9 @@ export const useUser = () => {
 
       if (!response.ok) {
         const errorDetail = (data as any).message || (data as any).detail || ''
-        const isNetworkError =
-          errorDetail.includes('Token verification failed') ||
-          errorDetail.includes('HTTPSConnectionPool') ||
-          errorDetail.includes('Max retries exceeded') ||
-          errorDetail.includes('NameResolutionError') ||
-          errorDetail.includes('Failed to resolve')
+        const isNetworkErr = isNetworkError(errorDetail)
 
-        if (isNetworkError) {
+        if (isNetworkErr) {
           setUserLoading(false)
           return null
         }
@@ -186,16 +168,9 @@ export const useUser = () => {
       const errorMessage = error instanceof Error ? error.message : ''
       
       // Don't show toast for 404 (user not found) or network errors
-      const isNetworkError =
-        errorMessage.includes('Token verification failed') ||
-        errorMessage.includes('HTTPSConnectionPool') ||
-        errorMessage.includes('Max retries exceeded') ||
-        errorMessage.includes('NameResolutionError') ||
-        errorMessage.includes('Failed to resolve') ||
-        errorMessage.includes('Failed to fetch') ||
-        errorMessage.includes('NetworkError')
+      const isNetworkErr = isNetworkError(errorMessage)
 
-      if (!errorMessage.includes('404') && !isNetworkError) {
+      if (!errorMessage.includes('404') && !isNetworkErr) {
         toast.error('Failed to load user data. Please try again.', {
           duration: 5000,
           position: 'top-right',
@@ -246,14 +221,9 @@ export const useUser = () => {
 
       if (!response.ok) {
         const errorDetail = (data as any).message || (data as any).detail || ''
-        const isNetworkError =
-          errorDetail.includes('Token verification failed') ||
-          errorDetail.includes('HTTPSConnectionPool') ||
-          errorDetail.includes('Max retries exceeded') ||
-          errorDetail.includes('NameResolutionError') ||
-          errorDetail.includes('Failed to resolve')
+        const isNetworkErr = isNetworkError(errorDetail)
 
-        if (isNetworkError) {
+        if (isNetworkErr) {
           throw new Error('Network error')
         }
 

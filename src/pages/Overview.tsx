@@ -24,60 +24,8 @@ import {
   isPreLaunchStatus,
   isCompletedStatus,
 } from '../utils/projectStatus'
-
-type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
-
-interface Card {
-  id: string
-  title: string
-  description?: string
-  category: CardCategory
-}
-
-interface List {
-  id: string
-  name: string
-  cards: Card[]
-}
-
-interface ApiTask {
-  id: number
-  created_at: string
-  updated_at: string
-  trello_board_id: string
-  name: string
-  description: string | null
-  category: string
-  status: string
-  project_id: number
-}
-
-interface ApiTasksResponse {
-  success: boolean
-  count: number
-  tasks: ApiTask[]
-  detail?: string
-}
-
-// Map API status to list ID
-const statusToListId = (status: string): string => {
-  const normalized = status.toLowerCase().trim()
-  if (normalized === 'to do' || normalized === 'todo') return 'todo'
-  if (normalized === 'in progress' || normalized === 'in-progress') return 'in-progress'
-  if (normalized === 'testing' || normalized === 'test') return 'testing'
-  if (normalized === 'done' || normalized === 'completed' || normalized === 'complete') return 'done'
-  return 'todo'
-}
-
-// Map API category to component category type
-const mapCategory = (apiCategory: string): CardCategory => {
-  const normalized = apiCategory.toLowerCase().trim()
-  if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
-  if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
-  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'data'
-  if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
-  return 'feature'
-}
+import type { List, ApiTasksResponse } from '../types/tasks'
+import { statusToListId, mapCategory } from '../utils/taskUtils'
 
 interface ApiBlocker {
   id: number

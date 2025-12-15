@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { TrashIcon, DocumentIcon, PhotoIcon, DocumentTextIcon, ArrowDownTrayIcon, FolderIcon, Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline'
 import { useProject } from '../contexts/ProjectContext'
-import toast from 'react-hot-toast'
+import { toast } from 'react-hot-toast'
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { API_BASE_URL } from '../utils/constants'
 

@@ -4,15 +4,8 @@ import { ArrowPathIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { API_BASE_URL } from '../utils/constants'
-
-type CardCategory = 'feature' | 'enhancement' | 'fix' | 'design' | 'data'
-
-interface Card {
-  id: string
-  title: string
-  description?: string
-  category: CardCategory
-}
+import type { CardCategory, List, ApiTasksResponse } from '../types/tasks'
+import { statusToListId, mapCategory } from '../utils/taskUtils'
 
 const categoryColors: Record<CardCategory, { bg: string; border: string; text: string; label: string }> = {
   feature: {
@@ -45,52 +38,6 @@ const categoryColors: Record<CardCategory, { bg: string; border: string; text: s
     text: 'text-emerald-700',
     label: 'Data'
   }
-}
-
-interface List {
-  id: string
-  name: string
-  cards: Card[]
-}
-
-interface ApiTask {
-  id: number
-  created_at: string
-  updated_at: string
-  trello_board_id: string
-  name: string
-  description: string | null
-  category: string
-  status: string
-  project_id: number
-}
-
-interface ApiTasksResponse {
-  success: boolean
-  count: number
-  tasks: ApiTask[]
-}
-
-// Map API status to list ID
-const statusToListId = (status: string): string => {
-  const normalized = status.toLowerCase().trim()
-  if (normalized === 'to do' || normalized === 'todo') return 'todo'
-  if (normalized === 'in progress' || normalized === 'in-progress') return 'in-progress'
-  if (normalized === 'testing' || normalized === 'test') return 'testing'
-  if (normalized === 'done' || normalized === 'completed' || normalized === 'complete') return 'done'
-  // Default to 'todo' if status doesn't match
-  return 'todo'
-}
-
-// Map API category to component category type
-const mapCategory = (apiCategory: string): CardCategory => {
-  const normalized = apiCategory.toLowerCase().trim()
-  if (normalized.includes('bug') || normalized.includes('fix')) return 'fix'
-  if (normalized.includes('design') || normalized.includes('ui') || normalized.includes('ux')) return 'design'
-  if (normalized.includes('content') || normalized.includes('data') || normalized.includes('documentation')) return 'data'
-  if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
-  // Default to 'feature' for everything else (backend, frontend, feature, etc.)
-  return 'feature'
 }
 
 // Initialize empty lists structure

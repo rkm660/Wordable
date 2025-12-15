@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode } from 'react'
 
-interface Project {
+export interface Project {
   id: number
   owner_id: string
   name: string

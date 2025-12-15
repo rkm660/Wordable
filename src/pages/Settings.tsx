@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
+import type { Project } from '../contexts/ProjectContext'
 import { API_BASE_URL } from '../utils/constants'
 
 interface NotificationPreferences {
@@ -41,19 +42,6 @@ interface ApiConfiguration {
   id: number
   setting_name: string
   setting_value: string
-}
-
-interface Project {
-  id: number
-  owner_id: string
-  name: string
-  description: string
-  requirements: string
-  existing_link: string | null
-  specified_launch_date: string | null
-  estimated_launch_date: string | null
-  status: string | null
-  created_at: string
 }
 
 interface ProjectsResponse {

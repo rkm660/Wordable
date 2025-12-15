@@ -31,8 +31,10 @@ import {
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 import SupportTicketModal from '../components/SupportTicketModal'
-import { API_BASE_URL } from '../utils/constants'
+import { API_BASE_URL, classNames, isNetworkError } from '../utils/constants'
 import { normalizeStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
+import { mockEngineer } from '../utils/mockData'
+import type { Project } from '../contexts/ProjectContext'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -46,40 +48,10 @@ const navigation = [
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(' ')
-}
-
-interface Project {
-  id: number
-  owner_id: string
-  name: string
-  description: string
-  requirements: string
-  existing_link: string | null
-  specified_launch_date: string | null
-  estimated_launch_date: string | null
-  status: string | null
-  lifecycle_stage?: string | null // 'queued' | 'assigned' | 'scoped' | 'quoted' | 'approved' | 'in-progress'
-  created_at: string
-  monitoring_summary?: {
-    title: string
-    description: string
-  }
-}
-
 interface ProjectsResponse {
   success: boolean
   count: number
   projects: Project[]
-}
-
-// Mock engineer data - replace with actual API call
-const mockEngineer = {
-  name: 'Rahul Matta',
-  avatar: 'https://muzvxsbjudxshkvpfqgv.supabase.co/storage/v1/object/public/general/engineer.jpeg',
-  rating: 4.9,
-  reviews: 127,
 }
 
 export default function MainLayout() {
@@ -444,16 +416,9 @@ export default function MainLayout() {
       } catch (tokenError) {
         // Handle Auth0 token errors (network issues, etc.)
         const tokenErrorMessage = tokenError instanceof Error ? tokenError.message : ''
-        const isNetworkError =
-          tokenErrorMessage.includes('Failed to fetch') ||
-          tokenErrorMessage.includes('NetworkError') ||
-          tokenErrorMessage.includes('Network request failed') ||
-          tokenErrorMessage.includes('NameResolutionError') ||
-          tokenErrorMessage.includes('HTTPSConnectionPool') ||
-          tokenErrorMessage.includes('Max retries exceeded') ||
-          tokenErrorMessage.includes('Token verification failed')
+        const isNetworkErr = isNetworkError(tokenErrorMessage)
 
-        const userFriendlyMessage = isNetworkError
+        const userFriendlyMessage = isNetworkErr
           ? 'Unable to connect. Please check your internet connection and try again.'
           : 'Failed to authenticate. Please try again.'
 
