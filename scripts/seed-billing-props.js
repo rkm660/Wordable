@@ -47,8 +47,8 @@ const billingItems = [
     item_price: 10.00,
   },
   {
-    item_category: 'Engineering & Support',
-    item_title: 'Engineering & Support',
+    item_category: 'Engineering Services',
+    item_title: 'Engineering Services',
     item_price: 250.00,
   },
 ]
