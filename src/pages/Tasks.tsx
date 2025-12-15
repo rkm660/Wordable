@@ -214,11 +214,11 @@ export default function Tasks() {
               </div>
             </div>
           ) : (
-            <div className="flex gap-4 h-full pb-4">
+            <div className="flex md:flex-row flex-row overflow-x-auto md:overflow-x-visible gap-4 h-full pb-4 md:pb-4">
               {lists.map((list) => (
                 <div
                   key={list.id}
-                  className="flex-1 bg-gray-100 rounded-lg p-4 flex flex-col min-w-0"
+                  className="flex-1 md:flex-1 min-w-[280px] md:min-w-0 bg-gray-100 rounded-lg p-4 flex flex-col"
                 >
                   <h2 className="text-sm font-semibold text-gray-900 mb-4">
                     {list.name} {list.cards.length > 0 && `(${list.cards.length})`}
