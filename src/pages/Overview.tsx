@@ -583,7 +583,7 @@ export default function Overview() {
         fetchActivities(),
         fetchQueueNumber(),
       ])
-      toast.success('Overview refreshed', {
+      toast.success('Project refreshed', {
         duration: 5000,
         position: 'top-right',
         style: {

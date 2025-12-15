@@ -1083,120 +1083,124 @@ export default function MainLayout() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Preview Button */}
-          <button
-            onClick={() => window.open('https://app.lively.com', '_blank')}
-            className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
-            title="Preview App"
-          >
-            <EyeIcon className="h-6 w-6 text-gray-600" />
-          </button>
-          
-          {/* Notifications */}
-          <Menu as="div" className="relative">
-            <div>
-              <Menu.Button 
-                onClick={() => fetchNotifications()}
+          {!isNewProjectOpen && (
+            <>
+              {/* Preview Button */}
+              <button
+                onClick={() => window.open('https://app.lively.com', '_blank')}
                 className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
+                title="Preview App"
               >
-                <span className="sr-only">View notifications</span>
-                <BellIcon className="h-6 w-6 text-gray-600" />
-                {unreadCount > 0 && (
-                  <span className={`absolute top-0 right-0 flex items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white ${unreadCount > 9 ? 'h-5 w-5 px-0.5' : 'h-4 w-4'}`}>
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </Menu.Button>
-            </div>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="transform opacity-0 scale-95"
-              enterTo="transform opacity-100 scale-100"
-              leave="transition ease-in duration-75"
-              leaveFrom="transform opacity-100 scale-100"
-              leaveTo="transform opacity-0 scale-95"
-            >
-              <Menu.Items className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
-                <div className="px-4 py-2 border-b border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                <EyeIcon className="h-6 w-6 text-gray-600" />
+              </button>
+              
+              {/* Notifications */}
+              <Menu as="div" className="relative">
+                <div>
+                  <Menu.Button 
+                    onClick={() => fetchNotifications()}
+                    className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
+                  >
+                    <span className="sr-only">View notifications</span>
+                    <BellIcon className="h-6 w-6 text-gray-600" />
                     {unreadCount > 0 && (
-                      <span className="text-xs text-gray-500">{unreadCount} unread</span>
+                      <span className={`absolute top-0 right-0 flex items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white ${unreadCount > 9 ? 'h-5 w-5 px-0.5' : 'h-4 w-4'}`}>
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
                     )}
-                  </div>
+                  </Menu.Button>
                 </div>
-                <div className="max-h-96 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <div className="px-4 py-8 text-center">
-                      <BellIcon className="mx-auto h-8 w-8 text-gray-400" />
-                      <p className="mt-2 text-sm text-gray-500">No notifications</p>
-                    </div>
-                  ) : (
-                    notifications.map((notification) => (
-                      <Menu.Item key={notification.id}>
-                        {({ active, close }) => (
-                          <div
-                            onClick={async () => {
-                              await handleNotificationClick(notification)
-                              close()
-                            }}
-                            className={classNames(
-                              active ? 'bg-gray-50' : '',
-                              !notification.read ? 'bg-primary-50/30' : '',
-                              'px-4 py-3 border-b border-gray-100 last:border-b-0 cursor-pointer hover:bg-gray-50 transition-colors'
-                            )}
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className={classNames(
-                                'flex-shrink-0 w-2 h-2 rounded-full mt-2',
-                                !notification.read ? 'bg-primary-600' : 'bg-transparent'
-                              )} />
-                              <div className="flex-1 min-w-0">
-                                <p className={classNames(
-                                  'text-sm',
-                                  !notification.read ? 'font-semibold text-gray-900' : 'text-gray-700'
-                                )}>
-                                  {notification.message}
-                                </p>
-                                <p className="text-xs text-gray-500 mt-0.5">{notification.time}</p>
-                              </div>
-                            </div>
-                          </div>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-200"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
+                    <div className="px-4 py-2 border-b border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                        {unreadCount > 0 && (
+                          <span className="text-xs text-gray-500">{unreadCount} unread</span>
                         )}
-                      </Menu.Item>
-                    ))
-                  )}
-                </div>
-                {notifications.length > 0 && (
-                  <div className="px-4 py-2 border-t border-gray-200 space-y-2">
-                    {unreadCount > 0 && (
-                    <button 
-                      onClick={handleMarkAllAsRead}
-                      className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
-                    >
-                      Mark all as read
-                    </button>
-                    )}
-                    <Menu.Item>
-                      {({ close }) => (
-                        <Link
-                          to="/notifications"
-                          onClick={close}
-                          className="block w-full text-center text-xs font-medium text-gray-600 hover:text-gray-900"
-                        >
-                          View all
-                        </Link>
+                      </div>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-8 text-center">
+                          <BellIcon className="mx-auto h-8 w-8 text-gray-400" />
+                          <p className="mt-2 text-sm text-gray-500">No notifications</p>
+                        </div>
+                      ) : (
+                        notifications.map((notification) => (
+                          <Menu.Item key={notification.id}>
+                            {({ active, close }) => (
+                              <div
+                                onClick={async () => {
+                                  await handleNotificationClick(notification)
+                                  close()
+                                }}
+                                className={classNames(
+                                  active ? 'bg-gray-50' : '',
+                                  !notification.read ? 'bg-primary-50/30' : '',
+                                  'px-4 py-3 border-b border-gray-100 last:border-b-0 cursor-pointer hover:bg-gray-50 transition-colors'
+                                )}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <div className={classNames(
+                                    'flex-shrink-0 w-2 h-2 rounded-full mt-2',
+                                    !notification.read ? 'bg-primary-600' : 'bg-transparent'
+                                  )} />
+                                  <div className="flex-1 min-w-0">
+                                    <p className={classNames(
+                                      'text-sm',
+                                      !notification.read ? 'font-semibold text-gray-900' : 'text-gray-700'
+                                    )}>
+                                      {notification.message}
+                                    </p>
+                                    <p className="text-xs text-gray-500 mt-0.5">{notification.time}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </Menu.Item>
+                        ))
                       )}
-                    </Menu.Item>
-                  </div>
-                )}
-              </Menu.Items>
-            </Transition>
-          </Menu>
+                    </div>
+                    {notifications.length > 0 && (
+                      <div className="px-4 py-2 border-t border-gray-200 space-y-2">
+                        {unreadCount > 0 && (
+                        <button 
+                          onClick={handleMarkAllAsRead}
+                          className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700"
+                        >
+                          Mark all as read
+                        </button>
+                        )}
+                        <Menu.Item>
+                          {({ close }) => (
+                            <Link
+                              to="/notifications"
+                              onClick={close}
+                              className="block w-full text-center text-xs font-medium text-gray-600 hover:text-gray-900"
+                            >
+                              View all
+                            </Link>
+                          )}
+                        </Menu.Item>
+                      </div>
+                    )}
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+            </>
+          )}
 
           {/* Profile Menu */}
-        <Menu as="div" className="relative">
+          <Menu as="div" className="relative">
           <div>
             <Menu.Button className="flex items-center rounded-full bg-white text-sm p-2 -m-2 min-h-[44px] min-w-[44px] justify-center">
               <span className="sr-only">Open user menu</span>
