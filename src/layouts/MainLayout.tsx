@@ -1584,7 +1584,7 @@ export default function MainLayout() {
             isNewProjectOpen ? 'h-full flex flex-col' : ''
           )}>
             {isNewProjectOpen ? (
-              <div className="mx-auto max-w-4xl w-full h-full flex flex-col">
+              <div className="mx-auto max-w-4xl md:max-w-4xl w-full h-full flex flex-col">
                 {/* Close Button - Hidden when no projects exist (hard redirect) */}
                 {projects.length > 0 && (
                 <div className="flex justify-end pb-4 flex-shrink-0">
@@ -1600,34 +1600,34 @@ export default function MainLayout() {
                 
                 {/* Project Name Title */}
                 {projectFormData.projectName && (
-                  <div className="flex justify-center pb-6 flex-shrink-0">
-                    <h1 className="text-3xl font-bold text-gray-900">
+                  <div className="flex justify-center pb-4 md:pb-6 flex-shrink-0">
+                    <h1 className="text-xl md:text-3xl font-bold text-gray-900 text-center px-4">
                       {projectFormData.projectName}
                     </h1>
                   </div>
                 )}
                 
                 {/* Progress Steps */}
-                <div className="pb-6 flex-shrink-0">
-                  <div className="mb-4">
-                    <p className="text-lg text-gray-600">Step {currentStep} of {totalSteps}</p>
+                <div className="pb-4 md:pb-6 flex-shrink-0">
+                  <div className="mb-3 md:mb-4">
+                    <p className="text-base md:text-lg text-gray-600 text-center">Step {currentStep} of {totalSteps}</p>
                   </div>
-                  <div className="flex items-center justify-center">
+                  <div className="flex items-center justify-center overflow-x-auto px-2">
                     {[1, 2, 3, 4, 5].map((step) => (
                       <div key={step} className="flex items-center">
                         <div className="flex flex-col items-center">
                           <div
                             className={classNames(
-                              'w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all',
+                              'w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center text-xs md:text-sm font-semibold transition-all',
                               step < currentStep
                                 ? 'bg-primary-600 text-white'
                                 : step === currentStep
-                                ? 'bg-primary-600 text-white ring-4 ring-primary-200'
+                                ? 'bg-primary-600 text-white ring-2 md:ring-4 ring-primary-200'
                                 : 'bg-gray-200 text-gray-600'
                             )}
                           >
                             {step < currentStep ? (
-                              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg className="w-4 h-4 md:w-6 md:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                               </svg>
                             ) : (
@@ -1647,7 +1647,7 @@ export default function MainLayout() {
                         </div>
                         {step < totalSteps && (
                           <div className={classNames(
-                            'w-16 h-1 mx-3 transition-all',
+                            'w-8 md:w-16 h-1 mx-1 md:mx-3 transition-all',
                             step < currentStep ? 'bg-primary-600' : 'bg-gray-200'
                           )} />
                         )}
@@ -1661,9 +1661,9 @@ export default function MainLayout() {
                     <div className="w-full max-w-2xl h-full flex flex-col">
                       {/* Step 1: Project Name */}
                       {currentStep === 1 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4 md:space-y-6">
                           <div>
-                            <label htmlFor="projectName" className="block text-lg font-semibold text-gray-900 mb-3">
+                            <label htmlFor="projectName" className="block text-base md:text-lg font-semibold text-gray-900 mb-2 md:mb-3">
                               What's your project name?
                             </label>
                             <input
@@ -1673,7 +1673,7 @@ export default function MainLayout() {
                               required
                               value={projectFormData.projectName}
                               onChange={handleProjectFormChange}
-                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400"
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base md:text-lg px-4 md:px-6 py-3 md:py-4 border bg-white hover:border-gray-400"
                               placeholder="My Awesome Project"
                               autoFocus
                             />
@@ -1683,9 +1683,9 @@ export default function MainLayout() {
 
                       {/* Step 2: Project Description */}
                       {currentStep === 2 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4 md:space-y-6">
                           <div>
-                            <label htmlFor="projectDescription" className="block text-lg font-semibold text-gray-900 mb-3">
+                            <label htmlFor="projectDescription" className="block text-base md:text-lg font-semibold text-gray-900 mb-2 md:mb-3">
                               Describe your project
                             </label>
                             <textarea
@@ -1695,7 +1695,7 @@ export default function MainLayout() {
                               required
                               value={projectFormData.projectDescription}
                               onChange={handleProjectFormChange}
-                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400"
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-sm md:text-base px-4 md:px-6 py-3 md:py-4 border resize-none bg-white hover:border-gray-400"
                               placeholder="A brief overview of your project"
                               autoFocus
                             />
@@ -1705,9 +1705,9 @@ export default function MainLayout() {
 
                       {/* Step 3: Requirements */}
                       {currentStep === 3 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4 md:space-y-6">
                           <div className="flex flex-col h-full">
-                            <label htmlFor="requirements" className="block text-lg font-semibold text-gray-900 mb-3">
+                            <label htmlFor="requirements" className="block text-base md:text-lg font-semibold text-gray-900 mb-2 md:mb-3">
                               What are the key requirements?
                             </label>
                             <textarea
@@ -1717,7 +1717,7 @@ export default function MainLayout() {
                               required
                               value={projectFormData.requirements}
                               onChange={handleProjectFormChange}
-                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base px-6 py-4 border resize-none bg-white hover:border-gray-400"
+                              className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-sm md:text-base px-4 md:px-6 py-3 md:py-4 border resize-none bg-white hover:border-gray-400"
                               placeholder="List or link to the key requirements and features for this project"
                               autoFocus
                             />
@@ -1727,10 +1727,10 @@ export default function MainLayout() {
 
                       {/* Step 4: Link to Half Baked Project */}
                       {currentStep === 4 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4 md:space-y-6">
                           <div>
-                            <label htmlFor="halfBakedProjectLink" className="block text-lg font-semibold text-gray-900 mb-3">
-                              Link to existing project <span className="text-gray-400 font-normal text-sm">(optional)</span>
+                            <label htmlFor="halfBakedProjectLink" className="block text-base md:text-lg font-semibold text-gray-900 mb-2 md:mb-3">
+                              Link to existing project <span className="text-gray-400 font-normal text-xs md:text-sm">(optional)</span>
                             </label>
                             <input
                               type="text"
@@ -1744,7 +1744,7 @@ export default function MainLayout() {
                                 }
                               }}
                               className={classNames(
-                                'block w-full rounded-xl shadow-sm transition-all focus:ring-2 focus:ring-primary-500 text-lg px-6 py-4 border bg-white hover:border-gray-400',
+                                'block w-full rounded-xl shadow-sm transition-all focus:ring-2 focus:ring-primary-500 text-base md:text-lg px-4 md:px-6 py-3 md:py-4 border bg-white hover:border-gray-400',
                                 urlError
                                   ? 'border-red-500 focus:border-red-500'
                                   : 'border-gray-300 focus:border-primary-500'
@@ -1775,9 +1775,9 @@ export default function MainLayout() {
 
                       {/* Step 5: Launch Deadline */}
                       {currentStep === 5 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4 md:space-y-6">
                           <div>
-                            <label htmlFor="launchDeadline" className="block text-lg font-semibold text-gray-900 mb-3">
+                            <label htmlFor="launchDeadline" className="block text-base md:text-lg font-semibold text-gray-900 mb-2 md:mb-3">
                               When is your launch deadline?
                             </label>
                             <div className="w-full relative">
@@ -1804,7 +1804,7 @@ export default function MainLayout() {
                                 minDate={new Date()}
                                 dateFormat="MMMM d, yyyy"
                                 placeholderText="Select a date"
-                                className={`block w-full rounded-xl shadow-sm transition-all focus:ring-2 text-lg px-6 py-4 border bg-white hover:border-gray-400 ${
+                                className={`block w-full rounded-xl shadow-sm transition-all focus:ring-2 text-base md:text-lg px-4 md:px-6 py-3 md:py-4 border bg-white hover:border-gray-400 ${
                                   launchDateError
                                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
                                     : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
@@ -1838,19 +1838,19 @@ export default function MainLayout() {
                   </div>
 
                   {/* Navigation Buttons */}
-                  <div className="flex items-center justify-between gap-4 pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
+                  <div className="flex items-center justify-between gap-3 md:gap-4 pt-4 md:pt-6 border-t border-gray-200 flex-shrink-0 mt-auto">
                     {(projects.length > 0 || currentStep > 1) && (
                     <button
                       type="button"
                       onClick={currentStep === 1 ? handleProjectCancel : handleBack}
-                      className="rounded-xl px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
+                      className="rounded-xl px-4 md:px-6 py-2.5 md:py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
                     >
                       {currentStep === 1 ? 'Cancel' : 'Back'}
                     </button>
                     )}
                     <button
                       type="submit"
-                      className="rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ml-auto"
+                      className="rounded-xl bg-primary-600 px-6 md:px-8 py-2.5 md:py-3 text-sm font-semibold text-white shadow-md hover:bg-primary-700 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ml-auto"
                     >
                       {currentStep === totalSteps ? 'Create Project' : 'Next'}
                     </button>
