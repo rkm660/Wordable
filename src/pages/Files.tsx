@@ -351,7 +351,7 @@ export default function Files() {
                   className={`p-2 rounded transition-colors ${
                     viewMode === 'list'
                       ? 'bg-white text-primary-600 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
+                      : 'bg-transparent text-gray-600 hover:text-gray-900'
                   }`}
                   title="List view"
                 >
@@ -362,7 +362,7 @@ export default function Files() {
                   className={`p-2 rounded transition-colors ${
                     viewMode === 'grid'
                       ? 'bg-white text-primary-600 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
+                      : 'bg-transparent text-gray-600 hover:text-gray-900'
                   }`}
                   title="Grid view"
                 >
@@ -401,14 +401,14 @@ export default function Files() {
                       <div className="ml-6 flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => handleDownloadFile(file)}
-                          className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                          className="p-2 bg-transparent text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                           title="Download file"
                         >
                           <ArrowDownTrayIcon className="h-5 w-5" />
                         </button>
                         <button
                           onClick={() => handleRemoveFile(file.id)}
-                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 bg-transparent text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                           title="Remove file"
                         >
                           <TrashIcon className="h-5 w-5" />

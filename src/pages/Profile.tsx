@@ -362,7 +362,7 @@ export default function Profile() {
             {!isEditing ? (
               <button
                 onClick={() => setIsEditing(true)}
-                className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors flex items-center space-x-1"
+                className="bg-transparent text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors flex items-center space-x-1"
               >
                 <PencilIcon className="h-4 w-4" />
                 <span>Edit</span>
