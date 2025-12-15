@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth0 } from '@auth0/auth0-react'
-import { BellIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
+import { BellIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { API_BASE_URL, toastStyles, classNames } from '../utils/constants'
@@ -177,7 +177,12 @@ export default function Notifications() {
       window.dispatchEvent(new CustomEvent('notifications-updated'))
     } catch (err) {
       console.error('Error marking notifications as read:', err)
-      toast.error('Failed to mark notifications as read')
+      toast.error('Failed to mark notifications as read', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
     }
   }, [getAccessTokenSilently, fetchNotifications])
 

@@ -5,7 +5,8 @@ import { PhoneIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import toast from 'react-hot-toast'
-import { API_BASE_URL } from '../utils/constants'
+import { API_BASE_URL, toastStyles } from '../utils/constants'
+import { XCircleIcon } from '@heroicons/react/24/outline'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
 
@@ -176,7 +177,6 @@ export default function Chat() {
       setMessages(formattedMessages)
     } catch (err) {
       console.error('Error loading messages:', err)
-      toast.error('Failed to load messages')
     } finally {
       setIsLoading(false)
     }
@@ -429,7 +429,12 @@ export default function Chat() {
       inputRef.current?.focus()
     } catch (err) {
       console.error('Error sending message:', err)
-      toast.error('Failed to send message')
+      toast.error('Failed to send message', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
       setMessageInput(messageText)
     }
