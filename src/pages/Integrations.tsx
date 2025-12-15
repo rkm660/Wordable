@@ -118,7 +118,7 @@ export default function Integrations() {
       <button
         type="button"
         onClick={() => closeApiKeyInput(integration.id)}
-        className="p-2 text-gray-400 hover:text-gray-600"
+        className="p-2 bg-transparent text-gray-400 hover:text-gray-600"
         disabled={isLoading}
       >
         <XMarkIcon className="h-4 w-4" />

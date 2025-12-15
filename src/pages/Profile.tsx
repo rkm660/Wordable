@@ -371,7 +371,7 @@ export default function Profile() {
               <div className="flex items-center space-x-2">
                 <button
                   onClick={handleCancel}
-                  className="text-sm text-gray-600 hover:text-gray-700 font-semibold transition-colors flex items-center space-x-1"
+                  className="bg-transparent text-sm text-gray-600 hover:text-gray-700 font-semibold transition-colors flex items-center space-x-1"
                 >
                   <XMarkIcon className="h-4 w-4" />
                   <span>Cancel</span>
@@ -379,7 +379,7 @@ export default function Profile() {
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors flex items-center space-x-1 disabled:opacity-50"
+                  className="bg-transparent text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors flex items-center space-x-1 disabled:opacity-50"
                 >
                   <CheckIcon className="h-4 w-4" />
                   <span>{isSaving ? 'Saving...' : 'Save'}</span>

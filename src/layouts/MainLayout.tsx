@@ -1843,7 +1843,7 @@ export default function MainLayout() {
                     <button
                       type="button"
                       onClick={currentStep === 1 ? handleProjectCancel : handleBack}
-                      className="rounded-xl px-4 md:px-6 py-2.5 md:py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
+                      className="rounded-xl bg-white px-4 md:px-6 py-2.5 md:py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all border border-gray-300 hover:border-gray-400"
                     >
                       {currentStep === 1 ? 'Cancel' : 'Back'}
                     </button>

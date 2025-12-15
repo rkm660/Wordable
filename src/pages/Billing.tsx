@@ -227,7 +227,7 @@ function PaymentForm({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+          className="px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
         >
           Cancel
         </button>
@@ -1315,7 +1315,7 @@ export default function Billing() {
             {!showCardForm && savedCard && (
               <button
                 onClick={() => setShowCardForm(true)}
-                className="flex items-center space-x-1.5 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+                className="bg-transparent flex items-center space-x-1.5 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
               >
                 <PencilIcon className="h-4 w-4" />
                 <span>Update Card</span>
@@ -1324,7 +1324,7 @@ export default function Billing() {
             {!showCardForm && !savedCard && (
               <button
                 onClick={() => setShowCardForm(true)}
-                className="text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+                className="bg-transparent text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors"
               >
                 Add Card
               </button>
@@ -1404,7 +1404,7 @@ export default function Billing() {
                 <button
                   onClick={handleRemoveCard}
                   disabled={isRemovingCard}
-                  className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-white flex items-center space-x-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <TrashIcon className="h-4 w-4" />
                   <span>{isRemovingCard ? 'Removing...' : 'Remove Card'}</span>
@@ -1464,7 +1464,7 @@ export default function Billing() {
                     </span>
                     <button
                       onClick={() => handleDownloadInvoice(invoice)}
-                      className="p-2 text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors flex-shrink-0"
+                      className="p-2 bg-transparent text-gray-400 hover:text-primary-600 rounded-lg hover:bg-primary-50 transition-colors flex-shrink-0"
                       title="Download invoice"
                     >
                       <ArrowDownTrayIcon className="h-5 w-5" />
