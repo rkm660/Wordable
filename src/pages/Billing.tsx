@@ -1138,11 +1138,11 @@ export default function Billing() {
                                 </div>
                               )}
                               
-                              {/* Engineering & Support */}
-                              {itemsByCategory['Engineering & Support'] && itemsByCategory['Engineering & Support'].length > 0 && (
+                              {/* Engineering Services */}
+                              {itemsByCategory['Engineering Services'] && itemsByCategory['Engineering Services'].length > 0 && (
                                 <div className="pt-4 border-t border-gray-100">
                                   <div className="space-y-2">
-                                    {itemsByCategory['Engineering & Support'].map((item, itemIndex) => (
+                                    {itemsByCategory['Engineering Services'].map((item, itemIndex) => (
                                       <div key={itemIndex} className="flex items-center justify-between py-2 px-3 bg-primary-50 rounded-lg">
                                         <span className="text-sm font-semibold text-gray-900">{item.name}</span>
                                         <span className="text-sm font-bold text-primary-700">
@@ -1155,10 +1155,10 @@ export default function Billing() {
                               )}
                               
                               {/* Other categories (if any) */}
-                              {categories.filter(cat => cat !== 'Platform Services' && cat !== 'Engineering & Support').map((category, catIndex) => {
+                              {categories.filter(cat => cat !== 'Platform Services' && cat !== 'Engineering Services').map((category, catIndex) => {
                                 const categoryItems = itemsByCategory[category]
                                 return (
-                                  <div key={catIndex} className={catIndex > 0 || itemsByCategory['Platform Services'] || itemsByCategory['Engineering & Support'] ? 'mt-4 pt-4 border-t border-gray-100' : ''}>
+                                  <div key={catIndex} className={catIndex > 0 || itemsByCategory['Platform Services'] || itemsByCategory['Engineering Services'] ? 'mt-4 pt-4 border-t border-gray-100' : ''}>
                                     {categoryItems.length > 1 ? (
                                       <>
                                         <h4 className="text-xs font-medium text-gray-600 mb-2">{category}</h4>
