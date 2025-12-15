@@ -1118,11 +1118,11 @@ export default function MainLayout() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Preview Production Button */}
+          {/* Preview Button */}
           <button
             onClick={() => window.open('https://app.lively.com', '_blank')}
             className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
-            title="Preview production"
+            title="Preview App"
           >
             <EyeIcon className="h-6 w-6 text-gray-600" />
           </button>
