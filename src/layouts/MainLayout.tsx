@@ -1074,14 +1074,8 @@ export default function MainLayout() {
               <img src="/logo.svg" alt="Lively" className="h-8 md:h-12 w-auto" />
               <div className="hidden lg:flex items-center gap-3">
                 <div className="h-6 w-px bg-gray-300"></div>
-                <span className="text-sm font-medium italic text-gray-500 group-hover:text-gray-700 transition-colors relative inline-block">
-                  <span className="magic-text-wave inline-block">
-                    {'Bring your ideas to life.'.split('').map((char, index) => (
-                      <span key={index} className="magic-char">
-                        {char === ' ' ? '\u00A0' : char}
-                      </span>
-                    ))}
-                  </span>
+                <span className="text-sm font-medium italic text-gray-500 group-hover:text-gray-700 transition-colors">
+                  Bring your ideas to life.
                 </span>
               </div>
             </Link>
