@@ -738,7 +738,6 @@ export default function Overview() {
                       {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
                         const isCurrent = getStageIndex(lifecycleStage) === idx
                         const isCompleted = getStageIndex(lifecycleStage) > idx
-                        const isApproved = stage.stage === 'approved' && (isCompleted || isCurrent)
                         // Use shorter labels for display
                         const displayLabel = stage.stage === 'quoted' ? 'Quoted' : 
                                             stage.stage === 'approved' ? 'Approved' :
@@ -759,9 +758,6 @@ export default function Overview() {
                             }`}>
                               {displayLabel}
                             </span>
-                            {isApproved && (
-                              <CheckCircleIcon className="h-3 w-3 text-green-500" />
-                            )}
                           </div>
                         )
                       })}
