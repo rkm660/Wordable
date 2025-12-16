@@ -1205,9 +1205,9 @@ export default function Billing() {
                       {isOneTime && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                           {invoiceForSchema?.status === 'paid' ? (
-                            <div className="flex items-center space-x-2 text-sm text-gray-600">
-                              <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
-                              <span>All settled up</span>
+                            <div className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
+                              <CheckCircleIcon className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+                              <span className="text-sm font-semibold text-emerald-700">All settled up</span>
                             </div>
                           ) : invoiceForSchema?.hostedInvoiceUrl ? (
                             <>
@@ -1290,9 +1290,9 @@ export default function Billing() {
                                   </a>
                                 </>
                               ) : (
-                                <div className="flex items-center space-x-2 text-sm text-gray-600">
-                                  <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
-                                  <span>All settled up</span>
+                                <div className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
+                                  <CheckCircleIcon className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+                                  <span className="text-sm font-semibold text-emerald-700">All settled up</span>
                                 </div>
                               )}
                             </div>
