@@ -32,6 +32,14 @@ interface NotificationPreferences {
   }
 }
 
+interface EmailPreferences {
+  projectUpdates: boolean
+  taskUpdates: boolean
+  chatMessages: boolean
+  releaseUpdates: boolean
+  billingUpdates: boolean
+}
+
 interface ConfigEntry {
   id: number
   key: string
@@ -79,6 +87,14 @@ export default function Settings() {
       tasks: true,
       monitoring: true,
     },
+  })
+
+  const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>({
+    projectUpdates: true,
+    taskUpdates: true,
+    chatMessages: true,
+    releaseUpdates: true,
+    billingUpdates: true,
   })
 
   const [configs, setConfigs] = useState<ConfigEntry[]>([])
@@ -436,6 +452,13 @@ export default function Settings() {
         },
       }
     })
+  }
+
+  const toggleEmailPreference = (preference: keyof EmailPreferences) => {
+    setEmailPreferences((prev) => ({
+      ...prev,
+      [preference]: !prev[preference],
+    }))
   }
 
   const handleAddConfig = async () => {
@@ -1198,6 +1221,73 @@ export default function Settings() {
         </div>
       </div>
       )}
+
+      {/* Email Preferences */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+          <div className="flex items-center space-x-3">
+            <EnvelopeIcon className="h-6 w-6 text-gray-400" />
+            <h2 className="text-xl font-semibold text-gray-900">Email Preferences</h2>
+          </div>
+        </div>
+        <div className="p-8">
+          <p className="text-sm text-gray-600 mb-6">
+            Choose which email notifications you'd like to receive
+          </p>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+              <div>
+                <span className="text-sm font-medium text-gray-900">Project updates</span>
+                <p className="text-xs text-gray-500 mt-0.5">Notifications about project changes and milestones</p>
+              </div>
+              <ToggleSwitch
+                enabled={emailPreferences.projectUpdates}
+                onChange={() => toggleEmailPreference('projectUpdates')}
+              />
+            </div>
+            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+              <div>
+                <span className="text-sm font-medium text-gray-900">Task updates</span>
+                <p className="text-xs text-gray-500 mt-0.5">Notifications when tasks are created, updated, or completed</p>
+              </div>
+              <ToggleSwitch
+                enabled={emailPreferences.taskUpdates}
+                onChange={() => toggleEmailPreference('taskUpdates')}
+              />
+            </div>
+            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+              <div>
+                <span className="text-sm font-medium text-gray-900">Chat messages</span>
+                <p className="text-xs text-gray-500 mt-0.5">Notifications for new messages in project chats</p>
+              </div>
+              <ToggleSwitch
+                enabled={emailPreferences.chatMessages}
+                onChange={() => toggleEmailPreference('chatMessages')}
+              />
+            </div>
+            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+              <div>
+                <span className="text-sm font-medium text-gray-900">Release updates</span>
+                <p className="text-xs text-gray-500 mt-0.5">Notifications about new releases and deployments</p>
+              </div>
+              <ToggleSwitch
+                enabled={emailPreferences.releaseUpdates}
+                onChange={() => toggleEmailPreference('releaseUpdates')}
+              />
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <div>
+                <span className="text-sm font-medium text-gray-900">Billing updates</span>
+                <p className="text-xs text-gray-500 mt-0.5">Notifications about billing, invoices, and payment changes</p>
+              </div>
+              <ToggleSwitch
+                enabled={emailPreferences.billingUpdates}
+                onChange={() => toggleEmailPreference('billingUpdates')}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Delete Project */}
       {selectedProject ? (
