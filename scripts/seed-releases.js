@@ -2,20 +2,22 @@
 
 /**
  * Script to seed mock releases into the database
- * Usage: node scripts/seed-releases.js <AUTH0_TOKEN> [PROJECT_ID]
+ * Usage: node scripts/seed-releases.js [PROJECT_ID]
  * 
- * Example: node scripts/seed-releases.js <token> 29
+ * Example: node scripts/seed-releases.js 29
+ * 
+ * Requires AUTH0_TOKEN environment variable to be set.
  */
 
 const API_BASE_URL = process.env.API_BASE_URL || 'https://lively-api-staging.fly.dev'
 const args = process.argv.slice(2)
-const AUTH_TOKEN = args[0] || process.env.AUTH0_TOKEN
-const PROJECT_ID = args[1] || '29'
+const AUTH_TOKEN = process.env.AUTH0_TOKEN
+const PROJECT_ID = args[0] || '29'
 
 if (!AUTH_TOKEN) {
-  console.error('Error: AUTH0_TOKEN is required')
-  console.error('Usage: node scripts/seed-releases.js <AUTH0_TOKEN> [PROJECT_ID]')
-  console.error('   or: AUTH0_TOKEN=<token> node scripts/seed-releases.js [PROJECT_ID]')
+  console.error('Error: AUTH0_TOKEN environment variable is required')
+  console.error('Usage: node scripts/seed-releases.js [PROJECT_ID]')
+  console.error('   Set AUTH0_TOKEN in your .env file or export it before running the script')
   process.exit(1)
 }
 
