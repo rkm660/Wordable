@@ -1202,14 +1202,9 @@ export default function Billing() {
                       )}
 
                       {/* Payment Button for one-time payments */}
-                      {isOneTime && (
+                      {isOneTime && invoiceForSchema?.hostedInvoiceUrl && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          {invoiceForSchema?.status === 'paid' ? (
-                            <div className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
-                              <CheckCircleIcon className="h-5 w-5 text-emerald-600 flex-shrink-0" />
-                              <span className="text-sm font-semibold text-emerald-700">All settled up</span>
-                            </div>
-                          ) : invoiceForSchema?.hostedInvoiceUrl ? (
+                          {invoiceForSchema?.hostedInvoiceUrl ? (
                             <>
                               <div className="flex-1" />
                               <a
@@ -1274,27 +1269,18 @@ export default function Billing() {
                           )}
 
                           {/* Payment Button for recurring payments */}
-                          {subscription && (
+                          {subscription && subscription.open_invoice_url && (
                             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                              {subscription.open_invoice_url ? (
-                                <>
-                                  <div className="flex-1" />
-                                  <a
-                                    href={subscription.open_invoice_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                                  >
-                                    <CurrencyDollarIcon className="h-4 w-4" />
-                                    <span>Pay Now</span>
-                                  </a>
-                                </>
-                              ) : (
-                                <div className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
-                                  <CheckCircleIcon className="h-5 w-5 text-emerald-600 flex-shrink-0" />
-                                  <span className="text-sm font-semibold text-emerald-700">All settled up</span>
-                                </div>
-                              )}
+                              <div className="flex-1" />
+                              <a
+                                href={subscription.open_invoice_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                              >
+                                <CurrencyDollarIcon className="h-4 w-4" />
+                                <span>Pay Now</span>
+                              </a>
                             </div>
                           )}
                         </>
