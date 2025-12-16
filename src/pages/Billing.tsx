@@ -1201,6 +1201,44 @@ export default function Billing() {
                         </div>
                       )}
 
+                      {/* Maintenance Plan specific features */}
+                      {!isOneTime && (
+                        <>
+                          {subscription && subscription.current_period_end && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <div className="flex items-center space-x-2.5 text-gray-600">
+                                <CalendarIcon className="h-5 w-5 text-gray-400" />
+                                <span className="text-sm">
+                                  Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Autopay Toggle */}
+                          {subscription && (
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <span className="text-sm font-medium text-gray-700">Autopay</span>
+                              <button
+                                onClick={handleToggleAutopay}
+                                disabled={isLoadingAutopay}
+                                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                  autopay ? 'bg-emerald-500' : 'bg-gray-200'
+                                }`}
+                                role="switch"
+                                aria-checked={autopay}
+                              >
+                                <span
+                                  className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
+                                    autopay ? 'translate-x-[28px]' : 'translate-x-0'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+
                       {/* Make Payment Row */}
                       <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                         <span className="text-sm font-medium text-gray-700">Make Payment:</span>
@@ -1244,44 +1282,6 @@ export default function Billing() {
                           )}
                         </div>
                       </div>
-
-                      {/* Maintenance Plan specific features */}
-                      {!isOneTime && (
-                        <>
-                          {subscription && subscription.current_period_end && (
-                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                              <div className="flex items-center space-x-2.5 text-gray-600">
-                                <CalendarIcon className="h-5 w-5 text-gray-400" />
-                                <span className="text-sm">
-                                  Next Payment: <span className="font-semibold text-gray-900">{formatDate(new Date(subscription.current_period_end))}</span>
-                                </span>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Autopay Toggle */}
-                          {subscription && (
-                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                              <span className="text-sm font-medium text-gray-700">Autopay</span>
-                              <button
-                                onClick={handleToggleAutopay}
-                                disabled={isLoadingAutopay}
-                                className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-                                  autopay ? 'bg-emerald-500' : 'bg-gray-200'
-                                }`}
-                                role="switch"
-                                aria-checked={autopay}
-                              >
-                                <span
-                                  className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-                                    autopay ? 'translate-x-[28px]' : 'translate-x-0'
-                                  }`}
-                                />
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      )}
                     </div>
                   </div>
                 </div>
