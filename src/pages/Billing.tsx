@@ -1246,8 +1246,8 @@ export default function Billing() {
                           {isOneTime ? (
                             invoiceForSchema?.status === 'paid' ? (
                               <div className="flex items-center space-x-2 text-sm text-gray-500">
-                                <span>No payment to make</span>
                                 <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
+                                <span>No payment to make</span>
                               </div>
                             ) : invoiceForSchema?.hostedInvoiceUrl ? (
                               <a
@@ -1275,8 +1275,8 @@ export default function Billing() {
                               </a>
                             ) : (
                               <div className="flex items-center space-x-2 text-sm text-gray-500">
-                                <span>No payment to make</span>
                                 <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
+                                <span>No payment to make</span>
                               </div>
                             )
                           )}
