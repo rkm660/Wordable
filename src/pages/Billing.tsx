@@ -1202,9 +1202,14 @@ export default function Billing() {
                       )}
 
                       {/* Payment Button for one-time payments */}
-                      {isOneTime && invoiceForSchema?.hostedInvoiceUrl && (
+                      {isOneTime && (
                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          {invoiceForSchema?.hostedInvoiceUrl ? (
+                          {invoiceForSchema?.status === 'paid' ? (
+                            <div className="flex items-center space-x-2 text-sm text-gray-600">
+                              <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
+                              <span>All settled up</span>
+                            </div>
+                          ) : invoiceForSchema?.hostedInvoiceUrl ? (
                             <>
                               <div className="flex-1" />
                               <a
