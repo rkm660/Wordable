@@ -1247,7 +1247,7 @@ export default function Billing() {
                             invoiceForSchema?.status === 'paid' ? (
                               <div className="flex items-center space-x-2 text-sm text-gray-500">
                                 <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
-                                <span>All settled</span>
+                                <span>Settled up</span>
                               </div>
                             ) : invoiceForSchema?.hostedInvoiceUrl ? (
                               <a
@@ -1276,7 +1276,7 @@ export default function Billing() {
                             ) : (
                               <div className="flex items-center space-x-2 text-sm text-gray-500">
                                 <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
-                                <span>All settled</span>
+                                <span>Settled up</span>
                               </div>
                             )
                           )}
