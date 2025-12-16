@@ -1231,55 +1231,37 @@ export default function Settings() {
           </div>
         </div>
         <div className="p-8">
-          <p className="text-sm text-gray-600 mb-6">
-            Choose which email notifications you'd like to receive
-          </p>
           <div className="space-y-4">
             <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <div>
-                <span className="text-sm font-medium text-gray-900">Project updates</span>
-                <p className="text-xs text-gray-500 mt-0.5">Notifications about project changes and milestones</p>
-              </div>
+              <span className="text-sm font-medium text-gray-900">Project updates</span>
               <ToggleSwitch
                 enabled={emailPreferences.projectUpdates}
                 onChange={() => toggleEmailPreference('projectUpdates')}
               />
             </div>
             <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <div>
-                <span className="text-sm font-medium text-gray-900">Task updates</span>
-                <p className="text-xs text-gray-500 mt-0.5">Notifications when tasks are created, updated, or completed</p>
-              </div>
+              <span className="text-sm font-medium text-gray-900">Task updates</span>
               <ToggleSwitch
                 enabled={emailPreferences.taskUpdates}
                 onChange={() => toggleEmailPreference('taskUpdates')}
               />
             </div>
             <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <div>
-                <span className="text-sm font-medium text-gray-900">Chat messages</span>
-                <p className="text-xs text-gray-500 mt-0.5">Notifications for new messages in project chats</p>
-              </div>
+              <span className="text-sm font-medium text-gray-900">Chat messages</span>
               <ToggleSwitch
                 enabled={emailPreferences.chatMessages}
                 onChange={() => toggleEmailPreference('chatMessages')}
               />
             </div>
             <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <div>
-                <span className="text-sm font-medium text-gray-900">Release updates</span>
-                <p className="text-xs text-gray-500 mt-0.5">Notifications about new releases and deployments</p>
-              </div>
+              <span className="text-sm font-medium text-gray-900">Release updates</span>
               <ToggleSwitch
                 enabled={emailPreferences.releaseUpdates}
                 onChange={() => toggleEmailPreference('releaseUpdates')}
               />
             </div>
             <div className="flex items-center justify-between py-3">
-              <div>
-                <span className="text-sm font-medium text-gray-900">Billing updates</span>
-                <p className="text-xs text-gray-500 mt-0.5">Notifications about billing, invoices, and payment changes</p>
-              </div>
+              <span className="text-sm font-medium text-gray-900">Billing updates</span>
               <ToggleSwitch
                 enabled={emailPreferences.billingUpdates}
                 onChange={() => toggleEmailPreference('billingUpdates')}
