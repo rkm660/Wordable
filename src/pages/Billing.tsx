@@ -1201,41 +1201,49 @@ export default function Billing() {
                         </div>
                       )}
 
-                      {/* Payment Button for one-time payments */}
-                      {isOneTime && (
-                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          {invoiceForSchema?.status === 'paid' ? (
-                            <div className="flex items-center space-x-2 text-sm text-gray-600">
-                              <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
-                              <span>All settled up</span>
-                            </div>
-                          ) : invoiceForSchema?.hostedInvoiceUrl ? (
-                            <>
-                              <div className="flex-1" />
+                      {/* Make Payment Row */}
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <span className="text-sm font-medium text-gray-700">Make Payment:</span>
+                        <div className="flex items-center">
+                          {isOneTime ? (
+                            invoiceForSchema?.status === 'paid' ? (
+                              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                                <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
+                                <span>No payment to make</span>
+                              </div>
+                            ) : invoiceForSchema?.hostedInvoiceUrl ? (
                               <a
                                 href={invoiceForSchema.hostedInvoiceUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[36px]"
                               >
                                 <CurrencyDollarIcon className="h-4 w-4" />
                                 <span>Pay Now</span>
                               </a>
-                            </>
+                            ) : (
+                              <span className="text-sm text-gray-400">No invoice available</span>
+                            )
                           ) : (
-                            <>
-                              <div className="flex-1" />
-                              <button
-                                disabled
-                                className="px-4 py-2.5 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
+                            subscription?.open_invoice_url ? (
+                              <a
+                                href={subscription.open_invoice_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[36px]"
                               >
                                 <CurrencyDollarIcon className="h-4 w-4" />
                                 <span>Pay Now</span>
-                              </button>
-                            </>
+                              </a>
+                            ) : (
+                              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                                <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
+                                <span>No payment to make</span>
+                              </div>
+                            )
                           )}
                         </div>
-                      )}
+                      </div>
 
                       {/* Maintenance Plan specific features */}
                       {!isOneTime && (
@@ -1270,22 +1278,6 @@ export default function Billing() {
                                   }`}
                                 />
                               </button>
-                            </div>
-                          )}
-
-                          {/* Payment Button for recurring payments */}
-                          {subscription && subscription.open_invoice_url && (
-                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                              <div className="flex-1" />
-                              <a
-                                href={subscription.open_invoice_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-semibold shadow-sm flex items-center space-x-2 min-h-[44px]"
-                              >
-                                <CurrencyDollarIcon className="h-4 w-4" />
-                                <span>Pay Now</span>
-                              </a>
                             </div>
                           )}
                         </>
