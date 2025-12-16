@@ -96,6 +96,8 @@ export default function Settings() {
     releaseUpdates: true,
     billingUpdates: true,
   })
+  const [emailPreferencesLoading, setEmailPreferencesLoading] = useState(false)
+  const [emailPreferencesSaving, setEmailPreferencesSaving] = useState<string | null>(null)
 
   const [configs, setConfigs] = useState<ConfigEntry[]>([])
   const [configsLoading, setConfigsLoading] = useState(true)
@@ -188,6 +190,79 @@ export default function Settings() {
   useEffect(() => {
     fetchConfigurations()
   }, [fetchConfigurations])
+
+  // Fetch email preferences
+  const fetchEmailPreferences = useCallback(async () => {
+    if (!selectedProject?.id) {
+      setEmailPreferences({
+        projectUpdates: true,
+        taskUpdates: true,
+        chatMessages: true,
+        releaseUpdates: true,
+        billingUpdates: true,
+      })
+      return
+    }
+
+    setEmailPreferencesLoading(true)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/email-preferences`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          // No preferences exist yet, use defaults
+          setEmailPreferences({
+            projectUpdates: true,
+            taskUpdates: true,
+            chatMessages: true,
+            releaseUpdates: true,
+            billingUpdates: true,
+          })
+          return
+        }
+        throw new Error('Failed to fetch email preferences')
+      }
+
+      const data = await response.json()
+
+      if (data) {
+        // Map API field names to component state
+        setEmailPreferences({
+          projectUpdates: data.project_updates ?? true,
+          taskUpdates: data.task_updates ?? true,
+          chatMessages: data.new_chats ?? true,
+          releaseUpdates: data.release_updates ?? true,
+          billingUpdates: data.billing_updates ?? true,
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching email preferences:', error)
+      // Keep default values on error
+    } finally {
+      setEmailPreferencesLoading(false)
+    }
+  }, [selectedProject?.id, getAccessTokenSilently])
+
+  useEffect(() => {
+    fetchEmailPreferences()
+  }, [fetchEmailPreferences])
 
   // Handle project update
   const handleUpdateProject = async () => {
@@ -454,11 +529,106 @@ export default function Settings() {
     })
   }
 
-  const toggleEmailPreference = (preference: keyof EmailPreferences) => {
+  const toggleEmailPreference = async (preference: keyof EmailPreferences) => {
+    if (!selectedProject?.id) return
+
+    // Optimistically update UI
+    const newValue = !emailPreferences[preference]
     setEmailPreferences((prev) => ({
       ...prev,
-      [preference]: !prev[preference],
+      [preference]: newValue,
     }))
+
+    // Map component state keys to API field names
+    const apiFieldMap: Record<keyof EmailPreferences, string> = {
+      projectUpdates: 'project_updates',
+      taskUpdates: 'task_updates',
+      chatMessages: 'new_chats',
+      releaseUpdates: 'release_updates',
+      billingUpdates: 'billing_updates',
+    }
+
+    const apiFieldName = apiFieldMap[preference]
+    setEmailPreferencesSaving(apiFieldName)
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/projects/${selectedProject.id}/email-preferences`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            preference_name: apiFieldName,
+            value: newValue,
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to update email preference')
+      }
+
+      const data = await response.json()
+
+      // Update state with response from API
+      if (data) {
+        setEmailPreferences({
+          projectUpdates: data.project_updates ?? emailPreferences.projectUpdates,
+          taskUpdates: data.task_updates ?? emailPreferences.taskUpdates,
+          chatMessages: data.new_chats ?? emailPreferences.chatMessages,
+          releaseUpdates: data.release_updates ?? emailPreferences.releaseUpdates,
+          billingUpdates: data.billing_updates ?? emailPreferences.billingUpdates,
+        })
+      }
+
+      toast.success('Email preference updated', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
+      })
+    } catch (error) {
+      console.error('Error updating email preference:', error)
+      
+      // Revert optimistic update on error
+      setEmailPreferences((prev) => ({
+        ...prev,
+        [preference]: !newValue,
+      }))
+
+      toast.error('Failed to update email preference. Please try again.', {
+        duration: 3000,
+        position: 'top-right',
+        style: {
+          background: '#ffffff',
+          color: '#111827',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          fontSize: '12px',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        },
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+    } finally {
+      setEmailPreferencesSaving(null)
+    }
   }
 
   const handleAddConfig = async () => {
@@ -804,15 +974,18 @@ export default function Settings() {
   const ToggleSwitch = ({
     enabled,
     onChange,
+    disabled = false,
   }: {
     enabled: boolean
     onChange: () => void
+    disabled?: boolean
   }) => (
     <button
       onClick={onChange}
+      disabled={disabled}
       className={`relative inline-flex h-7 w-14 items-center rounded-full px-1 transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
         enabled ? 'bg-emerald-500' : 'bg-gray-200'
-      }`}
+      } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       role="switch"
       aria-checked={enabled}
     >
@@ -1231,43 +1404,54 @@ export default function Settings() {
           </div>
         </div>
         <div className="p-8">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <span className="text-sm font-medium text-gray-900">Project updates</span>
-              <ToggleSwitch
-                enabled={emailPreferences.projectUpdates}
-                onChange={() => toggleEmailPreference('projectUpdates')}
-              />
+          {emailPreferencesLoading ? (
+            <div className="py-12 text-center">
+              <p className="text-sm text-gray-500">Loading email preferences...</p>
             </div>
-            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <span className="text-sm font-medium text-gray-900">Task updates</span>
-              <ToggleSwitch
-                enabled={emailPreferences.taskUpdates}
-                onChange={() => toggleEmailPreference('taskUpdates')}
-              />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <span className="text-sm font-medium text-gray-900">Project updates</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.projectUpdates}
+                  onChange={() => toggleEmailPreference('projectUpdates')}
+                  disabled={emailPreferencesSaving === 'project_updates'}
+                />
+              </div>
+              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <span className="text-sm font-medium text-gray-900">Task updates</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.taskUpdates}
+                  onChange={() => toggleEmailPreference('taskUpdates')}
+                  disabled={emailPreferencesSaving === 'task_updates'}
+                />
+              </div>
+              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <span className="text-sm font-medium text-gray-900">Chat messages</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.chatMessages}
+                  onChange={() => toggleEmailPreference('chatMessages')}
+                  disabled={emailPreferencesSaving === 'new_chats'}
+                />
+              </div>
+              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <span className="text-sm font-medium text-gray-900">Release updates</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.releaseUpdates}
+                  onChange={() => toggleEmailPreference('releaseUpdates')}
+                  disabled={emailPreferencesSaving === 'release_updates'}
+                />
+              </div>
+              <div className="flex items-center justify-between py-3">
+                <span className="text-sm font-medium text-gray-900">Billing updates</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.billingUpdates}
+                  onChange={() => toggleEmailPreference('billingUpdates')}
+                  disabled={emailPreferencesSaving === 'billing_updates'}
+                />
+              </div>
             </div>
-            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <span className="text-sm font-medium text-gray-900">Chat messages</span>
-              <ToggleSwitch
-                enabled={emailPreferences.chatMessages}
-                onChange={() => toggleEmailPreference('chatMessages')}
-              />
-            </div>
-            <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-              <span className="text-sm font-medium text-gray-900">Release updates</span>
-              <ToggleSwitch
-                enabled={emailPreferences.releaseUpdates}
-                onChange={() => toggleEmailPreference('releaseUpdates')}
-              />
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="text-sm font-medium text-gray-900">Billing updates</span>
-              <ToggleSwitch
-                enabled={emailPreferences.billingUpdates}
-                onChange={() => toggleEmailPreference('billingUpdates')}
-              />
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
