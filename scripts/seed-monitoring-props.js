@@ -101,7 +101,7 @@ async function seedMonitoringProperties() {
       category: 'monitoring_summary',
       mappings: {
         title: 'All Systems Operational',
-        description: 'All systems are operational and functioning correctly',
+        description: 'All systems are working as expected.',
       },
     })
 
