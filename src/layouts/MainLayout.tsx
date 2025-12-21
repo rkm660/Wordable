@@ -1086,13 +1086,15 @@ export default function MainLayout() {
           {!isNewProjectOpen && (
             <>
               {/* Preview Button */}
-              <button
-                onClick={() => window.open('https://app.lively.com', '_blank')}
-                className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
-                title="Preview App"
-              >
-                <EyeIcon className="h-6 w-6 text-gray-600" />
-              </button>
+              {selectedProject?.preview_link && (
+                <button
+                  onClick={() => window.open(selectedProject.preview_link!, '_blank')}
+                  className="relative flex items-center rounded-full bg-white text-sm p-2 hover:bg-gray-50 transition-colors min-h-[44px] min-w-[44px] justify-center"
+                  title="Preview App"
+                >
+                  <EyeIcon className="h-6 w-6 text-gray-600" />
+                </button>
+              )}
               
               {/* Notifications */}
               <Menu as="div" className="relative">
