@@ -737,7 +737,6 @@ export default function Overview() {
                     <div className="relative pt-0.5 h-4">
                       {LIFECYCLE_STAGES.slice(0, 5).map((stage, idx) => {
                         const isCurrent = getStageIndex(lifecycleStage) === idx
-                        const isCompleted = getStageIndex(lifecycleStage) > idx
                         // Use shorter labels for display
                         const displayLabel = stage.stage === 'quoted' ? 'Quoted' : 
                                             stage.stage === 'approved' ? 'Approved' :
