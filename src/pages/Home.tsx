@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Navigate } from 'react-router-dom'
 
 export default function Home() {
-  const { isAuthenticated, loginWithRedirect } = useAuth0()
+  const { isAuthenticated, isLoading, loginWithRedirect } = useAuth0()
   const [isHovered, setIsHovered] = useState(false)
   const [isClicked, setIsClicked] = useState(false)
   const [showParticles, setShowParticles] = useState(false)
@@ -18,6 +18,25 @@ export default function Home() {
     endX: number
     endY: number
   }>>([])
+
+  // Automatically redirect to Auth0 login if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      loginWithRedirect({
+        authorizationParams: {
+          prompt: 'select_account'
+        }
+      })
+    }
+  }, [isLoading, isAuthenticated, loginWithRedirect])
+
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center" style={{ backgroundColor: 'rgba(240, 249, 255, 0.6)' }}>
+        <div className="text-gray-600">Loading...</div>
+      </div>
+    )
+  }
 
   if (isAuthenticated) {
     return <Navigate to="/overview" replace />
