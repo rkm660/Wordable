@@ -4,9 +4,9 @@ import MainLayout from './layouts/MainLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoadingSpinner from './components/LoadingSpinner'
 import AuthCallback from './components/AuthCallback'
+import AuthRedirect from './components/AuthRedirect'
 
 // Pages
-import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
 import Profile from './pages/Profile'
@@ -31,7 +31,7 @@ function App() {
     <>
       <AuthCallback />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<AuthRedirect />} />
         
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>

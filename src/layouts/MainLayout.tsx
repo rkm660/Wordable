@@ -1751,7 +1751,7 @@ export default function MainLayout() {
                                   ? 'border-red-500 focus:border-red-500'
                                   : 'border-gray-300 focus:border-primary-500'
                               )}
-                              placeholder="A link to whatever you might have so far!"
+                              placeholder="A link to whatever you might have so far"
                               autoFocus
                             />
                             {urlError && (
