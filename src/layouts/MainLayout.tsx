@@ -1676,7 +1676,7 @@ export default function MainLayout() {
                               value={projectFormData.projectName}
                               onChange={handleProjectFormChange}
                               className="block w-full rounded-xl border-gray-300 shadow-sm transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 text-base md:text-lg px-4 md:px-6 py-3 md:py-4 border bg-white hover:border-gray-400"
-                              placeholder="My Awesome Project"
+                              placeholder="Project Name"
                               autoFocus
                             />
                           </div>
