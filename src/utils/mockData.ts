@@ -3,8 +3,8 @@
  */
 
 export const mockEngineer = {
-  name: 'Rahul Matta',
-  avatar: 'https://muzvxsbjudxshkvpfqgv.supabase.co/storage/v1/object/public/general/engineer.jpeg',
+  name: 'Ethan Ross',
+  avatar: 'https://framerusercontent.com/images/1d3VmmKfMjOwv8Gx0fb354Y80Q.jpg?width=600&height=600',
   rating: 4.9,
   reviews: 127,
 }
