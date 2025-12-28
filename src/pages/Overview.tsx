@@ -847,7 +847,7 @@ export default function Overview() {
               <span className="text-sm font-medium text-gray-600">To Do</span>
               <ListBulletIcon className="h-5 w-5 text-gray-400" />
             </div>
-            <p className="text-3xl font-bold text-gray-900">{todoTasks}</p>
+            <p className="text-2xl md:text-3xl font-bold text-gray-900">{todoTasks}</p>
             <p className="text-xs text-gray-500 mt-1">pending tasks</p>
           </div>
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
@@ -855,7 +855,7 @@ export default function Overview() {
               <span className="text-sm font-medium text-gray-600">In Progress</span>
               <ClockIcon className="h-5 w-5 text-blue-500" />
             </div>
-            <p className="text-3xl font-bold text-gray-900">{inProgressTasks}</p>
+            <p className="text-2xl md:text-3xl font-bold text-gray-900">{inProgressTasks}</p>
             <p className="text-xs text-gray-500 mt-1">actively worked on</p>
           </div>
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
@@ -863,7 +863,7 @@ export default function Overview() {
               <span className="text-sm font-medium text-gray-600">In Testing</span>
               <ChartBarIcon className="h-5 w-5 text-purple-500" />
             </div>
-            <p className="text-3xl font-bold text-gray-900">{testingTasks}</p>
+            <p className="text-2xl md:text-3xl font-bold text-gray-900">{testingTasks}</p>
             <p className="text-xs text-gray-500 mt-1">awaiting validation</p>
           </div>
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
@@ -871,7 +871,7 @@ export default function Overview() {
               <span className="text-sm font-medium text-gray-600">Completed</span>
               <CheckCircleIcon className="h-5 w-5 text-green-500" />
             </div>
-            <p className="text-3xl font-bold text-gray-900">{completedTasks}</p>
+            <p className="text-2xl md:text-3xl font-bold text-gray-900">{completedTasks}</p>
             <p className="text-xs text-gray-500 mt-1">of {totalTasks} total tasks</p>
           </div>
         </div>
