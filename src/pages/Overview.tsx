@@ -647,11 +647,11 @@ export default function Overview() {
                 <>
                   <div className="flex items-center space-x-3 mb-3">
                     <div className="h-3 w-3 rounded-full bg-primary-500" />
-                    <span className="text-sm font-medium text-gray-700">Status</span>
+                    <span className="text-xs md:text-sm font-medium text-gray-700">Status</span>
                   </div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2">
-                      <p className="text-2xl font-bold text-gray-900">{stageInfo.label}</p>
+                      <p className="text-xl md:text-2xl font-bold text-gray-900">{stageInfo.label}</p>
                       <div className="group relative">
                         <InformationCircleIcon className="h-4 w-4 text-gray-400 cursor-help" />
                         <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block z-10 w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg">
@@ -773,12 +773,12 @@ export default function Overview() {
                     ) : (
                       <div className="h-3 w-3 rounded-full bg-gray-200" />
                     )}
-                    <span className="text-sm font-medium text-gray-700">Status</span>
+                    <span className="text-xs md:text-sm font-medium text-gray-700">Status</span>
                   </div>
                   {projectStatus ? (
-                    <p className="text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
+                    <p className="text-xl md:text-2xl font-bold text-gray-900 capitalize">{projectStatus.replace(/-/g, ' ')}</p>
                   ) : (
-                    <p className="text-2xl font-bold text-gray-400">—</p>
+                    <p className="text-xl md:text-2xl font-bold text-gray-400">—</p>
                   )}
                 </>
               )}
@@ -786,13 +786,13 @@ export default function Overview() {
             <div>
               <div className="flex items-center space-x-2 mb-3">
                 <CalendarIcon className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">
+                <span className="text-xs md:text-sm font-medium text-gray-700">
                   {isCompletedStatus(projectStatus) ? 'Completed Date' : 'Estimated Completion'}
                 </span>
               </div>
               {estimatedCompletion ? (
                 <>
-                  <p className="text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
+                  <p className="text-xl md:text-2xl font-bold text-gray-900">{formatDate(estimatedCompletion)}</p>
                   {!isCompletedStatus(projectStatus) && (
                     <p className="text-xs text-gray-500 mt-1">
                       {(() => {
@@ -809,15 +809,15 @@ export default function Overview() {
                   )}
                 </>
               ) : (
-                <p className="text-2xl font-bold text-gray-400">TBD</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-400">TBD</p>
               )}
             </div>
             <div>
               <div className="flex items-center space-x-2 mb-3">
                 <ChartBarIcon className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">Overall Progress</span>
+                <span className="text-xs md:text-sm font-medium text-gray-700">Overall Progress</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{completionPercentage}%</p>
+              <p className="text-xl md:text-2xl font-bold text-gray-900">{completionPercentage}%</p>
               <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 ${projectStatus ? getStatusColor(projectStatus) : 'bg-gray-300'}`}
