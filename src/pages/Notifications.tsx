@@ -13,6 +13,7 @@ interface ApiNotification {
   marked_read: string | null
   created_at: string
   updated_at: string
+  route: string | null
 }
 
 interface ApiNotificationsResponse {
@@ -35,19 +36,7 @@ interface Notification {
   time: string
   read: boolean
   created_at: string // Store original timestamp for sorting
-}
-
-function getNotificationRoute(type: string): string {
-  const routeMap: Record<string, string> = {
-    'chat': '/chat',
-    'commit': '/overview',
-    'issue': '/tasks',
-    'release': '/releases',
-    'task': '/tasks',
-    'monitoring': '/monitoring',
-    'billing': '/billing',
-  }
-  return routeMap[type] || '/overview'
+  route: string | null
 }
 
 function formatTimeAgo(date: Date): string {
@@ -104,6 +93,7 @@ export default function Notifications() {
         time: formatTimeAgo(new Date(notification.created_at)),
         read: notification.marked_read !== null,
         created_at: notification.created_at,
+        route: notification.route || null,
       })
 
       const formattedNotifications: Notification[] = data.notifications.map(formatNotification)
@@ -205,9 +195,17 @@ export default function Notifications() {
       await markAsRead([parseInt(notification.id)])
     }
     
-    // Navigate to the appropriate route
-    const route = getNotificationRoute(notification.type)
-    navigate(route)
+    // Navigate to the route from API if available
+    // Route can be a full URL or a relative route like "/tasks"
+    if (notification.route) {
+      if (notification.route.startsWith('http://') || notification.route.startsWith('https://')) {
+        // Full URL - open in new tab
+        window.open(notification.route, '_blank', 'noopener,noreferrer')
+      } else {
+        // Relative route - use React Router navigation
+        navigate(notification.route)
+      }
+    }
   }
 
   const handleMarkAllAsRead = async () => {

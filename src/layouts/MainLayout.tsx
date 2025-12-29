@@ -82,6 +82,7 @@ export default function MainLayout() {
     marked_read: string | null
     created_at: string
     updated_at: string
+    route: string | null
   }
 
   interface MarkReadResponse {
@@ -104,6 +105,7 @@ export default function MainLayout() {
     time: string
     read: boolean
     created_at: string // Store original timestamp for sorting
+    route: string | null
   }
 
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -154,6 +156,7 @@ export default function MainLayout() {
         time: formatTimeAgo(new Date(notification.created_at)),
         read: notification.marked_read !== null,
         created_at: notification.created_at,
+        route: notification.route || null,
       }))
 
       setNotifications(formattedNotifications)
@@ -204,6 +207,7 @@ export default function MainLayout() {
                 time: formatTimeAgo(new Date(n.created_at)),
                 read: n.marked_read !== null,
                 created_at: n.created_at,
+                route: n.route || null,
               }
             ])
           )
@@ -355,28 +359,23 @@ export default function MainLayout() {
     }
   }, [fetchUnreadMessages, location.pathname, selectedProject?.id, user?.sub])
 
-  const getNotificationRoute = (type: string): string => {
-    const routeMap: Record<string, string> = {
-      'chat': '/chat',
-      'commit': '/overview',
-      'issue': '/tasks',
-      'release': '/releases',
-      'task': '/tasks',
-      'monitoring': '/monitoring',
-      'billing': '/billing',
-    }
-    return routeMap[type] || '/overview'
-  }
-
   const handleNotificationClick = async (notification: Notification) => {
     // Mark as read if not already read
     if (!notification.read) {
       await markAsRead([parseInt(notification.id)])
     }
     
-    // Navigate to the appropriate route
-    const route = getNotificationRoute(notification.type)
-    navigate(route)
+    // Navigate to the route from API if available
+    // Route can be a full URL or a relative route like "/tasks"
+    if (notification.route) {
+      if (notification.route.startsWith('http://') || notification.route.startsWith('https://')) {
+        // Full URL - open in new tab
+        window.open(notification.route, '_blank', 'noopener,noreferrer')
+      } else {
+        // Relative route - use React Router navigation
+        navigate(notification.route)
+      }
+    }
   }
 
   const handleMarkAllAsRead = async () => {
