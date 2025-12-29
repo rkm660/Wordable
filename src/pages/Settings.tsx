@@ -35,7 +35,6 @@ interface NotificationPreferences {
 interface EmailPreferences {
   projectUpdates: boolean
   taskUpdates: boolean
-  chatMessages: boolean
   releaseUpdates: boolean
   billingUpdates: boolean
 }
@@ -92,7 +91,6 @@ export default function Settings() {
   const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>({
     projectUpdates: true,
     taskUpdates: true,
-    chatMessages: true,
     releaseUpdates: true,
     billingUpdates: true,
   })
@@ -197,7 +195,6 @@ export default function Settings() {
       setEmailPreferences({
         projectUpdates: true,
         taskUpdates: true,
-        chatMessages: true,
         releaseUpdates: true,
         billingUpdates: true,
       })
@@ -231,7 +228,6 @@ export default function Settings() {
           setEmailPreferences({
             projectUpdates: true,
             taskUpdates: true,
-            chatMessages: true,
             releaseUpdates: true,
             billingUpdates: true,
           })
@@ -247,7 +243,6 @@ export default function Settings() {
         setEmailPreferences({
           projectUpdates: data.project_updates ?? true,
           taskUpdates: data.task_updates ?? true,
-          chatMessages: data.new_chats ?? true,
           releaseUpdates: data.release_updates ?? true,
           billingUpdates: data.billing_updates ?? true,
         })
@@ -543,7 +538,6 @@ export default function Settings() {
     const apiFieldMap: Record<keyof EmailPreferences, string> = {
       projectUpdates: 'project_updates',
       taskUpdates: 'task_updates',
-      chatMessages: 'new_chats',
       releaseUpdates: 'release_updates',
       billingUpdates: 'billing_updates',
     }
@@ -585,7 +579,6 @@ export default function Settings() {
         setEmailPreferences({
           projectUpdates: data.project_updates ?? emailPreferences.projectUpdates,
           taskUpdates: data.task_updates ?? emailPreferences.taskUpdates,
-          chatMessages: data.new_chats ?? emailPreferences.chatMessages,
           releaseUpdates: data.release_updates ?? emailPreferences.releaseUpdates,
           billingUpdates: data.billing_updates ?? emailPreferences.billingUpdates,
         })
@@ -1424,14 +1417,6 @@ export default function Settings() {
                   enabled={emailPreferences.taskUpdates}
                   onChange={() => toggleEmailPreference('taskUpdates')}
                   disabled={emailPreferencesSaving === 'task_updates'}
-                />
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-                <span className="text-sm font-medium text-gray-900">Chat messages</span>
-                <ToggleSwitch
-                  enabled={emailPreferences.chatMessages}
-                  onChange={() => toggleEmailPreference('chatMessages')}
-                  disabled={emailPreferencesSaving === 'new_chats'}
                 />
               </div>
               <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
