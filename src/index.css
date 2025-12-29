@@ -314,3 +314,8 @@ body {
 .max-h-96.overflow-y-auto::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* Ensure dropdowns have white background on mobile */
+[role="menu"] {
+  background-color: white !important;
+}
