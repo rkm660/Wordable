@@ -319,3 +319,23 @@ body {
 [role="menu"] {
   background-color: white !important;
 }
+
+/* Additional mobile-specific dropdown fixes */
+@media (max-width: 768px) {
+  [role="menu"],
+  [role="menu"] > * {
+    background-color: white !important;
+  }
+  
+  /* Ensure all dropdown items have white background */
+  [role="menu"] button,
+  [role="menu"] a,
+  [role="menuitem"] {
+    background-color: white !important;
+  }
+  
+  /* Override any dark mode or system preferences */
+  [role="menu"] {
+    color-scheme: light !important;
+  }
+}
