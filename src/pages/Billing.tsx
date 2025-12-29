@@ -19,9 +19,9 @@ import { useProject } from '../contexts/ProjectContext'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 
-const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || import.meta.env.VITE_STRIPE_SECRET_KEY
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
 if (!stripePublishableKey) {
-  console.warn('Stripe publishable key not found. Please set VITE_STRIPE_PUBLISHABLE_KEY or VITE_STRIPE_SECRET_KEY in your environment variables.')
+  console.warn('Stripe publishable key not found. Please set VITE_STRIPE_PUBLISHABLE_KEY in your environment variables.')
 }
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
@@ -1332,9 +1332,9 @@ export default function Billing() {
               <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                 <p className="text-sm text-red-800 font-semibold mb-2">Stripe Not Configured</p>
                 <p className="text-sm text-red-700">
-                  Please set <code className="bg-red-100 px-1 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code> or <code className="bg-red-100 px-1 rounded">VITE_STRIPE_SECRET_KEY</code> in your environment variables.
+                  Please set <code className="bg-red-100 px-1 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code> in your environment variables.
                   <br />
-                  <span className="text-xs text-red-600 mt-1 block">Note: Use the PUBLISHABLE key (pk_test_...) for frontend, not the secret key (sk_test_...)</span>
+                  <span className="text-xs text-red-600 mt-1 block">Note: Only use the PUBLISHABLE key (pk_test_... or pk_live_...) in the frontend. Never use secret keys (sk_test_... or sk_live_...) in frontend code.</span>
                   <br />
                   Get your publishable key from{' '}
                   <a 
