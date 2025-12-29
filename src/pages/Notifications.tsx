@@ -148,6 +148,7 @@ export default function Notifications() {
                 time: formatTimeAgo(new Date(n.created_at)),
                 read: n.marked_read !== null,
                 created_at: n.created_at,
+                route: n.route || null,
               }
             ])
           )
