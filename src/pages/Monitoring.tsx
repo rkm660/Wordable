@@ -241,10 +241,18 @@ export default function Monitoring() {
       const overallTotal = totalSuccess + totalErrors
       const overallUptimeValue = overallTotal > 0 ? (totalSuccess / overallTotal) * 100 : 100
 
-      // Determine overall status based on individual service statuses
-      const hasDown = transformedServices.some((s) => s.status === 'Service Unavailable')
-      const hasIssues = transformedServices.some((s) => s.status === 'Some Issues')
-      const overallStatusValue = hasDown ? 'Service Unavailable' : hasIssues ? 'Some Issues' : 'All Systems Normal'
+      // Determine overall status based on uptime percentage
+      // >= 99.5% = All Systems Normal (green)
+      // >= 97.5% and < 99.5% = Some Issues (yellow)
+      // < 97.5% = Service Unavailable (red)
+      let overallStatusValue: string
+      if (overallUptimeValue >= 99.5) {
+        overallStatusValue = 'All Systems Normal'
+      } else if (overallUptimeValue >= 97.5) {
+        overallStatusValue = 'Some Issues'
+      } else {
+        overallStatusValue = 'Service Unavailable'
+      }
 
       setOverallUptime(overallUptimeValue)
       setOverallStatus(overallStatusValue)
