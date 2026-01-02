@@ -1120,7 +1120,7 @@ export default function MainLayout() {
                   leaveFrom="transform opacity-100 scale-100"
                   leaveTo="transform opacity-0 scale-95"
                 >
-                  <Menu.Items className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100">
+                  <Menu.Items className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl bg-white py-2 shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100" style={{ backgroundColor: 'white' }}>
                     <div className="px-4 py-2 border-b border-gray-200">
                       <div className="flex items-center justify-between">
                         <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
@@ -1225,7 +1225,7 @@ export default function MainLayout() {
             leaveFrom="transform opacity-100 scale-100"
             leaveTo="transform opacity-0 scale-95"
           >
-            <Menu.Items className="absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+            <Menu.Items className="absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none" style={{ backgroundColor: 'white' }}>
               {/* User Info Section */}
               <div className="px-4 pb-3">
                 <div className="flex items-center gap-3">
@@ -1323,7 +1323,7 @@ export default function MainLayout() {
               leaveFrom="transform opacity-100 scale-100"
               leaveTo="transform opacity-0 scale-95"
             >
-              <Menu.Items className="absolute left-0 z-50 mt-2 w-64 origin-top-left rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+              <Menu.Items className="absolute left-0 z-50 mt-2 w-64 origin-top-left rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none" style={{ backgroundColor: 'white' }}>
                 <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
                   Projects
                 </div>

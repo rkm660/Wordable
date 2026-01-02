@@ -320,22 +320,39 @@ body {
   background-color: white !important;
 }
 
-/* Additional mobile-specific dropdown fixes */
+/* Additional mobile-specific dropdown fixes for all mobile devices */
 @media (max-width: 768px) {
-  [role="menu"],
-  [role="menu"] > * {
+  /* Force white background on all dropdown menus */
+  [role="menu"] {
     background-color: white !important;
+    background: white !important;
+  }
+  
+  /* Ensure all dropdown container elements are white */
+  [role="menu"] > *,
+  [role="menu"] > div {
+    background-color: white !important;
+    background: white !important;
   }
   
   /* Ensure all dropdown items have white background */
   [role="menu"] button,
   [role="menu"] a,
-  [role="menuitem"] {
+  [role="menuitem"],
+  [role="menuitem"] > * {
     background-color: white !important;
+    background: white !important;
   }
   
   /* Override any dark mode or system preferences */
   [role="menu"] {
     color-scheme: light !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  /* Target Headless UI Menu.Items specifically */
+  [data-headlessui-state] {
+    background-color: white !important;
+    background: white !important;
   }
 }
