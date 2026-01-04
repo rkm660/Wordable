@@ -33,10 +33,7 @@ interface NotificationPreferences {
 }
 
 interface EmailPreferences {
-  projectUpdates: boolean
-  taskUpdates: boolean
-  releaseUpdates: boolean
-  billingUpdates: boolean
+  optIn: boolean
 }
 
 interface ConfigEntry {
@@ -89,10 +86,7 @@ export default function Settings() {
   })
 
   const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>({
-    projectUpdates: true,
-    taskUpdates: true,
-    releaseUpdates: true,
-    billingUpdates: true,
+    optIn: true,
   })
   const [emailPreferencesLoading, setEmailPreferencesLoading] = useState(false)
   const [emailPreferencesSaving, setEmailPreferencesSaving] = useState<string | null>(null)
@@ -193,10 +187,7 @@ export default function Settings() {
   const fetchEmailPreferences = useCallback(async () => {
     if (!selectedProject?.id) {
       setEmailPreferences({
-        projectUpdates: true,
-        taskUpdates: true,
-        releaseUpdates: true,
-        billingUpdates: true,
+        optIn: true,
       })
       return
     }
@@ -226,10 +217,7 @@ export default function Settings() {
         if (response.status === 404) {
           // No preferences exist yet, use defaults
           setEmailPreferences({
-            projectUpdates: true,
-            taskUpdates: true,
-            releaseUpdates: true,
-            billingUpdates: true,
+            optIn: true,
           })
           return
         }
@@ -239,12 +227,9 @@ export default function Settings() {
       const data = await response.json()
 
       if (data) {
-        // Map API field names to component state
+        // Map API field name to component state
         setEmailPreferences({
-          projectUpdates: data.project_updates ?? true,
-          taskUpdates: data.task_updates ?? true,
-          releaseUpdates: data.release_updates ?? true,
-          billingUpdates: data.billing_updates ?? true,
+          optIn: data.opt_in ?? true,
         })
       }
     } catch (error) {
@@ -524,26 +509,16 @@ export default function Settings() {
     })
   }
 
-  const toggleEmailPreference = async (preference: keyof EmailPreferences) => {
+  const toggleEmailPreference = async () => {
     if (!selectedProject?.id) return
 
     // Optimistically update UI
-    const newValue = !emailPreferences[preference]
-    setEmailPreferences((prev) => ({
-      ...prev,
-      [preference]: newValue,
-    }))
+    const newValue = !emailPreferences.optIn
+    setEmailPreferences({
+      optIn: newValue,
+    })
 
-    // Map component state keys to API field names
-    const apiFieldMap: Record<keyof EmailPreferences, string> = {
-      projectUpdates: 'project_updates',
-      taskUpdates: 'task_updates',
-      releaseUpdates: 'release_updates',
-      billingUpdates: 'billing_updates',
-    }
-
-    const apiFieldName = apiFieldMap[preference]
-    setEmailPreferencesSaving(apiFieldName)
+    setEmailPreferencesSaving('opt_in')
 
     try {
       const accessToken = await getAccessTokenSilently({
@@ -562,8 +537,7 @@ export default function Settings() {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            preference_name: apiFieldName,
-            value: newValue,
+            opt_in: newValue,
           }),
         }
       )
@@ -577,10 +551,7 @@ export default function Settings() {
       // Update state with response from API
       if (data) {
         setEmailPreferences({
-          projectUpdates: data.project_updates ?? emailPreferences.projectUpdates,
-          taskUpdates: data.task_updates ?? emailPreferences.taskUpdates,
-          releaseUpdates: data.release_updates ?? emailPreferences.releaseUpdates,
-          billingUpdates: data.billing_updates ?? emailPreferences.billingUpdates,
+          optIn: data.opt_in ?? newValue,
         })
       }
 
@@ -601,10 +572,9 @@ export default function Settings() {
       console.error('Error updating email preference:', error)
       
       // Revert optimistic update on error
-      setEmailPreferences((prev) => ({
-        ...prev,
-        [preference]: !newValue,
-      }))
+      setEmailPreferences({
+        optIn: !newValue,
+      })
 
       toast.error('Failed to update email preference. Please try again.', {
         duration: 3000,
@@ -1403,36 +1373,15 @@ export default function Settings() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-                <span className="text-sm font-medium text-gray-900">Project updates</span>
-                <ToggleSwitch
-                  enabled={emailPreferences.projectUpdates}
-                  onChange={() => toggleEmailPreference('projectUpdates')}
-                  disabled={emailPreferencesSaving === 'project_updates'}
-                />
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-                <span className="text-sm font-medium text-gray-900">Task updates</span>
-                <ToggleSwitch
-                  enabled={emailPreferences.taskUpdates}
-                  onChange={() => toggleEmailPreference('taskUpdates')}
-                  disabled={emailPreferencesSaving === 'task_updates'}
-                />
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
-                <span className="text-sm font-medium text-gray-900">Release updates</span>
-                <ToggleSwitch
-                  enabled={emailPreferences.releaseUpdates}
-                  onChange={() => toggleEmailPreference('releaseUpdates')}
-                  disabled={emailPreferencesSaving === 'release_updates'}
-                />
-              </div>
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm font-medium text-gray-900">Billing updates</span>
+                <div>
+                  <span className="text-sm font-medium text-gray-900">Email notifications</span>
+                  <p className="text-xs text-gray-500 mt-1">Receive email updates about this project</p>
+                </div>
                 <ToggleSwitch
-                  enabled={emailPreferences.billingUpdates}
-                  onChange={() => toggleEmailPreference('billingUpdates')}
-                  disabled={emailPreferencesSaving === 'billing_updates'}
+                  enabled={emailPreferences.optIn}
+                  onChange={toggleEmailPreference}
+                  disabled={emailPreferencesSaving === 'opt_in'}
                 />
               </div>
             </div>
