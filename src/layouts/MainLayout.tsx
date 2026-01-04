@@ -73,7 +73,9 @@ export default function MainLayout() {
   const hasCheckedForProjects = useRef(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const notificationPollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
   interface ApiNotification {
     id: number
@@ -222,10 +224,13 @@ export default function MainLayout() {
         // Fallback: refresh from server if response doesn't include notifications
         await fetchNotifications()
       }
+
+      // Refresh unread count after marking as read
+      await fetchUnreadNotifications()
     } catch (err) {
       console.error('Error marking notifications as read:', err)
     }
-  }, [getAccessTokenSilently, fetchNotifications])
+  }, [getAccessTokenSilently, fetchNotifications, fetchUnreadNotifications])
 
   // Fetch notifications on mount and when project changes
   useEffect(() => {
@@ -244,7 +249,8 @@ export default function MainLayout() {
     }
   }, [fetchNotifications])
   
-  const unreadCount = notifications.filter(n => !n.read).length
+  // Use API-based unread count for display, fallback to local calculation if needed
+  const unreadCount = unreadNotificationCount > 0 ? unreadNotificationCount : notifications.filter(n => !n.read).length
 
   // Poll for unread messages
   const fetchUnreadMessages = useCallback(async () => {
@@ -358,6 +364,119 @@ export default function MainLayout() {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [fetchUnreadMessages, location.pathname, selectedProject?.id, user?.sub])
+
+  // Poll for unread notifications
+  const fetchUnreadNotifications = useCallback(async () => {
+    if (!selectedProject?.id || !user?.sub) {
+      setUnreadNotificationCount(0)
+      return
+    }
+
+    // Don't poll if user is on the notifications tab
+    if (location.pathname === '/notifications') {
+      setUnreadNotificationCount(0)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/notifications/unread`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch unread notifications: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (data.success && typeof data.count === 'number') {
+        setUnreadNotificationCount(data.count)
+      } else {
+        setUnreadNotificationCount(0)
+      }
+    } catch (err) {
+      console.error('Error fetching unread notifications:', err)
+      // Don't reset count on error to avoid flickering
+    }
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently, location.pathname, API_BASE_URL])
+
+  // Set up polling for unread notifications
+  useEffect(() => {
+    // Clear any existing interval
+    if (notificationPollingIntervalRef.current) {
+      clearInterval(notificationPollingIntervalRef.current)
+      notificationPollingIntervalRef.current = null
+    }
+
+    // Don't poll if user is on notifications tab or no project selected
+    if (location.pathname === '/notifications' || !selectedProject?.id || !user?.sub) {
+      setUnreadNotificationCount(0)
+      return
+    }
+
+    const startPolling = () => {
+      // Only poll if tab is visible
+      if (document.visibilityState === 'hidden') {
+        return
+      }
+
+      // Fetch immediately
+      fetchUnreadNotifications()
+
+      // Poll every 60 seconds for efficiency
+      notificationPollingIntervalRef.current = setInterval(() => {
+        // Check visibility before each poll
+        if (document.visibilityState === 'visible') {
+          fetchUnreadNotifications()
+        }
+      }, 60000)
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Tab became visible - start polling and fetch immediately
+        if (!notificationPollingIntervalRef.current) {
+          startPolling()
+        } else {
+          // Already polling, just fetch immediately
+          fetchUnreadNotifications()
+        }
+      } else {
+        // Tab became hidden - stop polling
+        if (notificationPollingIntervalRef.current) {
+          clearInterval(notificationPollingIntervalRef.current)
+          notificationPollingIntervalRef.current = null
+        }
+      }
+    }
+
+    // Start polling if tab is visible
+    if (document.visibilityState === 'visible') {
+      startPolling()
+    }
+
+    // Listen for visibility changes
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      if (notificationPollingIntervalRef.current) {
+        clearInterval(notificationPollingIntervalRef.current)
+        notificationPollingIntervalRef.current = null
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [fetchUnreadNotifications, location.pathname, selectedProject?.id, user?.sub])
 
   const handleNotificationClick = async (notification: Notification) => {
     // Mark as read if not already read
