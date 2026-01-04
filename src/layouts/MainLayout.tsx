@@ -168,6 +168,52 @@ export default function MainLayout() {
     }
   }, [selectedProject, getAccessTokenSilently])
 
+  // Poll for unread notifications
+  const fetchUnreadNotifications = useCallback(async () => {
+    if (!selectedProject?.id || !user?.sub) {
+      setUnreadNotificationCount(0)
+      return
+    }
+
+    // Don't poll if user is on the notifications tab
+    if (location.pathname === '/notifications') {
+      setUnreadNotificationCount(0)
+      return
+    }
+
+    try {
+      const accessToken = await getAccessTokenSilently({
+        authorizationParams: {
+          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+          scope: 'openid profile email',
+        },
+      })
+
+      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/notifications/unread`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch unread notifications: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (data.success && typeof data.count === 'number') {
+        setUnreadNotificationCount(data.count)
+      } else {
+        setUnreadNotificationCount(0)
+      }
+    } catch (err) {
+      console.error('Error fetching unread notifications:', err)
+      // Don't reset count on error to avoid flickering
+    }
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently, location.pathname, API_BASE_URL])
+
   const markAsRead = useCallback(async (notificationIds: number[]) => {
     try {
       const accessToken = await getAccessTokenSilently({
@@ -364,52 +410,6 @@ export default function MainLayout() {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [fetchUnreadMessages, location.pathname, selectedProject?.id, user?.sub])
-
-  // Poll for unread notifications
-  const fetchUnreadNotifications = useCallback(async () => {
-    if (!selectedProject?.id || !user?.sub) {
-      setUnreadNotificationCount(0)
-      return
-    }
-
-    // Don't poll if user is on the notifications tab
-    if (location.pathname === '/notifications') {
-      setUnreadNotificationCount(0)
-      return
-    }
-
-    try {
-      const accessToken = await getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-          scope: 'openid profile email',
-        },
-      })
-
-      const response = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}/notifications/unread`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch unread notifications: ${response.statusText}`)
-      }
-
-      const data = await response.json()
-      
-      if (data.success && typeof data.count === 'number') {
-        setUnreadNotificationCount(data.count)
-      } else {
-        setUnreadNotificationCount(0)
-      }
-    } catch (err) {
-      console.error('Error fetching unread notifications:', err)
-      // Don't reset count on error to avoid flickering
-    }
-  }, [selectedProject?.id, user?.sub, getAccessTokenSilently, location.pathname, API_BASE_URL])
 
   // Set up polling for unread notifications
   useEffect(() => {
