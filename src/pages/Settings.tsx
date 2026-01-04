@@ -1363,7 +1363,7 @@ export default function Settings() {
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center space-x-3">
             <EnvelopeIcon className="h-6 w-6 text-gray-400" />
-            <h2 className="text-xl font-semibold text-gray-900">Email Preferences</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Email Notifications</h2>
           </div>
         </div>
         <div className="p-8">
@@ -1374,7 +1374,7 @@ export default function Settings() {
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm font-medium text-gray-900">Email notifications</span>
+                <span className="text-sm font-medium text-gray-900">Opt-in</span>
                 <ToggleSwitch
                   enabled={emailPreferences.optIn}
                   onChange={toggleEmailPreference}
