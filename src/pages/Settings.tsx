@@ -1374,10 +1374,7 @@ export default function Settings() {
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between py-3">
-                <div>
-                  <span className="text-sm font-medium text-gray-900">Email notifications</span>
-                  <p className="text-xs text-gray-500 mt-1">Receive email updates about this project</p>
-                </div>
+                <span className="text-sm font-medium text-gray-900">Email notifications</span>
                 <ToggleSwitch
                   enabled={emailPreferences.optIn}
                   onChange={toggleEmailPreference}
