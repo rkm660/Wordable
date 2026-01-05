@@ -462,9 +462,9 @@ export default function Profile() {
                       type="email"
                       id="email"
                       value={profile.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
+                      disabled
                       placeholder="Enter your email"
-                      className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white"
+                      className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm transition-colors bg-gray-100 text-gray-500 cursor-not-allowed"
                     />
                   </div>
                 ) : (
