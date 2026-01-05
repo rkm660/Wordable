@@ -77,7 +77,7 @@ export const LIFECYCLE_STAGES: readonly LifecycleStageInfo[] = [
   {
     stage: 'approved',
     label: 'Approved',
-    description: 'We\'ve received your payment. Development will begin shortly.',
+    description: 'Your contract has been signed and we\'re ready to get started! Our team will begin development on your project soon.',
     icon: 'approved',
   },
 ] as const
