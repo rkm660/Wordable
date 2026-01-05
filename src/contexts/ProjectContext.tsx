@@ -22,6 +22,8 @@ export interface Project {
     picture: string | null
     rating: number
     review_count: number
+    linkedin_profile: string | null
+    github_profile: string | null
   } | null
 }
 
