@@ -28,9 +28,45 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     },
   },
   auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
+    persistSession: false, // We use Auth0, not Supabase auth
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+  global: {
+    headers: {
+      apikey: supabaseAnonKey, // Always include apikey header
+    },
   },
 })
+
+/**
+ * Set the Auth0 access token on the Supabase client.
+ * This makes Supabase pass the token to RLS policies so they can identify the user.
+ * 
+ * IMPORTANT: 
+ * - apikey header: Uses Supabase anon key (identifies your project) - set automatically
+ * - Authorization header: Uses Auth0 access token (identifies the user) - set via this function
+ * - Never use anon key in Authorization header - that makes Supabase see you as anonymous
+ * 
+ * The token is set as a session so Supabase includes it in all REST and Realtime requests.
+ * 
+ * @param auth0Token - The Auth0 access token from getAccessTokenSilently()
+ */
+export async function setSupabaseAuthToken(auth0Token: string): Promise<void> {
+  // Set the Auth0 token as a session so Supabase includes it in all requests
+  // This allows RLS policies to identify the user via the token
+  // We use setSession with the Auth0 token - Supabase will pass it to RLS policies
+  await supabase.auth.setSession({
+    access_token: auth0Token,
+    refresh_token: null, // Not needed for Auth0
+  })
+}
+
+/**
+ * Clear the Auth0 token from Supabase client.
+ * Call this when user logs out.
+ */
+export async function clearSupabaseAuthToken(): Promise<void> {
+  await supabase.auth.signOut()
+}
 

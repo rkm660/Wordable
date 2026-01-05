@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Navigate } from 'react-router-dom'
 import { PhoneIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
-import { supabase } from '../lib/supabaseClient'
+import { supabase, setSupabaseAuthToken } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import { toast } from 'react-hot-toast'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
@@ -98,6 +98,27 @@ export default function Chat() {
     if (isUserScrollingRef.current && !instant) return
     messagesEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' })
   }
+
+  // Set Auth0 token on Supabase client for RLS policies
+  useEffect(() => {
+    if (!user?.sub) return
+
+    const setToken = async () => {
+      try {
+        const accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+        await setSupabaseAuthToken(accessToken)
+      } catch (error) {
+        console.error('Error setting Supabase auth token:', error)
+      }
+    }
+
+    setToken()
+  }, [user?.sub, getAccessTokenSilently])
 
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
     const isFromClient = apiMessage.sender_id === currentUserId
