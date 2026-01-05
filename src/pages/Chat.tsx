@@ -29,11 +29,6 @@ interface ApiMessage {
   recipient_id: string
 }
 
-const mockEngineer = {
-  name: 'Ethan Ross',
-  avatar: 'https://framerusercontent.com/images/1d3VmmKfMjOwv8Gx0fb354Y80Q.jpg?width=600&height=600',
-}
-
 function formatMessageTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
@@ -106,16 +101,17 @@ export default function Chat() {
 
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
     const isFromClient = apiMessage.sender_id === currentUserId
+    const engineer = selectedProject?.assigned_engineer
     
     return {
       id: apiMessage.id.toString(),
       text: apiMessage.message,
       sender: isFromClient ? 'current' : 'engineer',
-      senderName: isFromClient ? (user?.name || 'You') : mockEngineer.name,
-      senderAvatar: isFromClient ? undefined : mockEngineer.avatar,
+      senderName: isFromClient ? (user?.name || 'You') : (engineer?.name || 'Engineer'),
+      senderAvatar: isFromClient ? undefined : (engineer?.picture || undefined),
       timestamp: new Date(apiMessage.created_at),
     }
-  }, [user?.name])
+  }, [user?.name, selectedProject?.assigned_engineer])
 
   const markMessageAsRead = useCallback(async (messageId: number) => {
     if (!selectedProject?.id || !user?.sub || messageId === lastMarkedMessageIdRef.current) return
@@ -450,21 +446,21 @@ export default function Chat() {
   return (
     <div className="flex fixed top-14 left-0 md:left-56 right-0 bottom-0 m-0 md:m-6 rounded-lg border border-gray-200 bg-white shadow-sm z-10 flex-col">
       <div className="p-3 md:p-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
-        {!isQueued && (
+        {!isQueued && selectedProject?.assigned_engineer && (
           <div className="flex items-center space-x-3">
-            {mockEngineer.avatar ? (
+            {selectedProject.assigned_engineer.picture ? (
               <img
-                src={mockEngineer.avatar}
-                alt={mockEngineer.name}
+                src={selectedProject.assigned_engineer.picture}
+                alt={selectedProject.assigned_engineer.name || 'Engineer'}
                 className="h-10 w-10 rounded-full"
               />
             ) : (
               <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-white font-semibold">
-                {mockEngineer.name.charAt(0)}
+                {(selectedProject.assigned_engineer.name || 'E').charAt(0).toUpperCase()}
               </div>
             )}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">{mockEngineer.name}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{selectedProject.assigned_engineer.name || 'Engineer'}</h2>
               <p className="text-sm text-gray-500">Lively Engineer</p>
             </div>
           </div>

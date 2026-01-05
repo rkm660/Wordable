@@ -33,7 +33,6 @@ import {
 import SupportTicketModal from '../components/SupportTicketModal'
 import { API_BASE_URL, classNames, isNetworkError } from '../utils/constants'
 import { normalizeStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
-import { mockEngineer } from '../utils/mockData'
 import type { Project } from '../contexts/ProjectContext'
 
 const navigation = [
@@ -1500,31 +1499,37 @@ export default function MainLayout() {
         </div>
 
         {/* Your Engineer Section */}
-        {normalizeStatus(selectedProject?.status) !== 'queued' && (
+        {normalizeStatus(selectedProject?.status) !== 'queued' && selectedProject?.assigned_engineer && (
           <div className="border-b border-gray-200 px-3 py-3">
             <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
               Your Engineer
             </div>
             <div className="flex items-center gap-3 p-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
               <div className="flex-shrink-0">
-                <img
-                  src={mockEngineer.avatar}
-                  alt={mockEngineer.name}
-                  className="h-12 w-12 rounded-full border-2 border-white shadow-sm"
-                />
+                {selectedProject.assigned_engineer.picture ? (
+                  <img
+                    src={selectedProject.assigned_engineer.picture}
+                    alt={selectedProject.assigned_engineer.name || 'Engineer'}
+                    className="h-12 w-12 rounded-full border-2 border-white shadow-sm"
+                  />
+                ) : (
+                  <div className="h-12 w-12 rounded-full border-2 border-white shadow-sm bg-gray-300 flex items-center justify-center">
+                    <UserCircleIcon className="h-8 w-8 text-gray-500" />
+                  </div>
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold text-gray-900 truncate">
-                  {mockEngineer.name}
+                  {selectedProject.assigned_engineer.name || 'Engineer'}
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <div className="flex items-center gap-1">
                     <StarIcon className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
                     <span className="text-xs font-medium text-gray-700">
-                      {mockEngineer.rating}
+                      {selectedProject.assigned_engineer.rating.toFixed(1)}
                     </span>
                     <span className="text-xs text-gray-500">
-                      ({mockEngineer.reviews})
+                      ({selectedProject.assigned_engineer.review_count})
                     </span>
                   </div>
                   <a

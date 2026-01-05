@@ -17,6 +17,12 @@ export interface Project {
     title: string
     description: string
   }
+  assigned_engineer?: {
+    name: string | null
+    picture: string | null
+    rating: number
+    review_count: number
+  } | null
 }
 
 interface ProjectContextType {
