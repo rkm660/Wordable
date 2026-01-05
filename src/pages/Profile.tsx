@@ -173,7 +173,7 @@ export default function Profile() {
       const userProperty = data && data.length > 0 ? data[0] : null
 
       const updatedProfile: UserProfile = {
-        name: user?.name || '',
+        name: userProperty?.name || user?.name || '',
         email: user?.email || '',
         company: userProperty?.company || '',
         phone: userProperty?.phone_number || '',
@@ -293,10 +293,10 @@ export default function Profile() {
 
       const updatedProperty: ApiUserProperty = await response.json()
 
-      // Update profile with response data
+      // Update profile with response data - prioritize name from response
       const updatedProfile: UserProfile = {
-        ...profile,
         name: updatedProperty.name || profile.name || '',
+        email: profile.email, // Keep email as is (disabled field)
         company: updatedProperty.company || '',
         phone: updatedProperty.phone_number || '',
         website: updatedProperty.website || '',
