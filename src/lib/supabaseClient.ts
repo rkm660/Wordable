@@ -67,19 +67,6 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
  * - Authorization header: Uses Auth0 access token (identifies the user) - set via this function
  * - Never use anon key in Authorization header - that makes Supabase see you as anonymous
  * 
- * The token is set as a session so Supabase includes it in all REST and Realtime requests.
- * 
- * @param auth0Token - The Auth0 access token from getAccessTokenSilently()
- */
-/**
- * Set the Auth0 access token on the Supabase client.
- * This makes Supabase pass the token to RLS policies so they can identify the user.
- * 
- * IMPORTANT: 
- * - apikey header: Uses Supabase anon key (identifies your project) - set automatically
- * - Authorization header: Uses Auth0 access token (identifies the user) - set via this function
- * - Never use anon key in Authorization header - that makes Supabase see you as anonymous
- * 
  * The token is stored and added to all requests via the custom fetch function.
  * 
  * @param auth0Token - The Auth0 access token from getAccessTokenSilently()
@@ -105,4 +92,3 @@ export function clearSupabaseAuthToken(): void {
     supabase.realtime.setAuth(null)
   }
 }
-
