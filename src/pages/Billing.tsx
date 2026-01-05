@@ -18,6 +18,7 @@ import { Elements, CardElement, useStripe, useElements } from '@stripe/react-str
 import { useProject } from '../contexts/ProjectContext'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
+import { formatDateLong as formatDate } from '../utils/dateUtils'
 
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
 if (!stripePublishableKey) {
@@ -85,9 +86,6 @@ interface BillingSchema {
   active_invoice_id: string | null
 }
 
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-}
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {

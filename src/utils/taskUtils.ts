@@ -2,7 +2,7 @@
  * Task utility functions
  */
 
-import type { CardCategory } from '../types/tasks'
+import type { CardCategory, List } from '../types/tasks'
 
 /**
  * Map API status to list ID
@@ -27,4 +27,14 @@ export function mapCategory(apiCategory: string): CardCategory {
   if (normalized.includes('enhancement') || normalized.includes('improvement') || normalized.includes('optimization')) return 'enhancement'
   return 'feature'
 }
+
+/**
+ * Initialize empty lists structure for tasks
+ */
+export const emptyLists: List[] = [
+  { id: 'todo', name: 'To Do', cards: [] },
+  { id: 'in-progress', name: 'In Progress', cards: [] },
+  { id: 'testing', name: 'Testing', cards: [] },
+  { id: 'done', name: 'Done', cards: [] },
+]
 

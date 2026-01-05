@@ -26,6 +26,7 @@ import {
 } from '../utils/projectStatus'
 import type { List, ApiTasksResponse } from '../types/tasks'
 import { statusToListId, mapCategory } from '../utils/taskUtils'
+import { formatTimeAgo, formatDateShort as formatDate } from '../utils/dateUtils'
 
 interface ApiBlocker {
   id: number
@@ -134,20 +135,6 @@ const mapImpactToSeverity = (impact: string): 'high' | 'medium' | 'low' => {
 
 
 
-function formatTimeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 function getSeverityColor(severity: string) {
   switch (severity) {

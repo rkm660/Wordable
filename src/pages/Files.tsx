@@ -5,6 +5,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { toast } from 'react-hot-toast'
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { API_BASE_URL } from '../utils/constants'
+import { formatDateRelativeDetailed as formatDate } from '../utils/dateUtils'
 
 interface ApiFile {
   id: number
@@ -38,23 +39,6 @@ function formatFileSize(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-function formatDate(date: Date): string {
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-  
-  if (days === 0) {
-    const hours = Math.floor(diff / (1000 * 60 * 60))
-    if (hours === 0) {
-      const minutes = Math.floor(diff / (1000 * 60))
-      return minutes <= 1 ? 'Just now' : `${minutes}m ago`
-    }
-    return `${hours}h ago`
-  }
-  if (days === 1) return 'Yesterday'
-  if (days < 7) return `${days}d ago`
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 function getFileIcon(type: string) {
   if (type.startsWith('image/')) {

@@ -33,7 +33,9 @@ import {
 import SupportTicketModal from '../components/SupportTicketModal'
 import { API_BASE_URL, classNames, isNetworkError } from '../utils/constants'
 import { normalizeStatus, mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
+import { formatTimeAgo } from '../utils/dateUtils'
 import type { Project } from '../contexts/ProjectContext'
+import type { ProjectsResponse, ApiNotificationsResponse, MarkReadResponse } from '../types/api'
 
 const navigation = [
   { name: 'Overview', to: '/overview', icon: Squares2X2Icon },
@@ -46,12 +48,6 @@ const navigation = [
   { name: 'Billing', to: '/billing', icon: CreditCardIcon },
   { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
-
-interface ProjectsResponse {
-  success: boolean
-  count: number
-  projects: Project[]
-}
 
 export default function MainLayout() {
   const { user, logout, getAccessTokenSilently } = useAuth0()
@@ -76,29 +72,6 @@ export default function MainLayout() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const notificationPollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-  interface ApiNotification {
-    id: number
-    message: string
-    project_id: number
-    marked_read: string | null
-    created_at: string
-    updated_at: string
-    route: string | null
-  }
-
-  interface MarkReadResponse {
-    success: boolean
-    message: string
-    notifications: ApiNotification[]
-  }
-
-  interface ApiNotificationsResponse {
-    success: boolean
-    count: number
-    notifications: ApiNotification[]
-    detail?: string
-  }
-
   interface Notification {
     id: string
     type: string
@@ -110,17 +83,6 @@ export default function MainLayout() {
   }
 
   const [notifications, setNotifications] = useState<Notification[]>([])
-  
-  const formatTimeAgo = (date: Date): string => {
-    const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
-    if (seconds < 60) return 'just now'
-    const minutes = Math.floor(seconds / 60)
-    if (minutes < 60) return `${minutes}m ago`
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return `${hours}h ago`
-    const days = Math.floor(hours / 24)
-    return `${days}d ago`
-  }
 
   const fetchNotifications = useCallback(async () => {
     if (!selectedProject) {

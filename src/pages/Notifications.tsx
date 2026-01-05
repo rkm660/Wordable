@@ -5,29 +5,8 @@ import { BellIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outl
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { API_BASE_URL, toastStyles, classNames } from '../utils/constants'
-
-interface ApiNotification {
-  id: number
-  message: string
-  project_id: number
-  marked_read: string | null
-  created_at: string
-  updated_at: string
-  route: string | null
-}
-
-interface ApiNotificationsResponse {
-  success: boolean
-  count: number
-  notifications: ApiNotification[]
-  detail?: string
-}
-
-interface MarkReadResponse {
-  success: boolean
-  message: string
-  notifications: ApiNotification[]
-}
+import { formatTimeAgo } from '../utils/dateUtils'
+import type { ApiNotificationsResponse, ApiNotification, MarkReadResponse } from '../types/api'
 
 interface Notification {
   id: string
@@ -39,16 +18,6 @@ interface Notification {
   route: string | null
 }
 
-function formatTimeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
 
 export default function Notifications() {
   const navigate = useNavigate()

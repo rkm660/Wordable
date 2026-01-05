@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
 import { API_BASE_URL } from '../utils/constants'
 import type { CardCategory, List, ApiTasksResponse } from '../types/tasks'
-import { statusToListId, mapCategory } from '../utils/taskUtils'
+import { statusToListId, mapCategory, emptyLists } from '../utils/taskUtils'
 
 const categoryColors: Record<CardCategory, { bg: string; border: string; text: string; label: string }> = {
   feature: {
@@ -40,13 +40,6 @@ const categoryColors: Record<CardCategory, { bg: string; border: string; text: s
   }
 }
 
-// Initialize empty lists structure
-const emptyLists: List[] = [
-  { id: 'todo', name: 'To Do', cards: [] },
-  { id: 'in-progress', name: 'In Progress', cards: [] },
-  { id: 'testing', name: 'Testing', cards: [] },
-  { id: 'done', name: 'Done', cards: [] },
-]
 
 export default function Tasks() {
   const { getAccessTokenSilently } = useAuth0()

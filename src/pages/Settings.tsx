@@ -13,8 +13,8 @@ import {
 } from '@heroicons/react/24/outline'
 import { toast } from 'react-hot-toast'
 import { useProject } from '../contexts/ProjectContext'
-import type { Project } from '../contexts/ProjectContext'
 import { API_BASE_URL } from '../utils/constants'
+import type { ProjectsResponse } from '../types/api'
 
 interface NotificationPreferences {
   email: {
@@ -46,12 +46,6 @@ interface ApiConfiguration {
   id: number
   setting_name: string
   setting_value: string
-}
-
-interface ProjectsResponse {
-  success: boolean
-  count: number
-  projects: Project[]
 }
 
 export default function Settings() {

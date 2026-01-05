@@ -1,14 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { Navigate } from 'react-router-dom'
-import { PhoneIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
+import { PhoneIcon, EnvelopeIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import { supabase, setSupabaseAuthToken } from '../lib/supabaseClient'
 import { useProject } from '../contexts/ProjectContext'
 import { toast } from 'react-hot-toast'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
-import { XCircleIcon } from '@heroicons/react/24/outline'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
-const ENGINEER_RECIPIENT_ID = 'google-oauth2|115337292076247507723'
+import { formatMessageTime, formatDateSeparator, isSameDay } from '../utils/dateUtils'
+import { ENGINEER_RECIPIENT_ID } from '../utils/mockData'
 
 interface Message {
   id: string
@@ -29,33 +29,6 @@ interface ApiMessage {
   recipient_id: string
 }
 
-function formatMessageTime(date: Date): string {
-  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-}
-
-function formatDateSeparator(date: Date): string {
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const yesterday = new Date(today)
-  yesterday.setDate(yesterday.getDate() - 1)
-  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
-  if (messageDate.getTime() === today.getTime()) {
-    return 'Today'
-  }
-  if (messageDate.getTime() === yesterday.getTime()) {
-    return 'Yesterday'
-  }
-  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-}
-
-function isSameDay(date1: Date, date2: Date): boolean {
-  return (
-    date1.getFullYear() === date2.getFullYear() &&
-    date1.getMonth() === date2.getMonth() &&
-    date1.getDate() === date2.getDate()
-  )
-}
 
 export default function Chat() {
   const { selectedProject } = useProject()
