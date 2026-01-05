@@ -53,20 +53,36 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
  * @param auth0Token - The Auth0 access token from getAccessTokenSilently()
  */
 export async function setSupabaseAuthToken(auth0Token: string): Promise<void> {
-  // Set the Auth0 token as a session so Supabase includes it in all requests
+  // Set the Auth0 token in the global headers so Supabase includes it in all requests
   // This allows RLS policies to identify the user via the token
-  // We use setSession with the Auth0 token - Supabase will pass it to RLS policies
-  await supabase.auth.setSession({
-    access_token: auth0Token,
-    refresh_token: null, // Not needed for Auth0
-  })
+  // The apikey header is already set, we just need to add the Authorization header
+  supabase.rest.headers = {
+    ...supabase.rest.headers,
+    apikey: supabaseAnonKey,
+    Authorization: `Bearer ${auth0Token}`,
+  }
+  
+  // Also set for realtime connections
+  if (supabase.realtime) {
+    supabase.realtime.setAuth(auth0Token)
+  }
 }
 
 /**
  * Clear the Auth0 token from Supabase client.
  * Call this when user logs out.
  */
-export async function clearSupabaseAuthToken(): Promise<void> {
-  await supabase.auth.signOut()
+export function clearSupabaseAuthToken(): void {
+  // Remove Authorization header, keep apikey
+  supabase.rest.headers = {
+    ...supabase.rest.headers,
+    apikey: supabaseAnonKey,
+  }
+  delete supabase.rest.headers.Authorization
+  
+  // Clear realtime auth
+  if (supabase.realtime) {
+    supabase.realtime.setAuth(null)
+  }
 }
 
