@@ -33,7 +33,8 @@ interface NotificationPreferences {
 }
 
 interface EmailPreferences {
-  optIn: boolean
+  email: boolean
+  inApp: boolean
 }
 
 interface ConfigEntry {
@@ -80,7 +81,8 @@ export default function Settings() {
   })
 
   const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>({
-    optIn: true,
+    email: true,
+    inApp: true,
   })
   const [emailPreferencesLoading, setEmailPreferencesLoading] = useState(false)
   const [emailPreferencesSaving, setEmailPreferencesSaving] = useState<string | null>(null)
@@ -181,7 +183,8 @@ export default function Settings() {
   const fetchEmailPreferences = useCallback(async () => {
     if (!selectedProject?.id) {
       setEmailPreferences({
-        optIn: true,
+        email: true,
+        inApp: true,
       })
       return
     }
@@ -211,7 +214,8 @@ export default function Settings() {
         if (response.status === 404) {
           // No preferences exist yet, use defaults
           setEmailPreferences({
-            optIn: true,
+            email: true,
+            inApp: true,
           })
           return
         }
@@ -221,9 +225,10 @@ export default function Settings() {
       const data = await response.json()
 
       if (data) {
-        // Map API field name to component state
+        // Map API field names to component state
         setEmailPreferences({
-          optIn: data.opt_in ?? true,
+          email: data.email ?? true,
+          inApp: data.in_app ?? true,
         })
       }
     } catch (error) {
@@ -503,16 +508,18 @@ export default function Settings() {
     })
   }
 
-  const toggleEmailPreference = async () => {
+  const toggleEmailPreference = async (type: 'email' | 'inApp') => {
     if (!selectedProject?.id) return
 
     // Optimistically update UI
-    const newValue = !emailPreferences.optIn
-    setEmailPreferences({
-      optIn: newValue,
-    })
+    const newValue = !emailPreferences[type]
+    const updatedPreferences = {
+      ...emailPreferences,
+      [type]: newValue,
+    }
+    setEmailPreferences(updatedPreferences)
 
-    setEmailPreferencesSaving('opt_in')
+    setEmailPreferencesSaving(type)
 
     try {
       const accessToken = await getAccessTokenSilently({
@@ -531,13 +538,14 @@ export default function Settings() {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            opt_in: newValue,
+            email: updatedPreferences.email,
+            in_app: updatedPreferences.inApp,
           }),
         }
       )
 
       if (!response.ok) {
-        throw new Error('Failed to update email preference')
+        throw new Error('Failed to update notification preference')
       }
 
       const data = await response.json()
@@ -545,11 +553,12 @@ export default function Settings() {
       // Update state with response from API
       if (data) {
         setEmailPreferences({
-          optIn: data.opt_in ?? newValue,
+          email: data.email ?? data.opt_in ?? updatedPreferences.email,
+          inApp: data.in_app ?? updatedPreferences.inApp,
         })
       }
 
-      toast.success('Email preference updated', {
+      toast.success('Notification preference updated', {
         duration: 3000,
         position: 'top-right',
         style: {
@@ -563,14 +572,15 @@ export default function Settings() {
         icon: <CheckCircleIcon className="h-5 w-5 text-green-600" />,
       })
     } catch (error) {
-      console.error('Error updating email preference:', error)
+      console.error('Error updating notification preference:', error)
       
       // Revert optimistic update on error
       setEmailPreferences({
-        optIn: !newValue,
+        ...emailPreferences,
+        [type]: !newValue,
       })
 
-      toast.error('Failed to update email preference. Please try again.', {
+      toast.error('Failed to update notification preference. Please try again.', {
         duration: 3000,
         position: 'top-right',
         style: {
@@ -1352,27 +1362,35 @@ export default function Settings() {
       </div>
       )}
 
-      {/* Email Preferences */}
+      {/* Notifications */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center space-x-3">
-            <EnvelopeIcon className="h-6 w-6 text-gray-400" />
-            <h2 className="text-xl font-semibold text-gray-900">Email Notifications</h2>
+            <BellIcon className="h-6 w-6 text-gray-400" />
+            <h2 className="text-xl font-semibold text-gray-900">Notifications</h2>
           </div>
         </div>
         <div className="p-8">
           {emailPreferencesLoading ? (
             <div className="py-12 text-center">
-              <p className="text-sm text-gray-500">Loading email preferences...</p>
+              <p className="text-sm text-gray-500">Loading notification preferences...</p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm font-medium text-gray-900">Opt-in</span>
+                <span className="text-sm font-medium text-gray-900">Email</span>
                 <ToggleSwitch
-                  enabled={emailPreferences.optIn}
-                  onChange={toggleEmailPreference}
-                  disabled={emailPreferencesSaving === 'opt_in'}
+                  enabled={emailPreferences.email}
+                  onChange={() => toggleEmailPreference('email')}
+                  disabled={emailPreferencesSaving === 'email'}
+                />
+              </div>
+              <div className="flex items-center justify-between py-3">
+                <span className="text-sm font-medium text-gray-900">In-App</span>
+                <ToggleSwitch
+                  enabled={emailPreferences.inApp}
+                  onChange={() => toggleEmailPreference('inApp')}
+                  disabled={emailPreferencesSaving === 'inApp'}
                 />
               </div>
             </div>
