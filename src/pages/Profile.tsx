@@ -30,6 +30,7 @@ interface UserProfile {
 interface ApiUserProperty {
   id: number | null
   category: string | null
+  name?: string
   company?: string
   phone_number?: string
   website?: string
@@ -277,6 +278,7 @@ export default function Profile() {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
+          name: profile.name || '',
           company: profile.company || '',
           phone_number: formattedPhone || '',
           website: formattedWebsite || '',
@@ -294,6 +296,7 @@ export default function Profile() {
       // Update profile with response data
       const updatedProfile: UserProfile = {
         ...profile,
+        name: updatedProperty.name || profile.name || '',
         company: updatedProperty.company || '',
         phone: updatedProperty.phone_number || '',
         website: updatedProperty.website || '',
