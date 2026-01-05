@@ -1,6 +1,21 @@
 // Shared constants and utilities
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lively-api-staging.fly.dev'
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+
+if (!apiBaseUrl) {
+  throw new Error(
+    'VITE_API_BASE_URL environment variable is required. Please set it in your .env file or deployment environment.'
+  )
+}
+
+// Validate URL format
+try {
+  new URL(apiBaseUrl)
+} catch {
+  throw new Error('Invalid VITE_API_BASE_URL format. Must be a valid URL.')
+}
+
+export const API_BASE_URL = apiBaseUrl
 
 // Common toast styles
 export const toastStyles = {
