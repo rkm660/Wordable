@@ -123,31 +123,36 @@ export default function Chat() {
         }
 
         const projectData = await projectResponse.json()
-        const assigneeId = (projectData as any).assignee_id || (projectData as any).assigned_to_id || (projectData as any).assigned_engineer_id
+        // API response structure is {success: true, project: {...}}
+        const project = (projectData as any).project || projectData
+        const assigneeId = project.assignee_id || project.assigned_to_id || project.assigned_engineer_id
 
         if (!assigneeId) {
-          console.warn('Project has no assignee_id')
+          console.warn('Project has no assignee_id. Project data:', project)
           setEngineerRecipientId(null)
           return
         }
+
+        // Ensure Auth0 token is set on Supabase client for RLS policies
+        await setSupabaseAuthToken(accessToken)
 
         // Query Supabase User table to get auth_zero_user_id from assignee_id (User.id)
         const { data: userData, error: userError } = await supabase
           .from('User')
           .select('auth_zero_user_id')
           .eq('id', assigneeId)
-          .single()
+          .maybeSingle() // Use maybeSingle() to handle RLS gracefully - returns null if no rows instead of error
 
-        if (userError || !userData) {
+        if (userError) {
           console.error('Error fetching engineer user from Supabase:', userError)
           setEngineerRecipientId(null)
           return
         }
 
-        if (userData.auth_zero_user_id) {
+        if (userData?.auth_zero_user_id) {
           setEngineerRecipientId(userData.auth_zero_user_id)
         } else {
-          console.warn('Engineer user has no auth_zero_user_id')
+          console.warn('Engineer user not found or has no auth_zero_user_id. User data:', userData)
           setEngineerRecipientId(null)
         }
       } catch (error) {
