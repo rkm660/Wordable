@@ -8,7 +8,6 @@ import { toast } from 'react-hot-toast'
 import { API_BASE_URL, toastStyles } from '../utils/constants'
 import { mapStatusToLifecycleStage, getStageIndex } from '../utils/projectStatus'
 import { formatMessageTime, formatDateSeparator, isSameDay } from '../utils/dateUtils'
-import { ENGINEER_RECIPIENT_ID } from '../utils/mockData'
 
 interface Message {
   id: string
@@ -46,6 +45,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [engineerRecipientId, setEngineerRecipientId] = useState<string | null>(null)
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -92,6 +92,72 @@ export default function Chat() {
 
     setToken()
   }, [user?.sub, getAccessTokenSilently])
+
+  // Fetch engineer's auth_zero_user_id from the project's assigned engineer
+  useEffect(() => {
+    if (!selectedProject?.id || !user?.sub) {
+      setEngineerRecipientId(null)
+      return
+    }
+
+    const fetchEngineerRecipientId = async () => {
+      try {
+        const accessToken = await getAccessTokenSilently({
+          authorizationParams: {
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
+            scope: 'openid profile email',
+          },
+        })
+
+        // Fetch project details to get assignee_id
+        const projectResponse = await fetch(`${API_BASE_URL}/api/projects/${selectedProject.id}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        })
+
+        if (!projectResponse.ok) {
+          throw new Error('Failed to fetch project details')
+        }
+
+        const projectData = await projectResponse.json()
+        const assigneeId = (projectData as any).assignee_id || (projectData as any).assigned_to_id || (projectData as any).assigned_engineer_id
+
+        if (!assigneeId) {
+          console.warn('Project has no assignee_id')
+          setEngineerRecipientId(null)
+          return
+        }
+
+        // Query Supabase User table to get auth_zero_user_id from assignee_id (User.id)
+        const { data: userData, error: userError } = await supabase
+          .from('User')
+          .select('auth_zero_user_id')
+          .eq('id', assigneeId)
+          .single()
+
+        if (userError || !userData) {
+          console.error('Error fetching engineer user from Supabase:', userError)
+          setEngineerRecipientId(null)
+          return
+        }
+
+        if (userData.auth_zero_user_id) {
+          setEngineerRecipientId(userData.auth_zero_user_id)
+        } else {
+          console.warn('Engineer user has no auth_zero_user_id')
+          setEngineerRecipientId(null)
+        }
+      } catch (error) {
+        console.error('Error fetching engineer recipient ID:', error)
+        setEngineerRecipientId(null)
+      }
+    }
+
+    fetchEngineerRecipientId()
+  }, [selectedProject?.id, user?.sub, getAccessTokenSilently])
 
   const formatMessage = useCallback((apiMessage: ApiMessage, currentUserId: string | undefined): Message => {
     const isFromClient = apiMessage.sender_id === currentUserId
@@ -377,6 +443,16 @@ export default function Chat() {
   const handleSendMessage = async () => {
     if (!messageInput.trim() || !selectedProject?.id || !user?.sub) return
 
+    if (!engineerRecipientId) {
+      toast.error('Engineer recipient ID not available. Please ensure the project has an assigned engineer.', {
+        duration: 5000,
+        position: 'top-right',
+        style: toastStyles,
+        icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+      })
+      return
+    }
+
     const messageText = messageInput.trim()
     setMessageInput('')
 
@@ -397,12 +473,35 @@ export default function Chat() {
           message: messageText,
           project_id: selectedProject.id,
           sender_id: user.sub,
-          recipient_id: ENGINEER_RECIPIENT_ID,
+          recipient_id: engineerRecipientId,
         })
         .select()
         .single()
 
-      if (error) throw error
+      if (error) {
+        // Handle foreign key constraint error specifically
+        if (error.code === '23503') {
+          console.error('Foreign key constraint error - Engineer user ID not found:', {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            recipientId: engineerRecipientId,
+          })
+          toast.error(
+            `Failed to send message: Engineer user ID not found in database. Please ensure the project has an assigned engineer.`,
+            {
+              duration: 8000,
+              position: 'top-right',
+              style: toastStyles,
+              icon: <XCircleIcon className="h-5 w-5 text-red-600" />,
+            }
+          )
+          setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
+          setMessageInput(messageText)
+          return
+        }
+        throw error
+      }
 
       if (data) {
         const realMessage = formatMessage(data as ApiMessage, user.sub)
