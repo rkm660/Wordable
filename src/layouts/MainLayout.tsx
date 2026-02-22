@@ -1,15 +1,27 @@
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import { Outlet, NavLink, Link } from 'react-router-dom'
+import { Menu, Transition } from '@headlessui/react'
 import { toast, Toaster } from 'react-hot-toast'
 import {
   Bars3Icon,
   XMarkIcon,
-  Squares2X2Icon,
   CheckCircleIcon,
+  UserCircleIcon,
+  UserIcon,
+  ArrowRightOnRectangleIcon,
+  DocumentDuplicateIcon,
+  DocumentTextIcon,
+  CreditCardIcon,
+  QuestionMarkCircleIcon,
+  Cog6ToothIcon,
 } from '@heroicons/react/24/outline'
+import SupportTicketModal from '../components/SupportTicketModal'
 
 const navigation = [
-  { name: 'Dashboard', to: '/dashboard', icon: Squares2X2Icon },
+  { name: 'Templates', to: '/templates', icon: DocumentDuplicateIcon },
+  { name: 'Documents', to: '/documents', icon: DocumentTextIcon },
+  { name: 'Billing', to: '/billing', icon: CreditCardIcon },
+  { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
 ]
 
 function classNames(...classes: string[]) {
@@ -21,6 +33,7 @@ export default function MainLayout() {
   const [isMobileView, setIsMobileView] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState<Set<string>>(new Set())
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Handle window resize
@@ -191,10 +204,85 @@ export default function MainLayout() {
               )}
             </button>
           ) : (
-            <Link to="/dashboard" className="flex items-center gap-2 md:gap-3 group">
+            <Link to="/templates" className="flex items-center gap-2 md:gap-3 group">
               <span className="text-xl font-bold text-gray-900">Wordable</span>
             </Link>
           )}
+        </div>
+
+        {/* Profile Menu */}
+        <div className="flex items-center">
+          <Menu as="div" className="relative">
+            <div>
+              <Menu.Button className="flex items-center rounded-full bg-white text-sm p-2 -m-2 min-h-[44px] min-w-[44px] justify-center">
+                <span className="sr-only">Open user menu</span>
+                <UserCircleIcon className="h-7 w-7 text-gray-400" />
+              </Menu.Button>
+            </div>
+            <Transition
+              as={Fragment}
+              enter="transition ease-out duration-200"
+              enterFrom="transform opacity-0 scale-95"
+              enterTo="transform opacity-100 scale-100"
+              leave="transition ease-in duration-75"
+              leaveFrom="transform opacity-100 scale-100"
+              leaveTo="transform opacity-0 scale-95"
+            >
+              <Menu.Items className="absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right rounded-md bg-white py-3 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none" style={{ backgroundColor: 'white' }}>
+                {/* User Info Section */}
+                <div className="px-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-sm font-medium text-white">
+                      U
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        User
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        user@example.com
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Separator */}
+                <div className="border-t border-gray-200 my-2"></div>
+
+                {/* Menu Items */}
+                <div className="py-1">
+                  <Menu.Item>
+                    {({ active }) => (
+                      <Link
+                        to="/profile"
+                        className={classNames(
+                          active ? 'bg-gray-100' : '',
+                          'flex items-center gap-3 px-4 py-2 text-sm text-gray-700'
+                        )}
+                      >
+                        <UserIcon className="h-4 w-4" />
+                        <span>Your profile</span>
+                      </Link>
+                    )}
+                  </Menu.Item>
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        onClick={() => console.log('Logout clicked')}
+                        className={classNames(
+                          active ? 'bg-gray-100' : 'bg-white',
+                          'flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-gray-700'
+                        )}
+                      >
+                        <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                        <span>Log out</span>
+                      </button>
+                    )}
+                  </Menu.Item>
+                </div>
+              </Menu.Items>
+            </Transition>
+          </Menu>
         </div>
       </header>
 
@@ -285,6 +373,18 @@ export default function MainLayout() {
             </div>
           </div>
         </div>
+
+        {/* Help button */}
+        <div className="border-t border-gray-200 px-2 py-2">
+          <button
+            onClick={() => setIsSupportModalOpen(true)}
+            className="flex w-full items-center rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+            style={{ backgroundColor: 'transparent' }}
+          >
+            <QuestionMarkCircleIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+            Help & Support
+          </button>
+        </div>
       </nav>
 
       {/* Main content */}
@@ -306,6 +406,12 @@ export default function MainLayout() {
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
+
+      {/* Support ticket modal */}
+      <SupportTicketModal
+        isOpen={isSupportModalOpen}
+        onClose={() => setIsSupportModalOpen(false)}
+      />
     </div>
   )
 }
