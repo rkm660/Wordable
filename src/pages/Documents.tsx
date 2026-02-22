@@ -28,6 +28,7 @@ type GeneratedDocument = {
 type VariablePrompt = {
   variable: string
   prompt: string
+  outputFormat: string
   generatedValue?: string
 }
 
@@ -55,7 +56,7 @@ export default function Documents() {
 
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(templateFromNav || null)
   const [variablePrompts, setVariablePrompts] = useState<VariablePrompt[]>(
-    templateFromNav?.variables.map(v => ({ variable: v, prompt: '' })) || []
+    templateFromNav?.variables.map(v => ({ variable: v, prompt: '', outputFormat: '' })) || []
   )
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedDocs, setGeneratedDocs] = useState<GeneratedDocument[]>(mockGeneratedDocs)
@@ -63,6 +64,12 @@ export default function Documents() {
   const handlePromptChange = (variable: string, prompt: string) => {
     setVariablePrompts(prev =>
       prev.map(vp => (vp.variable === variable ? { ...vp, prompt } : vp))
+    )
+  }
+
+  const handleFormatChange = (variable: string, outputFormat: string) => {
+    setVariablePrompts(prev =>
+      prev.map(vp => (vp.variable === variable ? { ...vp, outputFormat } : vp))
     )
   }
 
@@ -90,14 +97,26 @@ export default function Documents() {
 
   const getPromptPlaceholder = (variable: string): string => {
     const placeholders: Record<string, string> = {
-      trial_date: 'e.g., "Look up the next available trial date for California Superior Court"',
-      client_name: 'e.g., "Use the client name from case #12345"',
-      case_number: 'e.g., "Generate a new case number in format CA-2024-XXXXX"',
-      judge_name: 'e.g., "Find the assigned judge for Department 5"',
-      effective_date: 'e.g., "Use today\'s date formatted as Month DD, YYYY"',
-      contract_value: 'e.g., "Calculate 15% of $500,000 and format as currency"',
+      trial_date: 'e.g. "Look up the next available trial date for California Superior Court"',
+      client_name: 'e.g. "Use the client name from case #12345"',
+      case_number: 'e.g. "Generate a new case number for California Superior Court"',
+      judge_name: 'e.g. "Find the assigned judge for Department 5"',
+      effective_date: 'e.g. "Use today\'s date"',
+      contract_value: 'e.g. "Calculate 15% of $500,000"',
     }
     return placeholders[variable] || `Enter an AI prompt to generate value for {{${variable}}}`
+  }
+
+  const getFormatPlaceholder = (variable: string): string => {
+    const placeholders: Record<string, string> = {
+      trial_date: 'e.g. "Month DD, YYYY" or "MM/DD/YYYY"',
+      client_name: 'e.g. "First Last" or "LAST, First"',
+      case_number: 'e.g. "CA-2024-XXXXX"',
+      judge_name: 'e.g. "Hon. First Last" or "Judge Last"',
+      effective_date: 'e.g. "the 1st day of Month, YYYY"',
+      contract_value: 'e.g. "$X,XXX.XX USD" or "X dollars"',
+    }
+    return placeholders[variable] || 'e.g. "2 sentence paragraph" or "bullet points"'
   }
 
   return (
@@ -155,20 +174,37 @@ export default function Documents() {
               Enter AI prompts for each variable. The AI will generate values based on your instructions.
             </p>
 
-            {variablePrompts.map(({ variable, prompt }) => (
-              <div key={variable} className="space-y-2">
+            {variablePrompts.map(({ variable, prompt, outputFormat }) => (
+              <div key={variable} className="space-y-3 p-4 bg-gray-50 rounded-lg">
                 <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <code className="bg-gray-100 px-2 py-0.5 rounded text-xs font-mono text-primary-600">
+                  <code className="bg-white border border-gray-200 px-2 py-0.5 rounded text-xs font-mono text-primary-600">
                     {`{{${variable}}}`}
                   </code>
                 </label>
-                <textarea
-                  value={prompt}
-                  onChange={(e) => handlePromptChange(variable, e.target.value)}
-                  placeholder={getPromptPlaceholder(variable)}
-                  rows={2}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
-                />
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                    AI Prompt
+                  </label>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => handlePromptChange(variable, e.target.value)}
+                    placeholder={getPromptPlaceholder(variable)}
+                    rows={2}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                    Output Format
+                  </label>
+                  <input
+                    type="text"
+                    value={outputFormat}
+                    onChange={(e) => handleFormatChange(variable, e.target.value)}
+                    placeholder={getFormatPlaceholder(variable)}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -241,24 +277,6 @@ export default function Documents() {
         )}
       </div>
 
-      {/* Credits Usage */}
-      <div className="bg-gradient-to-r from-primary-50 to-blue-50 rounded-xl border border-primary-100 p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-gray-900">Document Credits</p>
-            <p className="text-xs text-gray-500">87 credits remaining this month</p>
-          </div>
-          <Link
-            to="/billing"
-            className="text-xs font-medium text-primary-600 hover:text-primary-700"
-          >
-            Upgrade Plan →
-          </Link>
-        </div>
-        <div className="mt-2 h-2 bg-white rounded-full overflow-hidden">
-          <div className="h-full bg-primary-500 rounded-full" style={{ width: '87%' }} />
-        </div>
-      </div>
     </div>
   )
 }

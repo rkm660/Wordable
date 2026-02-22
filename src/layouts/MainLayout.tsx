@@ -374,6 +374,23 @@ export default function MainLayout() {
           </div>
         </div>
 
+        {/* Credits Section */}
+        <div className="border-t border-gray-200 px-3 py-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs font-medium text-gray-700">Credits</span>
+            <span className="text-xs text-gray-500">87 / 100</span>
+          </div>
+          <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-full bg-primary-500 rounded-full" style={{ width: '87%' }} />
+          </div>
+          <Link
+            to="/billing"
+            className="mt-2 block text-xs text-primary-600 hover:text-primary-700 font-medium"
+          >
+            Upgrade Plan
+          </Link>
+        </div>
+
         {/* Help button */}
         <div className="border-t border-gray-200 px-2 py-2">
           <button
