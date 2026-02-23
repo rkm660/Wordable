@@ -42,7 +42,7 @@ export default function Settings() {
               OpenAI API Key (Optional)
             </label>
             <p className="text-xs text-gray-500 mb-2">
-              Use your own API key for unlimited generations. Leave blank to use Wordable credits.
+              Use your own API key for unlimited generations. Leave blank to use Docfill credits.
             </p>
             <div className="flex gap-2">
               <div className="flex-1 relative">

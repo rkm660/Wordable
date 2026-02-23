@@ -205,7 +205,7 @@ export default function MainLayout() {
             </button>
           ) : (
             <Link to="/templates" className="flex items-center gap-2 md:gap-3 group">
-              <span className="text-xl font-bold text-gray-900">Wordable</span>
+              <span className="text-xl font-bold text-gray-900">Docfill</span>
             </Link>
           )}
         </div>
